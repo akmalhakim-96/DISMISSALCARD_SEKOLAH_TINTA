@@ -32,7 +32,7 @@ const SHEET_TAB = 'MURID';
 // 3) Link atau ID fail chop rasmi (chop-rasmi.png) dalam Drive. WAJIB.
 //    Chop disimpan dalam Drive (bukan dalam laman web) supaya hanya kad yang
 //    dijana selepas IC + kod khas betul sahaja yang ada chop rasmi.
-const CHOP_FILE_ID = 'TAMPAL_LINK_FAIL_CHOP_DI_SINI';
+const CHOP_FILE_ID = 'https://drive.google.com/file/d/1_XPHmODuaAhGnLVT9qLtvS86zpsUQWfh/view';
 
 // 4) PILIHAN: link atau ID folder induk Dismissal Card dalam Drive.
 //    Biarkan seperti ini jika mahu portal jana kad sendiri dari data Sheet.
@@ -233,8 +233,7 @@ function onOpen() {
    ========================================================= */
 const ADMIN_MAX_SALAH = 8;          // cubaan salah dalam 15 minit sebelum dikunci
 const LANG_KOD = ['en', 'ms', 'ar'];
-const TEKS_KUNCI = ['heroTitle', 'heroText', 'noticeFormTitle', 'noticeForm', 'noticePrint', 'howTitle', 'warn'];
-const IKON = ['print', 'car', 'teacher', 'clock', 'shield', 'info', 'phone', 'stop'];
+const TEKS_KUNCI = ['heroTitle', 'heroText', 'noticeFormTitle', 'noticeForm', 'noticePrint', 'tncTitle', 'returnLabel', 'warn'];
 
 function doPost(e) {
   let body = {};
@@ -311,13 +310,13 @@ function simpanConfig(c) {
     cardTitle: teks_(c.cardTitle, 40).trim(),
     logoShape: c.logoShape === 'round' ? 'round' : 'original',
     logoVer: old.logoVer || 0,
+    printBack: c.printBack !== false,
+    address: teks_(c.address, 500).trim(),
     text: {},
-    how: []
+    terms: []
   };
   TEKS_KUNCI.forEach(k => { cfg.text[k] = multi_(c.text && c.text[k], 600); });
-  (Array.isArray(c.how) ? c.how : []).slice(0, 8).forEach(h => {
-    cfg.how.push({ icon: IKON.indexOf(h && h.icon) >= 0 ? h.icon : 'info', title: multi_(h && h.title, 120), desc: multi_(h && h.desc, 400) });
-  });
+  (Array.isArray(c.terms) ? c.terms : []).slice(0, 10).forEach(t => { cfg.terms.push(multi_(t, 500)); });
   return putConfig(cfg);
 }
 
@@ -402,12 +401,13 @@ function tetapkanKataLaluanAdmin() {
    ========================================================= */
 function getChop() {
   const cache = CacheService.getScriptCache();
-  const c = cacheGetBig(cache, 'chop');
-  if (c) return c;
   const id = extractId(CHOP_FILE_ID);
   if (!id || id.indexOf('TAMPAL') === 0) throw new Error('CHOP_FILE_ID belum diisi');
+  const key = 'chop' + id.slice(-8); // tukar fail chop → cache baharu
+  const c = cacheGetBig(cache, key);
+  if (c) return c;
   const b64 = Utilities.base64Encode(DriveApp.getFileById(id).getBlob().getBytes());
-  cachePutBig(cache, 'chop', b64, 21600);
+  cachePutBig(cache, key, b64, 21600);
   return b64;
 }
 

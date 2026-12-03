@@ -156,24 +156,39 @@ window.DC = (function () {
         ms: "Cetak pada kertas **A4, landskap, berwarna** supaya chop biru jelas. Pilih **\"Fit to page\"** atau skala 100%.",
         ar: "اطبع على **ورق A4 بالعرض وبالألوان** ليظهر الختم الأزرق بوضوح. اختر **\"ملاءمة الصفحة\"** أو مقياس 100%."
       },
-      howTitle: { en: "HOW TO USE THE CARD", ms: "CARA GUNA KAD", ar: "طريقة استخدام البطاقة" },
+      tncTitle: {
+        en: "DISMISSAL CARD TERMS AND CONDITIONS:",
+        ms: "TERMA DAN SYARAT DISMISSAL CARD:",
+        ar: "شروط وأحكام بطاقة الانصراف:"
+      },
+      returnLabel: {
+        en: "If found, please return to:",
+        ms: "Jika dijumpai, sila pulangkan kepada:",
+        ar: "في حال العثور عليها، يرجى إعادتها إلى:"
+      },
       warn: {
         en: "**Handwritten** cards or cards **without the official stamp** are not accepted. Do not share your Special Code with anyone.",
         ms: "Kad **tulisan tangan** atau kad **tanpa chop rasmi** tidak diterima. Jangan kongsi Kod Khas dengan orang lain.",
         ar: "لا تُقبل البطاقات **المكتوبة بخط اليد** أو البطاقات **بدون الختم الرسمي**. لا تشارك الرمز الخاص مع أي شخص."
       }
     },
-    how: [
-      { icon: "print",
-        title: { en: "Print on A4 landscape", ms: "Cetak A4 landskap", ar: "اطبع على ورق A4 بالعرض" },
-        desc: { en: "One card per student. You may print more than one copy for other cars.", ms: "Satu kad untuk setiap murid. Boleh cetak lebih dari satu salinan untuk kereta lain.", ar: "بطاقة واحدة لكل طالب. يمكنك طباعة أكثر من نسخة لسيارات أخرى." } },
-      { icon: "car",
-        title: { en: "Place it on the car dashboard", ms: "Letak di dashboard kereta", ar: "ضعها على لوحة السيارة" },
-        desc: { en: "Face it out through the windscreen so the duty teacher can clearly see the student's name.", ms: "Hadapkan ke luar cermin depan supaya nama murid jelas dilihat oleh guru bertugas.", ar: "وجّهها نحو الزجاج الأمامي ليرى المعلم المناوب اسم الطالب بوضوح." } },
-      { icon: "teacher",
-        title: { en: "The teacher calls the student", ms: "Guru panggil murid", ar: "المعلم ينادي الطالب" },
-        desc: { en: "The duty teacher will call the student to your car. Please stay in your car.", ms: "Guru bertugas akan memanggil murid ke kereta anda. Kekal di dalam kereta.", ar: "سينادي المعلم المناوب الطالب إلى سيارتك. يرجى البقاء في السيارة." } }
-    ]
+    /* Terma & Syarat: dipaparkan di portal dan dicetak di halaman belakang kad (English) */
+    terms: [
+      { en: "The name of the student on the front of this card is a student of Sekolah TINTA private school.",
+        ms: "Nama murid di bahagian hadapan kad ini ialah murid sekolah swasta Sekolah TINTA.",
+        ar: "الطالب المذكور اسمه على وجه هذه البطاقة طالب في مدرسة تينتا الخاصة." },
+      { en: "It is the responsibility of the parents/guardians to keep the card in good condition. In the event this card is lost, stolen, or damaged, parents/guardian must report to the school immediately.",
+        ms: "Ibu bapa/penjaga bertanggungjawab memastikan kad ini sentiasa dalam keadaan baik. Sekiranya kad ini hilang, dicuri atau rosak, ibu bapa/penjaga mesti melaporkan kepada pihak sekolah dengan segera.",
+        ar: "يتحمل أولياء الأمور مسؤولية الحفاظ على البطاقة في حالة جيدة. في حال فقدان البطاقة أو سرقتها أو تلفها، يجب على ولي الأمر إبلاغ المدرسة فورًا." },
+      { en: "This card is non-transferable and must be used only by parents/guardian of said students and they must hold full responsibility of the students upon dismissal.",
+        ms: "Kad ini tidak boleh dipindah milik dan hanya boleh digunakan oleh ibu bapa/penjaga murid tersebut, yang bertanggungjawab sepenuhnya ke atas murid semasa pengambilan.",
+        ar: "هذه البطاقة غير قابلة للتحويل، ولا يستخدمها إلا أولياء أمور الطالب المذكور، ويتحملون المسؤولية الكاملة عن الطالب عند الانصراف." },
+      { en: "Card Replacement Penalty: First time **RM5.00** Second time & more **RM10.00**",
+        ms: "Penalti penggantian kad: Kali pertama **RM5.00**, kali kedua dan seterusnya **RM10.00**",
+        ar: "غرامة استبدال البطاقة: المرة الأولى **5.00 رينجيت**، المرة الثانية وما بعدها **10.00 رينجيت**" }
+    ],
+    address: "**Student Affairs, Admin & Operations Department,**\nSekolah Tinta,\n1, Jalan Kajibumi U1/70,\nTemasya Niaga, Glenmarie, 40150 Shah Alam,\nSelangor Darul Ehsan",
+    printBack: true
   };
 
   const ICONS = {
@@ -192,12 +207,13 @@ window.DC = (function () {
   function merge(cfg) {
     cfg = cfg || {};
     const out = JSON.parse(JSON.stringify(DEFAULTS));
-    ["year", "cardTitle", "logoShape", "logoVer"].forEach(k => { if (cfg[k] !== undefined && cfg[k] !== "") out[k] = cfg[k]; });
+    ["year", "cardTitle", "logoShape", "logoVer", "address"].forEach(k => { if (cfg[k] !== undefined && cfg[k] !== "") out[k] = cfg[k]; });
+    if (cfg.printBack === false) out.printBack = false;
     if (cfg.text) Object.keys(out.text).forEach(k => {
       const v = cfg.text[k]; if (!v) return;
       LANGS.forEach(L => { if (v[L.code] && String(v[L.code]).trim()) out.text[k][L.code] = v[L.code]; });
     });
-    if (Array.isArray(cfg.how) && cfg.how.length) out.how = cfg.how;
+    if (Array.isArray(cfg.terms) && cfg.terms.some(t => t && (t.en || t.ms || t.ar))) out.terms = cfg.terms.filter(t => t && (t.en || t.ms || t.ar));
     return out;
   }
 

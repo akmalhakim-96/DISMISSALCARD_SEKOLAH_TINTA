@@ -9,7 +9,7 @@ Ibu bapa masukkan **No. IC murid + Kod Khas**, kemudian cetak **Dismissal Card r
 
 1. Parent taip No. IC (atau No. Pasport) murid dan Kod Khas.
 2. Enjin semak dengan Google Sheet. IC **dan** kod mesti sepadan pada baris yang sama.
-3. Jika betul, portal jana kad PDF ikut reka bentuk Dismissal Card (logo, nama besar, kelas) dan letak **chop rasmi** sekolah.
+3. Jika betul, portal jana kad PDF 2 halaman: halaman 1 kad (logo, nama besar, kelas, **chop rasmi** SEKOLAH TINTA · BDAH006 · BGAH009), halaman 2 Terma & Syarat (cetak bolak-balik).
 4. Parent tekan **Cetak Kad** atau **Muat Turun**.
 
 **Chop rasmi tidak disimpan dalam laman web.** Ia disimpan dalam Drive dan hanya dihantar oleh enjin selepas IC + Kod Khas betul. Jadi kad bercop hanya boleh didapati melalui portal ini.
@@ -76,7 +76,7 @@ Buka `https://dismissal.kokurikulumsekolahtinta.com/admin.html`. Admin boleh uba
 - **Maklumat kad:** tajuk kad (contoh `DISMISSAL CARD`) dan tahun.
 - **Logo:** muat naik logo baharu. Pilih **Bulat** untuk logo bulat: logo dipotong jadi bulatan tanpa latar petak, di portal dan pada kad.
 - **Teks portal:** tajuk, penerangan, notis biru (atas borang) dan **notis kuning** (selepas kad dijana).
-- **Cara guna kad (T&C):** tambah, ubah, susun atau padam langkah (maksimum 8), dan amaran merah.
+- **Terma & Syarat kad:** tajuk, senarai perkara (maksimum 10), label dan alamat pemulangan, dan amaran merah. T&C dipaparkan di portal untuk parent baca, dan dicetak (versi English) di **halaman 2 PDF** (halaman belakang kad). Boleh dimatikan dengan kotak *Cetak Terma & Syarat di halaman belakang*.
 
 Setiap teks ada 3 bahasa (English, BM, Arab). Tulis dalam English, kemudian tekan **🌐 Terjemah EN → BM & AR**. Medan kosong guna teks asal.
 
@@ -111,7 +111,7 @@ Nama fail mesti mengandungi No. IC (atau No. pasport). Jika PDF murid dijumpai, 
 | `assets/i18n.js` | Teks 3 bahasa dan teks asal |
 | `apps-script/Code.gs` | Enjin Google Apps Script |
 | `assets/logo.png` | Logo pada portal dan kad (ganti dengan versi resolusi tinggi untuk cetakan lebih tajam) |
-| `assets/OpenSans-Bold.woff` | Fon nama pada kad |
+| `assets/OpenSans-Bold.woff`, `assets/OpenSans-Regular.woff` | Fon kad dan halaman T&C |
 | `assets/hero-bg.webp` | Gambar latar bahagian atas |
 | `lib/` | pdf-lib (jana PDF) dan PDF.js (pratonton) |
 | `_chop/chop-rasmi.png` | Chop rasmi untuk dimuat naik ke Drive (tidak diterbitkan di laman web) |

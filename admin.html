@@ -141,13 +141,16 @@ input:focus,textarea:focus,select:focus{outline:3px solid var(--cyan);outline-of
     <div id="textFields"></div>
   </section>
 
-  <!-- 4. Cara guna -->
+  <!-- 4. Terma & Syarat -->
   <section class="card">
-    <h2><span class="n">4</span>Cara guna kad (Terma &amp; Syarat)</h2>
-    <p class="d">Senarai langkah di bahagian bawah portal. Maksimum 8 langkah.</p>
-    <div class="fld" id="howTitleFld"></div>
-    <div id="howList" style="display:flex;flex-direction:column;gap:12px"></div>
-    <button class="btn ghost sm" id="btnAddHow" type="button" style="align-self:flex-start">+ Tambah langkah</button>
+    <h2><span class="n">4</span>Terma &amp; Syarat kad (halaman belakang)</h2>
+    <p class="d">Dipaparkan di portal untuk ibu bapa baca dan dicetak di halaman 2 PDF (versi English). Maksimum 10 perkara. Gunakan <b>**teks**</b> untuk huruf tebal.</p>
+    <div class="fld" id="tncTitleFld"></div>
+    <div id="termList" style="display:flex;flex-direction:column;gap:12px"></div>
+    <button class="btn ghost sm" id="btnAddTerm" type="button" style="align-self:flex-start">+ Tambah perkara</button>
+    <div class="fld" id="returnFld"></div>
+    <div class="fld"><label for="address">Alamat pemulangan</label><small>Satu baris setiap baris alamat. Baris pertama boleh ditebalkan dengan **…**.</small><textarea id="address" maxlength="500" rows="6"></textarea></div>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="printBack" style="width:auto"> Cetak Terma &amp; Syarat di halaman belakang PDF</label>
     <div class="fld" id="warnFld"></div>
   </section>
 </div>
@@ -242,56 +245,42 @@ const TEXTS = [
 function buildForm(){
   $("textFields").innerHTML = TEXTS.map(f =>
     `<div class="fld" style="margin-bottom:12px"><label>${f.label}</label>${f.hint ? "<small>" + f.hint + "</small>" : ""}${mlHtml(f.k, f)}</div>`).join("");
-  $("howTitleFld").innerHTML = "<label>Tajuk bahagian</label>" + mlHtml("howTitle", { max: 60 });
-  $("warnFld").innerHTML = "<label>Amaran merah (di bawah senarai)</label>" + mlHtml("warn", { multi: true });
+  $("tncTitleFld").innerHTML = "<label>Tajuk bahagian</label>" + mlHtml("tncTitle", { max: 80 });
+  $("returnFld").innerHTML = "<label>Label pemulangan</label>" + mlHtml("returnLabel", { max: 80 });
+  $("warnFld").innerHTML = "<label>Amaran merah (paparan portal sahaja)</label>" + mlHtml("warn", { multi: true });
 }
 
-/* ---------- senarai cara guna ---------- */
-function howItemHtml(i, total){
-  const opts = Object.keys(DC.ICON_NAMES).map(k => `<option value="${k}">${DC.ICON_NAMES[k]}</option>`).join("");
+/* ---------- senarai terma ---------- */
+const MAX_TERMS = 10;
+function termHtml(i, total){
   return `<div class="how-item" data-i="${i}">
     <div class="how-head">
-      <span class="no">Langkah ${i + 1}</span>
-      <span class="ico">${DC.icon("info")}</span>
-      <select data-f="icon" aria-label="Ikon">${opts}</select>
+      <span class="no">Perkara ${i + 1}</span>
       <button class="btn ghost sm" type="button" data-act="up" ${i === 0 ? "disabled" : ""} aria-label="Naik">↑</button>
       <button class="btn ghost sm" type="button" data-act="down" ${i === total - 1 ? "disabled" : ""} aria-label="Turun">↓</button>
       <button class="btn red sm" type="button" data-act="del" aria-label="Padam">✕</button>
     </div>
-    <div><label>Tajuk</label>${mlHtml("t", { max: 120 })}</div>
-    <div><label>Penerangan</label>${mlHtml("d", { multi: true, max: 400 })}</div>
+    ${mlHtml("term", { multi: true, max: 500 })}
   </div>`;
 }
-function readHow(){
-  return [...$("howList").querySelectorAll(".how-item")].map(el => ({
-    icon: el.querySelector('[data-f="icon"]').value, title: getMl(el, "t"), desc: getMl(el, "d")
-  }));
+function readTerms(){ return [...$("termList").querySelectorAll(".how-item")].map(el => getMl(el, "term")); }
+function renderTerms(list){
+  $("termList").innerHTML = list.map((_, i) => termHtml(i, list.length)).join("");
+  [...$("termList").querySelectorAll(".how-item")].forEach((el, i) => setMl(el, "term", list[i]));
+  $("btnAddTerm").disabled = list.length >= MAX_TERMS;
 }
-function renderHow(list){
-  $("howList").innerHTML = list.map((_, i) => howItemHtml(i, list.length)).join("");
-  [...$("howList").querySelectorAll(".how-item")].forEach((el, i) => {
-    const h = list[i];
-    el.querySelector('[data-f="icon"]').value = DC.ICONS[h.icon] ? h.icon : "info";
-    el.querySelector(".ico").innerHTML = DC.icon(el.querySelector('[data-f="icon"]').value);
-    setMl(el, "t", h.title); setMl(el, "d", h.desc);
-  });
-  $("btnAddHow").disabled = list.length >= 8;
-}
-$("howList").addEventListener("change", e => {
-  if (e.target.dataset.f === "icon") e.target.closest(".how-item").querySelector(".ico").innerHTML = DC.icon(e.target.value);
-});
-$("howList").addEventListener("click", e => {
+$("termList").addEventListener("click", e => {
   const b = e.target.closest("button[data-act]"); if (!b) return;
-  const list = readHow(), i = Number(b.closest(".how-item").dataset.i);
-  if (b.dataset.act === "del"){ if (!confirm("Padam langkah " + (i + 1) + "?")) return; list.splice(i, 1); }
+  const list = readTerms(), i = Number(b.closest(".how-item").dataset.i);
+  if (b.dataset.act === "del"){ if (!confirm("Padam perkara " + (i + 1) + "?")) return; list.splice(i, 1); }
   if (b.dataset.act === "up" && i > 0) [list[i - 1], list[i]] = [list[i], list[i - 1]];
   if (b.dataset.act === "down" && i < list.length - 1) [list[i + 1], list[i]] = [list[i], list[i + 1]];
-  renderHow(list); markDirty();
+  renderTerms(list); markDirty();
 });
-$("btnAddHow").addEventListener("click", () => {
-  const list = readHow(); if (list.length >= 8) return;
-  list.push({ icon: "info", title: { en: "", ms: "", ar: "" }, desc: { en: "", ms: "", ar: "" } });
-  renderHow(list); markDirty();
+$("btnAddTerm").addEventListener("click", () => {
+  const list = readTerms(); if (list.length >= MAX_TERMS) return;
+  list.push({ en: "", ms: "", ar: "" });
+  renderTerms(list); markDirty();
 });
 
 /* ---------- isi & baca borang ---------- */
@@ -301,9 +290,11 @@ function openEditor(cfg){
   buildForm();
   $("year").value = m.year; $("cardTitle").value = m.cardTitle;
   TEXTS.forEach(f => setMl(document, f.k, m.text[f.k]));
-  setMl($("howTitleFld"), "howTitle", m.text.howTitle);
+  setMl($("tncTitleFld"), "tncTitle", m.text.tncTitle);
+  setMl($("returnFld"), "returnLabel", m.text.returnLabel);
   setMl($("warnFld"), "warn", m.text.warn);
-  renderHow(m.how);
+  renderTerms(m.terms);
+  $("address").value = m.address; $("printBack").checked = m.printBack !== false;
   document.querySelector(`input[name=shape][value="${m.logoShape === "round" ? "round" : "original"}"]`).checked = true;
   updateCardPrev();
   loadCurrentLogo(m);
@@ -313,12 +304,14 @@ function openEditor(cfg){
 function readForm(){
   const text = {};
   TEXTS.forEach(f => { text[f.k] = getMl(document.getElementById("textFields"), f.k); });
-  text.howTitle = getMl($("howTitleFld"), "howTitle");
+  text.tncTitle = getMl($("tncTitleFld"), "tncTitle");
+  text.returnLabel = getMl($("returnFld"), "returnLabel");
   text.warn = getMl($("warnFld"), "warn");
   return {
     year: $("year").value.trim(), cardTitle: $("cardTitle").value.trim(),
     logoShape: document.querySelector("input[name=shape]:checked").value,
-    text, how: readHow()
+    text, terms: readTerms().filter(t => t.en || t.ms || t.ar),
+    address: $("address").value.trim(), printBack: $("printBack").checked
   };
 }
 function updateCardPrev(){

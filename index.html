@@ -50,7 +50,7 @@ a{color:var(--blue)}
 .mock .paper img{height:18%;width:auto}
 .mock .paper .nm{margin-top:3%;font-size:32px;line-height:.98;font-weight:800;text-align:center;letter-spacing:-.5px}
 .mock .paper .kl{margin-top:auto;font-size:15px;font-weight:800}
-.mock .paper .st{position:absolute;right:9%;bottom:18%;width:17%;aspect-ratio:1;border-radius:50%;border:2px solid #1d3fc8;box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 4.5px #1d3fc8;transform:rotate(-12deg);display:flex;align-items:center;justify-content:center;color:#1d3fc8;font-size:7px;font-weight:700;opacity:.9}
+.mock .paper .st{position:absolute;right:9%;bottom:18%;width:17%;aspect-ratio:1;border-radius:50%;border:2px solid #1d3fc8;box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 4.5px #1d3fc8;transform:rotate(-12deg);display:flex;align-items:center;justify-content:center;color:#1d3fc8;font-size:5.5px;line-height:1.15;text-align:center;font-weight:700;opacity:.9}
 
 /* ---------- Kad borang ---------- */
 .card{margin:-52px 16px 0;background:#fff;border-radius:20px;padding:22px 20px;box-shadow:0 10px 30px rgba(7,26,92,.12);display:flex;flex-direction:column;gap:16px;position:relative}
@@ -229,6 +229,13 @@ html[dir="rtl"] input#ic,html[dir="rtl"] input#kod{text-align:right}
   .topbar .brand{position:static}
   .logo.has.round{width:72px;height:72px}
 }
+
+/* Terma & Syarat */
+.tnc{margin:0;padding-inline-start:22px;display:flex;flex-direction:column;gap:10px;font-size:13.5px;line-height:1.55;color:#24305a}
+.tnc li::marker{font-weight:800;color:var(--blue)}
+.ret{padding:12px 14px;border-radius:12px;background:#f3f6fc;font-size:13px;line-height:1.55;color:#24305a}
+.ret span{display:block;margin-bottom:6px;color:var(--muted)}
+.ret address{font-style:normal}
 </style>
 </head>
 <body>
@@ -258,7 +265,7 @@ html[dir="rtl"] input#ic,html[dir="rtl"] input#kod{text-align:right}
         <small id="mockTitle">DISMISSAL CARD 2027</small>
         <img id="mockLogo" src="assets/logo.png" alt="">
         <div class="nm">NAMA<br>MURID</div>
-        <div class="st">TINTA</div>
+        <div class="st">SEKOLAH<br>TINTA</div>
         <div class="kl">KELAS MURID</div>
       </div>
     </div>
@@ -370,10 +377,14 @@ html[dir="rtl"] input#ic,html[dir="rtl"] input#kod{text-align:right}
     <div class="timer"><small data-t="retryIn"></small><b id="timer" aria-live="polite">10:00</b></div>
   </main>
 
-  <!-- ===== CARA GUNA ===== -->
-  <section class="help" id="howBox">
-    <span class="tag" id="howTitle"></span>
-    <ol class="how" id="howList"></ol>
+  <!-- ===== TERMA & SYARAT ===== -->
+  <section class="help" id="tncBox">
+    <span class="tag" id="tncTitle"></span>
+    <ol class="tnc" id="tncList"></ol>
+    <div class="ret">
+      <span id="returnLabel"></span>
+      <address id="address"></address>
+    </div>
     <div class="warn">
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/></svg>
       <span id="warn"></span>
@@ -472,11 +483,11 @@ function applyConfig(){
   $("noticeFormTitle").textContent = tx("noticeFormTitle");
   $("noticeForm").innerHTML = DC.rich(tx("noticeForm"));
   $("noticePrint").innerHTML = DC.rich(tx("noticePrint"));
-  $("howTitle").textContent = tx("howTitle");
+  $("tncTitle").textContent = tx("tncTitle");
   $("warn").innerHTML = DC.rich(tx("warn"));
-  $("howList").innerHTML = (CFG.how || []).map(h => `
-    <li><span class="ic">${DC.icon(h.icon)}</span>
-      <div><b>${DC.rich(DC.pick(h.title, lang))}</b><span>${DC.rich(DC.pick(h.desc, lang))}</span></div></li>`).join("");
+  $("tncList").innerHTML = (CFG.terms || []).map(tm => `<li>${DC.rich(DC.pick(tm, lang))}</li>`).join("");
+  $("returnLabel").textContent = tx("returnLabel");
+  $("address").innerHTML = DC.rich(CFG.address);
   $("mockTitle").textContent = cardTitle();
   $("footYear").textContent = new Date().getFullYear();
   document.title = tx("heroTitle") + " " + year + " · Sekolah Tinta";
@@ -689,8 +700,9 @@ function loadLibs(){
   if (!libsP){
     libsP = Promise.all([
       loadScript("lib/pdf-lib.min.js"), loadScript("lib/fontkit.umd.min.js"),
-      fetch("assets/OpenSans-Bold.woff").then(r => r.arrayBuffer())
-    ]).then(([, , font]) => ({ font }));
+      fetch("assets/OpenSans-Bold.woff").then(r => r.arrayBuffer()),
+      fetch("assets/OpenSans-Regular.woff").then(r => r.arrayBuffer())
+    ]).then(([, , font, regular]) => ({ font, regular }));
     libsP.catch(() => { libsP = null; });
   }
   return libsP;
@@ -728,7 +740,7 @@ function fitName(name, font, maxW, maxH, maxSize){
 const cardNote = date => (DC.UI[lang].cardNote || DC.UI.en.cardNote).replace("{date}", date);
 
 async function buatKad(d){
-  const [{ font: fontBytes }, logo] = await Promise.all([loadLibs(), logoBytesP]);
+  const [{ font: fontBytes, regular: regBytes }, logo] = await Promise.all([loadLibs(), logoBytesP]);
   const { PDFDocument, rgb, degrees, StandardFonts } = PDFLib;
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
@@ -773,7 +785,68 @@ async function buatKad(d){
   const note = cardNote(d.tarikh);
   page.drawText(note, { x: (W - small.widthOfTextAtSize(note, 7)) / 2, y: 20, size: 7, font: small, color: rgb(0.55, 0.57, 0.62) });
 
+  // Halaman belakang: Terma & Syarat (English)
+  if (CFG.printBack !== false){
+    const reg = await doc.embedFont(regBytes, { subset: true });
+    halamanBelakang(doc, { bold: font, reg }, rgb);
+  }
   return doc.save();
+}
+
+/** Pecah teks **tebal** kepada baris yang muat dalam lebar maxW. */
+function wrapRich(text, fonts, size, maxW){
+  const words = [];
+  String(text).split(/(\*\*.+?\*\*)/g).forEach(part => {
+    if (!part) return;
+    const m = part.match(/^\*\*(.+)\*\*$/), b = !!m;
+    (m ? m[1] : part).split(/(\s+)/).forEach(w => { if (w) words.push({ w, b }); });
+  });
+  const lines = []; let line = [], width = 0;
+  words.forEach(t => {
+    const isSp = /^\s+$/.test(t.w);
+    const ww = (t.b ? fonts.bold : fonts.reg).widthOfTextAtSize(isSp ? " " : t.w, size);
+    if (isSp){ if (line.length){ line.push({ w: " ", b: t.b, ww }); width += ww; } return; }
+    if (width + ww > maxW && line.length){
+      while (line.length && line[line.length - 1].w === " ") line.pop();
+      lines.push(line); line = []; width = 0;
+    }
+    line.push({ w: t.w, b: t.b, ww }); width += ww;
+  });
+  if (line.length) lines.push(line);
+  return lines;
+}
+function drawRichLines(page, lines, x, y, size, lh, fonts, color){
+  lines.forEach(line => {
+    let cx = x;
+    line.forEach(t => { if (t.w !== " ") page.drawText(t.w, { x: cx, y, size, font: t.b ? fonts.bold : fonts.reg, color }); cx += t.ww; });
+    y -= lh;
+  });
+  return y;
+}
+const pickEn = o => DC.pick(o, "en");
+function halamanBelakang(doc, fonts, rgb){
+  const W = 841.89, H = 595.28, ink = rgb(0.05, 0.05, 0.05);
+  const page = doc.addPage([W, H]);
+  const title = cardTitle().toUpperCase();
+  page.drawText(title, { x: W - 42 - fonts.bold.widthOfTextAtSize(title, 15), y: H - 50, size: 15, font: fonts.bold, color: ink });
+
+  const size = 14, lh = 23, L = 60, IND = 90, maxW = W - IND - 50;
+  let y = H - 98;
+  const tt = pickEn(CFG.text.tncTitle) || DC.DEFAULTS.text.tncTitle.en;
+  page.drawText(tt, { x: L, y, size: 14.5, font: fonts.bold, color: ink });
+  page.drawLine({ start: { x: L, y: y - 2.5 }, end: { x: L + fonts.bold.widthOfTextAtSize(tt, 14.5), y: y - 2.5 }, thickness: 0.9, color: ink });
+  y -= 30;
+  (CFG.terms || []).forEach((tm, i) => {
+    const num = (i + 1) + ".";
+    page.drawText(num, { x: IND - 20, y, size, font: fonts.reg, color: ink });
+    y = drawRichLines(page, wrapRich(pickEn(tm), fonts, size, maxW), IND, y, size, lh, fonts, ink) - 6;
+  });
+  y -= 22;
+  page.drawText(pickEn(CFG.text.returnLabel), { x: IND, y, size, font: fonts.reg, color: ink });
+  y -= 44;
+  String(CFG.address || "").split("\n").forEach(row => {
+    y = drawRichLines(page, wrapRich(row, fonts, size, W - L - 50), L, y, size, lh - 2, fonts, ink);
+  });
 }
 
 function drawChop(page, img, cx, cy, size, degrees){
