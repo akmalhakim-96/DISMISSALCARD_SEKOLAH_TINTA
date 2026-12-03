@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 540" width="540" height="540">
+<defs>
+<path id="top" d="M270,452 A182,182 0 1 1 270,88 A182,182 0 1 1 270,452"/>
+<path id="bot" d="M270,40 A230,230 0 1 0 270,500 A230,230 0 1 0 270,40"/>
+</defs>
+<g fill="none" stroke="#1d3fc8" stroke-width="5"><circle cx="270" cy="270" r="263"/><circle cx="270" cy="270" r="250"/><circle cx="270" cy="270" r="164"/></g>
+<g fill="#1d3fc8" stroke="#1d3fc8" stroke-width="0.7" font-family="FreeSans, Arial, Helvetica, sans-serif">
+<text font-size="68" textLength="635" lengthAdjust="spacing"><textPath href="#top" startOffset="50%" text-anchor="middle">SEKOLAH RENDAH</textPath></text>
+<text font-size="68" textLength="265" lengthAdjust="spacing"><textPath href="#bot" startOffset="50%" text-anchor="middle">TINTA</textPath></text>
+<text x="270" y="272" font-size="54" text-anchor="middle" dominant-baseline="central" stroke-width="1">BDAH006</text>
+</g><g fill="#1d3fc8"><polygon points="95.3,357.2 100.7,371.7 116.2,372.4 104.1,382.0 108.2,397.0 95.3,388.4 82.4,397.0 86.5,382.0 74.4,372.4 89.9,371.7"/><polygon points="444.7,357.2 450.1,371.7 465.6,372.4 453.5,382.0 457.6,397.0 444.7,388.4 431.8,397.0 435.9,382.0 423.8,372.4 439.3,371.7"/></g></svg>

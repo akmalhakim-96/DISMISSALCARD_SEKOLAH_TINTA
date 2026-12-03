@@ -1,0 +1,99 @@
+# Portal Dismissal Card 2027 — Sekolah Tinta
+
+Ibu bapa masukkan **No. IC murid + Kod Khas**, kemudian cetak **Dismissal Card rasmi bercop sekolah** untuk diletakkan di dashboard kereta semasa mengambil anak.
+
+- **Paparan:** `index.html` di GitHub Pages
+- **Enjin:** `apps-script/Code.gs` di Google Apps Script. Ia membaca Google Sheet (dan Drive jika digunakan). Sheet dan Drive kekal private.
+
+## Bagaimana ia berfungsi
+
+1. Parent taip No. IC (atau No. Pasport) murid dan Kod Khas.
+2. Enjin semak dengan Google Sheet. IC **dan** kod mesti sepadan pada baris yang sama.
+3. Jika betul, portal jana kad PDF ikut reka bentuk Dismissal Card (logo, nama besar, kelas) dan letak **chop rasmi** sekolah.
+4. Parent tekan **Cetak Kad** atau **Muat Turun**.
+
+**Chop rasmi tidak disimpan dalam laman web.** Ia disimpan dalam Drive dan hanya dihantar oleh enjin selepas IC + Kod Khas betul. Jadi kad bercop hanya boleh didapati melalui portal ini.
+
+Kod Khas dibaca terus dari Sheet setiap kali carian. **Jika sekolah tukar kod dalam Sheet, portal terus guna kod baharu.** Kod lama tidak boleh digunakan lagi.
+
+Keselamatan: 5 cubaan salah → disekat 10 minit (di peranti parent). Enjin juga berehat jika terlalu banyak cubaan salah dari semua pengguna. Mesej ralat tidak memberitahu sama ada IC atau kod yang salah.
+
+## Google Sheet
+
+Baris pertama ialah tajuk lajur. Susunan lajur bebas, dan huruf besar/kecil tidak penting.
+
+| NO IC | NAMA | KELAS | KOD KHAS | NAMA KAD *(pilihan)* | TARIKH CETAK *(pilihan)* |
+|---|---|---|---|---|---|
+| 200312101234 | ALI AMSYAR BIN AHMAD | YEAR 2 DISCOVERER | K7Q2MX | ALI AMSYAR | |
+
+- **NO IC:** 12 digit, dengan atau tanpa sengkang. No. pasport juga diterima (contoh `A12345678`).
+- **KELAS:** kelas semasa. Dicetak di bawah nama pada kad (contoh `YEAR 2 DISCOVERER`).
+- **KOD KHAS:** biarkan kosong dahulu, kemudian jana secara rawak (lihat di bawah). Sekolah boleh ubah kod bila-bila masa.
+- **NAMA KAD:** nama pendek yang dicetak besar pada kad. Jika kosong, NAMA penuh digunakan (saiz huruf dikecilkan automatik supaya muat).
+- **TARIKH CETAK:** jika lajur ini ada, enjin catat bila parent kali terakhir ambil kad. Senang untuk tahu siapa belum ambil.
+
+Templat: `_templat/templat-google-sheet.csv` (File → Import dalam Google Sheets).
+
+### Jana Kod Khas
+- Menu dalam Sheet **🚗 Dismissal Card → Jana kod khas (yang kosong sahaja)**. Kod sedia ada tidak diubah.
+- **Jana semula SEMUA kod…** menggantikan semua kod. Kod lama terus tidak sah.
+- Kod 6 aksara, tanpa huruf/nombor yang mengelirukan (O/0, I/1/L).
+
+## Langkah setup
+
+### A. Chop rasmi ke Drive
+1. Muat naik `_chop/chop-rasmi.png` ke Google Drive anda. **Jangan kongsi** fail ini (biarkan private).
+2. Salin link fail tersebut.
+
+### B. Apps Script (dari Google Sheet)
+1. Buka Google Sheet murid, kemudian **Extensions → Apps Script**.
+2. Padam kod contoh, lalu tampal isi `apps-script/Code.gs`.
+3. Isi tetapan di atas fail:
+   - `SHEET_ID`: link Google Sheet (atau biarkan sahaja jika skrip dibuka dari Sheet itu sendiri).
+   - `CHOP_FILE_ID`: link fail chop dari langkah A.
+   - `ROOT_FOLDER_ID`: *pilihan*, lihat bahagian Drive di bawah.
+4. Simpan. Pilih fungsi `ujiSistem` dan tekan **Run**. Benarkan akses Sheet & Drive apabila diminta. Semak **Execution log**.
+5. Pilih fungsi `janaKodKhas` dan tekan **Run** untuk isi semua Kod Khas yang kosong.
+6. **Deploy → New deployment → Web app**:
+   - Execute as: **Me**
+   - Who has access: **Anyone**
+7. Salin **Web app URL** (yang berakhir dengan `/exec`).
+
+> Selepas ubah `Code.gs`, buat **Deploy → Manage deployments → Edit → Version: New version** supaya link `/exec` yang sama dikemas kini. Ubah data dalam Sheet **tidak** perlu deploy semula.
+
+### C. GitHub Pages
+1. Dalam `index.html`, tukar `TAMPAL_LINK_APPS_SCRIPT_DI_SINI` kepada URL `/exec` tadi.
+2. Tukar `TAHUN_KAD` jika perlu (tajuk kad: "DISMISSAL CARD 2027").
+3. **Settings → Pages → Branch: main / root → Save**.
+4. Domain sendiri (pilihan): tambah fail `CNAME`, contohnya `dismissal.kokurikulumsekolahtinta.com`, dan rekod DNS CNAME di Hostinger → `akmalhakim-96.github.io`.
+
+> Repo ini **private**. GitHub Pages untuk repo private perlukan pelan GitHub Pro/Team. Jika tiada, jadikan repo public. Itu selamat kerana tiada data murid atau chop dalam laman web (folder `_chop`, `_templat` dan `apps-script` tidak diterbitkan oleh Pages).
+
+## Drive (pilihan)
+
+Jika sekolah sudah ada PDF kad sendiri:
+
+```
+Dismissal Card 2027 (folder induk)  ← ROOT_FOLDER_ID
+  ├── YEAR 2 DISCOVERER
+  │     ├── 200312101234.pdf
+  │     └── 200312-10-1234 ALI AMSYAR.pdf
+  └── ...
+```
+
+Nama fail mesti mengandungi No. IC (atau No. pasport). Jika PDF murid dijumpai, PDF itu yang diberi, dan portal tambah chop rasmi di bahagian kanan bawah halaman 1 (ubah kedudukan melalui `CHOP_PDF_DRIVE` dalam `index.html`). Jika tiada PDF, portal jana kad sendiri dari data Sheet. **Kod Khas tetap wajib** dalam kedua-dua cara.
+
+## Fail
+
+| Fail | Kegunaan |
+|---|---|
+| `index.html` | Portal parent |
+| `apps-script/Code.gs` | Enjin Google Apps Script |
+| `assets/logo.png` | Logo pada portal dan kad (ganti dengan versi resolusi tinggi untuk cetakan lebih tajam) |
+| `assets/OpenSans-Bold.woff` | Fon nama pada kad |
+| `assets/hero-bg.webp` | Gambar latar bahagian atas |
+| `lib/` | pdf-lib (jana PDF) dan PDF.js (pratonton) |
+| `_chop/chop-rasmi.png` | Chop rasmi untuk dimuat naik ke Drive (tidak diterbitkan di laman web) |
+| `_chop/chop-rasmi.svg` | Sumber vektor chop |
+
+> ⚠️ Jangan muat naik PDF atau data murid ke repo ini.

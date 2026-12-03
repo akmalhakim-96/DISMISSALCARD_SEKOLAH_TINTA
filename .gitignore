@@ -1,0 +1,9 @@
+# Jangan muat naik data murid atau PDF kad ke repo ini
+*.pdf
+*.PDF
+*.xlsx
+*.xls
+*.csv
+!_templat/templat-google-sheet.csv
+.DS_Store
+node_modules/

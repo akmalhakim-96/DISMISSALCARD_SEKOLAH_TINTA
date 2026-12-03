@@ -1,0 +1,6 @@
+# GitHub Pages: fail/folder di bawah TIDAK diterbitkan ke laman web.
+# (Folder yang bermula dengan "_" seperti _chop dan _templat juga tidak diterbitkan.)
+exclude:
+  - apps-script
+  - README.md
+include: []
