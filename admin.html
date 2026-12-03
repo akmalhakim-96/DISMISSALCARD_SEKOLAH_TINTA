@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Admin · Dismissal Card · Sekolah Tinta</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#071a5c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#071a5c;--blue:#0a3fd0;--cyan:#39d0ff;--yellow:#ffc928;--ground:#f3f6fc;--ink:#0d1640;--muted:#4a5578;--line:#d6ddef;--red:#c0262d;--red-bg:#fdecec;--green-bg:#e8f8e0}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--ground)}
+body{font-family:'Plus Jakarta Sans',system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;padding-bottom:96px}
+[hidden]{display:none!important}
+header{background:var(--navy);color:#fff;padding:18px 20px;display:flex;align-items:center;gap:14px}
+header .lg{height:44px;background:#fff;border-radius:10px;padding:4px 8px}
+header b{display:block;font-size:12px;letter-spacing:2px;color:var(--cyan)}
+header h1{margin:2px 0 0;font-size:19px}
+header .sp{flex:1}
+header a,header button.out{color:#fff;font:inherit;font-size:13px;font-weight:700;background:rgba(255,255,255,.14);border:none;border-radius:10px;padding:9px 12px;text-decoration:none;cursor:pointer}
+.wrap{max-width:860px;margin:0 auto;padding:20px 16px;display:flex;flex-direction:column;gap:18px}
+.card{background:#fff;border-radius:18px;padding:22px 20px;box-shadow:0 6px 20px rgba(7,26,92,.08);display:flex;flex-direction:column;gap:14px}
+.card h2{margin:0;font-size:17px;display:flex;align-items:center;gap:10px}
+.card h2 .n{width:28px;height:28px;border-radius:50%;background:var(--navy);color:var(--yellow);font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.card p.d{margin:-6px 0 0;font-size:13px;color:var(--muted);line-height:1.5}
+label{font-size:13px;font-weight:700;display:block;margin-bottom:6px}
+input[type=text],input[type=password],textarea,select{width:100%;border:1.5px solid #c9d2ea;border-radius:10px;padding:10px 12px;font:inherit;font-size:15px;color:var(--ink);background:#fafbff}
+textarea{min-height:64px;resize:vertical;line-height:1.45}
+input:focus,textarea:focus,select:focus{outline:3px solid var(--cyan);outline-offset:1px}
+[dir=rtl]{font-family:'Noto Sans Arabic','Plus Jakarta Sans',sans-serif}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ml{display:grid;gap:8px}
+.ml .l{display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:start}
+.ml .l span{margin-top:9px;font-size:11px;font-weight:800;letter-spacing:1px;color:var(--blue);background:#eaf1ff;border-radius:6px;text-align:center;padding:4px 0}
+.ml .l:nth-child(3) span{color:#7a5200;background:#fff4cf}
+.fld{border:1.5px solid var(--line);border-radius:14px;padding:14px}
+.fld>label{margin-bottom:10px}
+.fld small{display:block;font-size:12px;color:var(--muted);margin:-4px 0 10px;font-weight:500}
+.btn{height:46px;border:none;border-radius:12px;background:var(--blue);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 18px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.btn:disabled{opacity:.55;cursor:wait}
+.btn.ghost{background:#fff;color:var(--blue);border:1.5px solid var(--blue)}
+.btn.y{background:var(--yellow);color:var(--navy)}
+.btn.red{background:#fff;color:var(--red);border:1.5px solid #f0b6b6}
+.btn.sm{height:36px;padding:0 12px;font-size:13px;border-radius:9px}
+.spin{width:16px;height:16px;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.msg{padding:12px 14px;border-radius:12px;font-size:13.5px;line-height:1.5}
+.msg.err{background:var(--red-bg);color:#6b1a1f}
+.msg.ok{background:var(--green-bg);color:#17401a}
+.msg.info{background:#eaf1ff;color:#1b2d6b}
+.login{max-width:420px;margin:60px auto}
+.logoBox{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.lprev{width:150px;height:110px;border-radius:14px;background:repeating-conic-gradient(#eef1f8 0 25%,#fff 0 50%) 0/18px 18px;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.lprev img{max-width:92%;max-height:92%}
+.lprev img.round{border-radius:50%}
+.radio{display:flex;gap:8px;flex-wrap:wrap}
+.radio label{display:flex;align-items:center;gap:8px;margin:0;padding:10px 14px;border:1.5px solid var(--line);border-radius:10px;cursor:pointer;font-weight:600}
+.radio input{accent-color:var(--blue)}
+.how-item{border:1.5px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;background:#fcfdff}
+.how-head{display:flex;align-items:center;gap:8px}
+.how-head .no{font-weight:800;color:var(--blue);margin-inline-end:auto}
+.how-head select{width:auto}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1.5px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;align-items:center;z-index:10;box-shadow:0 -6px 20px rgba(7,26,92,.08)}
+.bar .st{font-size:13px;color:var(--muted);margin-inline-end:auto;max-width:860px}
+.bar .in{width:100%;max-width:860px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tr{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-radius:14px;background:#fff7d6;border:1.5px solid #f3dc8a}
+.tr span{flex:1;min-width:200px;font-size:13px;color:#4d3a00;line-height:1.45}
+.tr label{margin:0;font-weight:600;font-size:13px;display:flex;gap:6px;align-items:center}
+@media (max-width:600px){.row{grid-template-columns:1fr}.ml .l{grid-template-columns:1fr}.ml .l span{margin:0;width:44px}}
+</style>
+</head>
+<body>
+
+<header>
+  <img class="lg" src="assets/logo.png" alt="Sekolah Tinta">
+  <div><b>ADMIN</b><h1>Dismissal Card</h1></div>
+  <span class="sp"></span>
+  <a href="./" target="_blank" rel="noopener">Lihat portal ↗</a>
+  <button class="out" id="btnOut" type="button" hidden>Log keluar</button>
+</header>
+
+<!-- ===== LOG MASUK ===== -->
+<div class="wrap login" id="vLogin">
+  <form class="card" id="fLogin">
+    <h2>Log masuk admin</h2>
+    <p class="d">Masukkan kata laluan admin. Kata laluan ditetapkan melalui Google Sheet: menu <b>🚗 Dismissal Card → Tetapkan kata laluan admin…</b></p>
+    <div><label for="pass">Kata laluan</label><input id="pass" type="password" autocomplete="current-password" required></div>
+    <div class="msg err" id="loginErr" hidden></div>
+    <button class="btn" id="btnLogin" type="submit">Log masuk</button>
+  </form>
+</div>
+
+<!-- ===== EDITOR ===== -->
+<div class="wrap" id="vEdit" hidden>
+
+  <div class="tr">
+    <span><b>Terjemahan automatik:</b> tulis dalam <b>English</b>, kemudian tekan butang ini untuk isi Bahasa Melayu &amp; Arab. Semak hasilnya sebelum simpan.</span>
+    <label><input type="checkbox" id="trAll"> Ganti terjemahan sedia ada</label>
+    <button class="btn y sm" id="btnTr" type="button">🌐 Terjemah EN → BM &amp; AR</button>
+  </div>
+
+  <!-- 1. Kad -->
+  <section class="card">
+    <h2><span class="n">1</span>Maklumat kad</h2>
+    <p class="d">Tajuk di penjuru kanan atas kad dan tahun pada portal.</p>
+    <div class="row">
+      <div><label for="cardTitle">Tajuk kad</label><input type="text" id="cardTitle" maxlength="40" placeholder="DISMISSAL CARD"></div>
+      <div><label for="year">Tahun</label><input type="text" id="year" maxlength="12" placeholder="2027"></div>
+    </div>
+    <div class="msg info">Pada kad: <b id="cardPrev">DISMISSAL CARD 2027</b></div>
+  </section>
+
+  <!-- 2. Logo -->
+  <section class="card">
+    <h2><span class="n">2</span>Logo sekolah</h2>
+    <p class="d">Logo dipaparkan di portal dan dicetak pada kad. Pilih <b>Bulat</b> untuk logo bulat: logo akan dipotong menjadi bulatan tanpa latar petak.</p>
+    <div class="logoBox">
+      <div class="lprev"><img id="logoPrev" src="assets/logo.png" alt="Pratonton logo"></div>
+      <div style="display:flex;flex-direction:column;gap:10px;flex:1;min-width:220px">
+        <div class="radio" role="radiogroup" aria-label="Bentuk logo">
+          <label><input type="radio" name="shape" value="original" checked> Bentuk asal</label>
+          <label><input type="radio" name="shape" value="round"> Bulat</label>
+        </div>
+        <input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn sm" id="btnLogo" type="button" disabled>Muat naik logo</button>
+          <button class="btn red sm" id="btnLogoReset" type="button">Guna logo asal</button>
+        </div>
+        <div class="msg" id="logoMsg" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Teks portal -->
+  <section class="card">
+    <h2><span class="n">3</span>Teks portal</h2>
+    <p class="d">Biarkan kosong untuk guna teks asal. Gunakan <b>**teks**</b> untuk huruf tebal.</p>
+    <div id="textFields"></div>
+  </section>
+
+  <!-- 4. Cara guna -->
+  <section class="card">
+    <h2><span class="n">4</span>Cara guna kad (Terma &amp; Syarat)</h2>
+    <p class="d">Senarai langkah di bahagian bawah portal. Maksimum 8 langkah.</p>
+    <div class="fld" id="howTitleFld"></div>
+    <div id="howList" style="display:flex;flex-direction:column;gap:12px"></div>
+    <button class="btn ghost sm" id="btnAddHow" type="button" style="align-self:flex-start">+ Tambah langkah</button>
+    <div class="fld" id="warnFld"></div>
+  </section>
+</div>
+
+<div class="bar" id="bar" hidden>
+  <div class="in">
+    <span class="st" id="saveSt">Perubahan belum disimpan akan hilang jika halaman ditutup.</span>
+    <button class="btn" id="btnSave" type="button">Simpan</button>
+  </div>
+</div>
+
+<script src="assets/i18n.js"></script>
+<script>
+// Mesti sama dengan API_URL dalam index.html
+const API_URL = "https://script.google.com/macros/s/AKfycbw538C2JbuLO0tI5aUis3xnouzwe5Kb5iMX7SorXW3J97XhzwNaQ9eVIKgrexhT28Xl/exec";
+
+const $ = id => document.getElementById(id);
+const LANGS = DC.LANGS;
+let PASS = sessionStorage.getItem("dc_admin") || "";
+let CFG = null, dirty = false;
+
+const ERR = {
+  nopass: "Kata laluan admin belum ditetapkan. Buka Google Sheet → menu 🚗 Dismissal Card → Tetapkan kata laluan admin…",
+  wrongpass: "Kata laluan salah.",
+  locked: "Terlalu banyak cubaan salah. Cuba semula selepas 15 minit.",
+  server: "Ralat pelayan: ",
+  net: "Tidak dapat disambung ke Apps Script. Semak internet, atau pastikan Apps Script sudah di-deploy semula (New version)."
+};
+
+async function api(action, extra){
+  let res;
+  try {
+    res = await fetch(API_URL, { method: "POST", body: JSON.stringify(Object.assign({ action, pass: PASS }, extra || {})) });
+  } catch (e){ throw new Error(ERR.net); }
+  let d;
+  try { d = await res.json(); } catch (e){ throw new Error(ERR.net); }
+  if (!d.ok){
+    if (d.error === "wrongpass" || d.error === "locked" || d.error === "nopass"){ if (action !== "login") logout(); }
+    throw new Error((ERR[d.error] || "Ralat: " + d.error) + (d.mesej || ""));
+  }
+  return d;
+}
+function busy(btn, on, txt){
+  btn.disabled = on;
+  if (on){ btn.dataset.t = btn.innerHTML; btn.innerHTML = '<span class="spin"></span>' + (txt || ""); }
+  else if (btn.dataset.t){ btn.innerHTML = btn.dataset.t; }
+}
+
+/* ---------- log masuk ---------- */
+$("fLogin").addEventListener("submit", async e => {
+  e.preventDefault();
+  PASS = $("pass").value; $("loginErr").hidden = true;
+  busy($("btnLogin"), true, "Menyemak…");
+  try {
+    const d = await api("login");
+    sessionStorage.setItem("dc_admin", PASS);
+    openEditor(d.config);
+  } catch (err){
+    $("loginErr").textContent = err.message; $("loginErr").hidden = false;
+  } finally { busy($("btnLogin"), false); }
+});
+function logout(){
+  PASS = ""; sessionStorage.removeItem("dc_admin");
+  $("vEdit").hidden = true; $("bar").hidden = true; $("btnOut").hidden = true; $("vLogin").hidden = false;
+}
+$("btnOut").addEventListener("click", () => { if (!dirty || confirm("Perubahan belum disimpan. Log keluar juga?")) logout(); });
+
+/* ---------- medan berbilang bahasa ---------- */
+function mlHtml(id, opts){
+  const tag = opts.multi ? "textarea" : "input";
+  return '<div class="ml">' + LANGS.map(L =>
+    `<div class="l"><span>${L.label}</span><${tag} ${tag === "input" ? 'type="text"' : ""} dir="${L.dir}" lang="${L.code}" data-ml="${id}" data-lang="${L.code}" maxlength="${opts.max || 600}"${tag === "textarea" ? "></textarea>" : ">"}</div>`
+  ).join("") + "</div>";
+}
+function setMl(root, id, val){
+  LANGS.forEach(L => { const el = root.querySelector(`[data-ml="${id}"][data-lang="${L.code}"]`); if (el) el.value = (val && val[L.code]) || ""; });
+}
+function getMl(root, id){
+  const o = {};
+  LANGS.forEach(L => { const el = root.querySelector(`[data-ml="${id}"][data-lang="${L.code}"]`); o[L.code] = el ? el.value.trim() : ""; });
+  return o;
+}
+
+const TEXTS = [
+  { k: "heroTitle", label: "Tajuk utama (sebelum tahun)", hint: "Contoh: Dismissal Card → dipaparkan sebagai \"Dismissal Card 2027\"", max: 60 },
+  { k: "heroText", label: "Penerangan di bawah tajuk", multi: true },
+  { k: "noticeFormTitle", label: "Notis biru: tajuk", max: 80 },
+  { k: "noticeForm", label: "Notis biru: isi (di atas borang)", multi: true },
+  { k: "noticePrint", label: "Notis kuning (selepas kad dijana, untuk ibu bapa)", hint: "Contoh: arahan cetak, tarikh kad mula digunakan, dsb.", multi: true }
+];
+
+function buildForm(){
+  $("textFields").innerHTML = TEXTS.map(f =>
+    `<div class="fld" style="margin-bottom:12px"><label>${f.label}</label>${f.hint ? "<small>" + f.hint + "</small>" : ""}${mlHtml(f.k, f)}</div>`).join("");
+  $("howTitleFld").innerHTML = "<label>Tajuk bahagian</label>" + mlHtml("howTitle", { max: 60 });
+  $("warnFld").innerHTML = "<label>Amaran merah (di bawah senarai)</label>" + mlHtml("warn", { multi: true });
+}
+
+/* ---------- senarai cara guna ---------- */
+function howItemHtml(i, total){
+  const opts = Object.keys(DC.ICON_NAMES).map(k => `<option value="${k}">${DC.ICON_NAMES[k]}</option>`).join("");
+  return `<div class="how-item" data-i="${i}">
+    <div class="how-head">
+      <span class="no">Langkah ${i + 1}</span>
+      <span class="ico">${DC.icon("info")}</span>
+      <select data-f="icon" aria-label="Ikon">${opts}</select>
+      <button class="btn ghost sm" type="button" data-act="up" ${i === 0 ? "disabled" : ""} aria-label="Naik">↑</button>
+      <button class="btn ghost sm" type="button" data-act="down" ${i === total - 1 ? "disabled" : ""} aria-label="Turun">↓</button>
+      <button class="btn red sm" type="button" data-act="del" aria-label="Padam">✕</button>
+    </div>
+    <div><label>Tajuk</label>${mlHtml("t", { max: 120 })}</div>
+    <div><label>Penerangan</label>${mlHtml("d", { multi: true, max: 400 })}</div>
+  </div>`;
+}
+function readHow(){
+  return [...$("howList").querySelectorAll(".how-item")].map(el => ({
+    icon: el.querySelector('[data-f="icon"]').value, title: getMl(el, "t"), desc: getMl(el, "d")
+  }));
+}
+function renderHow(list){
+  $("howList").innerHTML = list.map((_, i) => howItemHtml(i, list.length)).join("");
+  [...$("howList").querySelectorAll(".how-item")].forEach((el, i) => {
+    const h = list[i];
+    el.querySelector('[data-f="icon"]').value = DC.ICONS[h.icon] ? h.icon : "info";
+    el.querySelector(".ico").innerHTML = DC.icon(el.querySelector('[data-f="icon"]').value);
+    setMl(el, "t", h.title); setMl(el, "d", h.desc);
+  });
+  $("btnAddHow").disabled = list.length >= 8;
+}
+$("howList").addEventListener("change", e => {
+  if (e.target.dataset.f === "icon") e.target.closest(".how-item").querySelector(".ico").innerHTML = DC.icon(e.target.value);
+});
+$("howList").addEventListener("click", e => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  const list = readHow(), i = Number(b.closest(".how-item").dataset.i);
+  if (b.dataset.act === "del"){ if (!confirm("Padam langkah " + (i + 1) + "?")) return; list.splice(i, 1); }
+  if (b.dataset.act === "up" && i > 0) [list[i - 1], list[i]] = [list[i], list[i - 1]];
+  if (b.dataset.act === "down" && i < list.length - 1) [list[i + 1], list[i]] = [list[i], list[i + 1]];
+  renderHow(list); markDirty();
+});
+$("btnAddHow").addEventListener("click", () => {
+  const list = readHow(); if (list.length >= 8) return;
+  list.push({ icon: "info", title: { en: "", ms: "", ar: "" }, desc: { en: "", ms: "", ar: "" } });
+  renderHow(list); markDirty();
+});
+
+/* ---------- isi & baca borang ---------- */
+function openEditor(cfg){
+  CFG = cfg || {};
+  const m = DC.merge(CFG);
+  buildForm();
+  $("year").value = m.year; $("cardTitle").value = m.cardTitle;
+  TEXTS.forEach(f => setMl(document, f.k, m.text[f.k]));
+  setMl($("howTitleFld"), "howTitle", m.text.howTitle);
+  setMl($("warnFld"), "warn", m.text.warn);
+  renderHow(m.how);
+  document.querySelector(`input[name=shape][value="${m.logoShape === "round" ? "round" : "original"}"]`).checked = true;
+  updateCardPrev();
+  loadCurrentLogo(m);
+  $("vLogin").hidden = true; $("vEdit").hidden = false; $("bar").hidden = false; $("btnOut").hidden = false;
+  dirty = false; $("saveSt").textContent = "Semua perubahan disimpan.";
+}
+function readForm(){
+  const text = {};
+  TEXTS.forEach(f => { text[f.k] = getMl(document.getElementById("textFields"), f.k); });
+  text.howTitle = getMl($("howTitleFld"), "howTitle");
+  text.warn = getMl($("warnFld"), "warn");
+  return {
+    year: $("year").value.trim(), cardTitle: $("cardTitle").value.trim(),
+    logoShape: document.querySelector("input[name=shape]:checked").value,
+    text, how: readHow()
+  };
+}
+function updateCardPrev(){
+  $("cardPrev").textContent = (($("cardTitle").value.trim() || DC.DEFAULTS.cardTitle) + " " + ($("year").value.trim() || DC.DEFAULTS.year)).toUpperCase();
+}
+function markDirty(){ dirty = true; $("saveSt").textContent = "Ada perubahan belum disimpan."; }
+$("vEdit").addEventListener("input", e => { if (e.target.id !== "logoFile") markDirty(); updateCardPrev(); });
+window.addEventListener("beforeunload", e => { if (dirty){ e.preventDefault(); e.returnValue = ""; } });
+
+/* ---------- simpan ---------- */
+$("btnSave").addEventListener("click", async () => {
+  busy($("btnSave"), true, "Menyimpan…");
+  try {
+    const d = await api("save", { config: readForm() });
+    CFG = d.config; dirty = false;
+    $("saveSt").textContent = "✓ Disimpan. Portal dikemas kini dalam masa ±1 minit.";
+  } catch (err){ $("saveSt").textContent = "✕ " + err.message; }
+  finally { busy($("btnSave"), false); }
+});
+
+/* ---------- terjemah ---------- */
+$("btnTr").addEventListener("click", async () => {
+  const all = $("trAll").checked;
+  const targets = [];   // {el(en), bm, ar}
+  document.querySelectorAll('#vEdit [data-lang="en"][data-ml]').forEach(en => {
+    const box = en.closest(".ml");
+    const ms = box.querySelector('[data-lang="ms"]'), ar = box.querySelector('[data-lang="ar"]');
+    if (!en.value.trim()) return;
+    if (!all && ms.value.trim() && ar.value.trim()) return;
+    targets.push({ en, ms, ar });
+  });
+  if (!targets.length){ alert(all ? "Tiada teks English untuk diterjemah." : "Semua medan sudah ada terjemahan. Tandakan \"Ganti terjemahan sedia ada\" untuk terjemah semula."); return; }
+  busy($("btnTr"), true, "Menterjemah " + targets.length + " teks…");
+  try {
+    const d = await api("translate", { texts: targets.map(x => x.en.value.trim()), dari: "en" });
+    d.hasil.forEach((h, i) => {
+      const x = targets[i];
+      if (all || !x.ms.value.trim()) x.ms.value = h.ms || "";
+      if (all || !x.ar.value.trim()) x.ar.value = h.ar || "";
+    });
+    markDirty();
+    $("saveSt").textContent = "Terjemahan siap. Semak, kemudian tekan Simpan.";
+  } catch (err){ alert(err.message); }
+  finally { busy($("btnTr"), false); }
+});
+
+/* ---------- logo ---------- */
+let logoData = null;
+function loadCurrentLogo(m){
+  const img = $("logoPrev");
+  img.classList.toggle("round", m.logoShape === "round" && Number(m.logoVer) > 0);
+  if (!Number(m.logoVer)){ img.src = "assets/logo.png"; return; }
+  fetch(API_URL + "?action=logo").then(r => r.json()).then(d => { if (d.ok) img.src = "data:image/png;base64," + d.data; }).catch(() => {});
+}
+function logoMsg(t, kind){ const m = $("logoMsg"); m.textContent = t; m.className = "msg " + (kind || "info"); m.hidden = !t; }
+
+/** Proses gambar: bulat → potong segi empat sama di tengah + topeng bulatan (latar lutsinar). */
+function processLogo(file, shape){
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const c = document.createElement("canvas"), x = c.getContext("2d");
+      if (shape === "round"){
+        const s = Math.min(im.width, im.height), out = Math.min(s, 700);
+        c.width = c.height = out;
+        x.beginPath(); x.arc(out / 2, out / 2, out / 2, 0, Math.PI * 2); x.closePath(); x.clip();
+        x.drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, 0, 0, out, out);
+      } else {
+        const k = Math.min(1, 900 / Math.max(im.width, im.height));
+        c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        x.drawImage(im, 0, 0, c.width, c.height);
+      }
+      URL.revokeObjectURL(url);
+      res(c.toDataURL("image/png"));
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error("Fail gambar tidak dapat dibaca.")); };
+    im.src = url;
+  });
+}
+async function refreshLogoPreview(){
+  const f = $("logoFile").files[0];
+  const shape = document.querySelector("input[name=shape]:checked").value;
+  if (!f){ $("btnLogo").disabled = true; return; }
+  try {
+    logoData = await processLogo(f, shape);
+    $("logoPrev").src = logoData; $("logoPrev").classList.toggle("round", shape === "round");
+    $("btnLogo").disabled = false;
+    logoMsg("Pratonton logo baharu. Tekan \"Muat naik logo\" untuk guna.", "info");
+  } catch (e){ logoMsg(e.message, "err"); }
+}
+$("logoFile").addEventListener("change", refreshLogoPreview);
+document.querySelectorAll("input[name=shape]").forEach(r => r.addEventListener("change", () => {
+  if ($("logoFile").files[0]) refreshLogoPreview();
+  else { $("logoPrev").classList.toggle("round", r.value === "round" && Number(DC.merge(CFG).logoVer) > 0); }
+}));
+$("btnLogo").addEventListener("click", async () => {
+  if (!logoData) return;
+  busy($("btnLogo"), true, "Memuat naik…");
+  try {
+    const d = await api("logo", { data: logoData, shape: document.querySelector("input[name=shape]:checked").value });
+    CFG.logoVer = d.config.logoVer; CFG.logoShape = d.config.logoShape;
+    logoMsg("✓ Logo dikemas kini. Portal guna logo baharu dalam masa ±1 minit.", "ok");
+    $("logoFile").value = ""; logoData = null;
+  } catch (err){ logoMsg(err.message, "err"); }
+  finally { busy($("btnLogo"), false); $("btnLogo").disabled = true; }
+});
+$("btnLogoReset").addEventListener("click", async () => {
+  if (!confirm("Kembali kepada logo asal Sekolah Tinta?")) return;
+  busy($("btnLogoReset"), true, "…");
+  try {
+    const d = await api("logoReset");
+    CFG.logoVer = 0; CFG.logoShape = d.config.logoShape;
+    document.querySelector('input[name=shape][value="original"]').checked = true;
+    $("logoPrev").src = "assets/logo.png"; $("logoPrev").classList.remove("round");
+    logoMsg("✓ Logo asal digunakan semula.", "ok");
+  } catch (err){ logoMsg(err.message, "err"); }
+  finally { busy($("btnLogoReset"), false); }
+});
+
+/* ---------- mula ---------- */
+if (PASS){
+  api("login").then(d => openEditor(d.config)).catch(() => logout());
+}
+</script>
+</body>
+</html>

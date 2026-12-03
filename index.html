@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="ms">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dismissal Card 2027 · Sekolah Tinta</title>
-<meta name="description" content="Cetak Dismissal Card rasmi Sekolah Tinta untuk pengambilan murid.">
+<meta name="description" content="Print the official Sekolah Tinta Dismissal Card for student pick-up.">
 <meta name="theme-color" content="#071a5c">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* ===== Tema Sekolah Tinta ===== */
 :root{
@@ -46,7 +46,7 @@ a{color:var(--blue)}
 /* Kad mini (hiasan) */
 .mock{display:none}
 .mock .paper{position:relative;width:100%;aspect-ratio:297/210;background:#fff;border-radius:10px;box-shadow:0 18px 40px rgba(0,0,0,.35);color:#111;display:flex;flex-direction:column;align-items:center;padding:12% 6% 5%;transform:rotate(-4deg)}
-.mock .paper small{position:absolute;top:5%;right:5%;font-size:7.5px;font-weight:800;letter-spacing:.3px}
+.mock .paper small{position:absolute;top:5%;right:5%;direction:ltr;font-size:7.5px;font-weight:800;letter-spacing:.3px}
 .mock .paper img{height:18%;width:auto}
 .mock .paper .nm{margin-top:3%;font-size:32px;line-height:.98;font-weight:800;text-align:center;letter-spacing:-.5px}
 .mock .paper .kl{margin-top:auto;font-size:15px;font-weight:800}
@@ -61,10 +61,10 @@ input::placeholder{color:#6b7594}
 input:focus{outline:3px solid var(--cyan);outline-offset:1px}
 input.err{border:2px solid var(--red);background:#fffafa}
 input.code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;letter-spacing:5px;text-transform:uppercase}
-input.code::placeholder{letter-spacing:2px;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-weight:500}
+input.code::placeholder{text-transform:none;letter-spacing:2px;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-weight:500}
 .inwrap{position:relative}
-.inwrap input{padding-right:52px}
-.eye{position:absolute;right:4px;top:4px;width:44px;height:44px;border:none;background:none;color:var(--muted);border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.inwrap input{padding-inline-end:52px}
+.eye{position:absolute;inset-inline-end:4px;top:4px;width:44px;height:44px;border:none;background:none;color:var(--muted);border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .eye:focus-visible{outline:3px solid var(--cyan)}
 .hint{font-size:12px;color:var(--muted)}
 .hint.err{color:var(--red);font-weight:600}
@@ -89,7 +89,7 @@ form{display:flex;flex-direction:column;gap:16px}
 .alert svg{flex-shrink:0}
 .alert.red{background:var(--red-bg);color:#5c1a1f}
 .alert.red strong{display:block;font-size:15px;color:var(--red-ink);margin-bottom:4px}
-.alert.red ul{margin:0;padding-left:16px}
+.alert.red ul{margin:0;padding-inline-start:16px}
 .alert.amber{background:var(--amber-bg);color:var(--amber-ink)}
 .alert.amber svg{color:#8a6200}
 .alert.blue{background:#eaf1ff;color:#1b2d6b}
@@ -110,7 +110,7 @@ form{display:flex;flex-direction:column;gap:16px}
 .fkelas:empty{display:none}
 .preview{position:relative;border:none;padding:0;margin:0;width:100%;aspect-ratio:297/210;border-radius:12px;background:#e9edf7;cursor:zoom-in;overflow:hidden;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1.5px var(--line)}
 .preview canvas{width:100%;height:100%;display:block;background:#fff}
-.preview .zoom{position:absolute;left:8px;bottom:8px;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(7,26,92,.85);color:#fff;font:inherit;font-size:12px;font-weight:700}
+.preview .zoom{position:absolute;inset-inline-start:8px;bottom:8px;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(7,26,92,.85);color:#fff;font:inherit;font-size:12px;font-weight:700}
 .preview:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
 .official{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#1a6a2a}
 .official svg{color:#1a7a2e;flex-shrink:0}
@@ -184,10 +184,10 @@ footer{padding-bottom:calc(22px + env(safe-area-inset-bottom))}
 }
 @media (min-width:1024px){
   .app{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
-  .hero{position:sticky;top:0;height:100vh;height:100dvh;padding:56px clamp(48px,6vw,96px);justify-content:center;align-items:flex-start;text-align:left;gap:18px}
-  .hero::after{top:0;bottom:0;left:auto;right:0;width:6px;height:auto;background:repeating-linear-gradient(180deg,var(--yellow) 0 34px,transparent 34px 56px)}
+  .hero{position:sticky;top:0;height:100vh;height:100dvh;padding:56px clamp(48px,6vw,96px);justify-content:center;align-items:flex-start;text-align:start;gap:18px}
+  .hero::after{top:0;bottom:0;left:auto;right:0;inset-inline-start:auto;inset-inline-end:0;width:6px;height:auto;background:repeating-linear-gradient(180deg,var(--yellow) 0 34px,transparent 34px 56px)}
   .chip{align-self:flex-start}
-  .brand{position:absolute;top:48px;left:clamp(48px,6vw,96px)}
+  .brand{position:absolute;top:48px;inset-inline-start:clamp(48px,6vw,96px)}
   .logo.has{height:68px}
   .hero h1{font-size:clamp(40px,4.2vw,60px);line-height:1.08}
   .hero p{font-size:18px;max-width:460px}
@@ -195,7 +195,7 @@ footer{padding-bottom:calc(22px + env(safe-area-inset-bottom))}
   .steps li{display:flex;align-items:center;gap:14px;font-size:15px;font-weight:600;color:#d8e0fa}
   .steps li b{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--cyan);color:var(--cyan);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
   .steps li:last-child b{border-color:var(--yellow);color:var(--yellow)}
-  .mock{display:block;position:absolute;right:clamp(28px,4vw,72px);bottom:56px;width:min(250px,22vw)}
+  .mock{display:block;position:absolute;inset-inline-end:clamp(28px,4vw,72px);bottom:56px;width:min(250px,22vw)}
   .side{min-height:100vh;min-height:100dvh;padding:48px clamp(32px,4vw,72px) 0}
   .side::before{content:"";margin-bottom:auto}
   .side>.card,.side>.help{width:100%;max-width:480px;margin-left:auto;margin-right:auto}
@@ -207,31 +207,56 @@ footer{padding-bottom:calc(22px + env(safe-area-inset-bottom))}
   .mock{display:none}
   .side::before{margin-bottom:0}
 }
+
+/* ===== Bahasa ===== */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.lang{display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22)}
+.lang button{min-width:40px;height:32px;padding:0 10px;border:none;border-radius:999px;background:transparent;color:#dfe6ff;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;touch-action:manipulation}
+.lang button.on{background:#fff;color:var(--navy)}
+.lang button:focus-visible{outline:3px solid var(--cyan);outline-offset:1px}
+html[lang="ar"] body{font-family:'Noto Sans Arabic','Plus Jakarta Sans',system-ui,sans-serif}
+html[lang="ar"] .brand b,html[lang="ar"] .chip,html[lang="ar"] .help .tag,html[lang="ar"] .timer small{letter-spacing:0}
+html[dir="rtl"] .flip{transform:scaleX(-1)}
+html[dir="rtl"] .hero::after{left:0;right:auto}
+input#ic,input#kod{direction:ltr;text-align:start}
+html[dir="rtl"] input#ic,html[dir="rtl"] input#kod{text-align:right}
+/* Logo bulat (tetapan admin) */
+.logo.has.round{width:60px;height:60px;padding:0;border-radius:50%;background:#fff}
+.logo.has.round img{width:100%;height:100%;object-fit:cover}
+.mock .paper img.round{border-radius:50%;aspect-ratio:1;height:22%}
+@media (min-width:1024px){
+  .topbar{position:absolute;top:48px;inset-inline:clamp(48px,6vw,96px)}
+  .topbar .brand{position:static}
+  .logo.has.round{width:72px;height:72px}
+}
 </style>
 </head>
 <body>
 <div class="app">
 
   <header class="hero">
-    <div class="brand">
-      <div class="logo" id="logo">ST</div>
-      <div><b>SEKOLAH TINTA</b><span>Eksplorasi Idea, Realisasi Idea</span></div>
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo" id="logo">ST</div>
+        <div><b>SEKOLAH TINTA</b><span>Eksplorasi Idea, Realisasi Idea</span></div>
+      </div>
+      <div class="lang" id="langSw" role="group" aria-label="Language"></div>
     </div>
     <span class="chip">
       <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14"/><path d="M6 17l1.5-5.5A2 2 0 0 1 9.4 10h5.2a2 2 0 0 1 1.9 1.5L18 17"/><circle cx="8" cy="18" r="1.6"/><circle cx="16" cy="18" r="1.6"/></svg>
-      PENGAMBILAN MURID
+      <span data-t="chip"></span>
     </span>
-    <h1>Dismissal Card <em id="tahun">2027</em></h1>
-    <p id="heroText">Cetak kad rasmi untuk diletakkan di kereta semasa mengambil anak. Masukkan No. IC murid dan Kod Khas daripada sekolah.</p>
+    <h1><span id="heroTitle"></span> <em id="tahun"></em></h1>
+    <p id="heroText"></p>
     <ol class="steps" aria-hidden="true">
-      <li><b>1</b>Taip No. IC / Pasport murid</li>
-      <li><b>2</b>Masukkan Kod Khas</li>
-      <li><b>3</b>Cetak kad &amp; letak di dashboard</li>
+      <li><b>1</b><span data-t="step1"></span></li>
+      <li><b>2</b><span data-t="step2"></span></li>
+      <li><b>3</b><span data-t="step3"></span></li>
     </ol>
     <div class="mock" aria-hidden="true">
       <div class="paper">
-        <small>DISMISSAL CARD <span id="mockTahun">2027</span></small>
-        <img src="assets/logo.png" alt="">
+        <small id="mockTitle">DISMISSAL CARD 2027</small>
+        <img id="mockLogo" src="assets/logo.png" alt="">
         <div class="nm">NAMA<br>MURID</div>
         <div class="st">TINTA</div>
         <div class="kl">KELAS MURID</div>
@@ -246,49 +271,49 @@ footer{padding-bottom:calc(22px + env(safe-area-inset-bottom))}
     <div class="alert blue">
       <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>
       <div>
-        <strong class="t">Kad rasmi bercop sekolah</strong>
-        Hanya kad yang dicetak dari portal ini mempunyai <strong>chop rasmi Sekolah Tinta</strong>. Kod Khas diperlukan supaya kad murid lain tidak boleh dicetak.
+        <strong class="t" id="noticeFormTitle"></strong>
+        <span id="noticeForm"></span>
       </div>
     </div>
 
     <div class="alert red" id="notFound" role="alert" hidden>
       <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#b3202a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16.5v.01"/></svg>
       <div>
-        <strong id="nfTitle">Maklumat tidak sepadan</strong>
+        <strong id="nfTitle"></strong>
         <ul id="nfList"></ul>
       </div>
     </div>
 
     <form id="form" novalidate>
-      <div class="seg" role="group" aria-label="Jenis dokumen pengenalan">
-        <button type="button" class="on" data-mode="ic" aria-pressed="true">MyKad (No. IC)</button>
-        <button type="button" data-mode="pp" aria-pressed="false">Pasport</button>
+      <div class="seg" role="group">
+        <button type="button" class="on" data-mode="ic" aria-pressed="true" data-t="segIc"></button>
+        <button type="button" data-mode="pp" aria-pressed="false" data-t="segPp"></button>
       </div>
       <div class="field">
-        <label for="ic" id="icLabel">No. Kad Pengenalan Murid</label>
-        <input id="ic" name="ic" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="Contoh: 200312-10-1234" aria-describedby="icHint">
-        <span class="hint" id="icHint">Boleh taip dengan atau tanpa sengkang (-)</span>
+        <label for="ic" id="icLabel"></label>
+        <input id="ic" name="ic" inputmode="numeric" autocomplete="off" maxlength="14" aria-describedby="icHint">
+        <span class="hint" id="icHint"></span>
       </div>
       <div class="field">
-        <label for="kod">Kod Khas</label>
+        <label for="kod" data-t="kodLabel"></label>
         <div class="inwrap">
-          <input id="kod" name="kod" class="code" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="Contoh: K7Q2MX" aria-describedby="kodHint">
-          <button class="eye" id="eye" type="button" aria-label="Tunjuk Kod Khas" aria-pressed="false">
+          <input id="kod" name="kod" class="code" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" aria-describedby="kodHint">
+          <button class="eye" id="eye" type="button" aria-pressed="false">
             <svg id="eyeOn" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
             <svg id="eyeOff" hidden aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
           </button>
         </div>
-        <span class="hint" id="kodHint">Kod diberi oleh sekolah kepada ibu bapa / penjaga</span>
+        <span class="hint" id="kodHint"></span>
       </div>
       <button class="btn" id="btnCheck" type="submit">
-        <span id="btnText">Dapatkan Kad</span>
-        <svg id="btnIcon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+        <span id="btnText"></span>
+        <svg id="btnIcon" class="flip" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
         <span class="spin" id="btnSpin" hidden></span>
       </button>
     </form>
 
     <div class="tries" id="tries" hidden>
-      <span>Baki cubaan</span>
+      <span data-t="triesLeft"></span>
       <span class="bars" id="bars"></span>
     </div>
   </main>
@@ -303,92 +328,80 @@ footer{padding-bottom:calc(22px + env(safe-area-inset-bottom))}
       </div>
     </div>
 
-    <button class="preview" id="preview" type="button" aria-label="Lihat kad dalam saiz penuh">
+    <button class="preview" id="preview" type="button">
       <span class="spin dark" id="pvSpin"></span>
       <span class="zoom" id="pvZoom" hidden>
         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M11 8v6M8 11h6"/></svg>
-        Besarkan
+        <span data-t="enlarge"></span>
       </span>
     </button>
     <div class="official">
       <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>
-      <span>Kad rasmi bercop Sekolah Tinta · dijana <span id="fDate"></span></span>
+      <span><span data-t="official"></span> <bdi id="fDate"></bdi></span>
     </div>
 
     <div class="btnrow">
       <button class="btn" id="btnPrint" type="button" disabled>
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>
-        Cetak Kad
+        <span data-t="btnPrint"></span>
       </button>
       <a class="btn ghost" id="btnDownload" href="#" download aria-disabled="true">
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
-        Muat Turun
+        <span data-t="btnDownload"></span>
       </a>
     </div>
 
     <div class="alert amber">
       <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16.5v.01"/></svg>
-      <span>Cetak pada kertas <strong>A4, landskap, berwarna</strong> supaya chop biru jelas. Pilih <strong>"Fit to page"</strong> atau skala 100%.</span>
+      <span id="noticePrint"></span>
     </div>
 
     <button class="link" id="btnAgain" type="button">
-      Cetak kad murid lain
-      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+      <span data-t="again"></span>
+      <svg class="flip" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
     </button>
   </main>
 
   <!-- ===== SKRIN 3: DISEKAT ===== -->
   <main class="card center" id="vBlocked" hidden>
     <span class="lock"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
-    <h2>Terlalu banyak cubaan</h2>
-    <p>Untuk melindungi maklumat murid, semakan disekat sementara selepas 5 cubaan yang salah.</p>
-    <div class="timer"><small>CUBA SEMULA DALAM</small><b id="timer" aria-live="polite">10:00</b></div>
+    <h2 data-t="blockedTitle"></h2>
+    <p data-t="blockedText"></p>
+    <div class="timer"><small data-t="retryIn"></small><b id="timer" aria-live="polite">10:00</b></div>
   </main>
 
   <!-- ===== CARA GUNA ===== -->
-  <section class="help" aria-label="Cara guna kad">
-    <span class="tag">CARA GUNA KAD</span>
-    <ol class="how">
-      <li>
-        <span class="ic"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg></span>
-        <div><b>Cetak A4 landskap</b><span>Satu kad untuk setiap murid. Boleh cetak lebih dari satu salinan untuk kereta lain.</span></div>
-      </li>
-      <li>
-        <span class="ic"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14"/><path d="M6 17l1.5-5.5A2 2 0 0 1 9.4 10h5.2a2 2 0 0 1 1.9 1.5L18 17"/><circle cx="8" cy="18" r="1.6"/><circle cx="16" cy="18" r="1.6"/></svg></span>
-        <div><b>Letak di dashboard kereta</b><span>Hadapkan ke luar cermin depan supaya nama murid jelas dilihat oleh guru bertugas.</span></div>
-      </li>
-      <li>
-        <span class="ic"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg></span>
-        <div><b>Guru panggil murid</b><span>Guru bertugas akan memanggil murid ke kereta anda. Kekal di dalam kereta.</span></div>
-      </li>
-    </ol>
+  <section class="help" id="howBox">
+    <span class="tag" id="howTitle"></span>
+    <ol class="how" id="howList"></ol>
     <div class="warn">
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/></svg>
-      <span>Kad <strong>tulisan tangan</strong> atau kad <strong>tanpa chop rasmi</strong> tidak diterima. Jangan kongsi Kod Khas dengan orang lain.</span>
+      <span id="warn"></span>
     </div>
   </section>
 
-  <footer><b>© Sekolah Tinta <span id="footYear">2026</span></b></footer>
+  <footer><b>© Sekolah Tinta <span id="footYear"></span></b></footer>
   </div>
 </div>
 
 <!-- ===== PAPARAN PENUH ===== -->
 <div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-labelledby="vTitle">
   <div class="vbar">
-    <button class="vbtn" id="vClose" type="button" aria-label="Tutup paparan">
+    <button class="vbtn" id="vClose" type="button">
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
     </button>
     <div class="vtitle" id="vTitle">Dismissal Card</div>
     <button class="vbtn dl" id="vPrint" type="button">
       <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>
-      Cetak
+      <span data-t="vPrint"></span>
     </button>
   </div>
   <div class="vpages" id="vPages"></div>
 </div>
 
-<iframe id="printFrame" title="Cetak" style="position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden"></iframe>
+<iframe id="printFrame" title="Print" style="position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden"></iframe>
 
+<script src="assets/i18n.js"></script>
 <script>
 /* =========================================================
    TETAPAN
@@ -396,37 +409,134 @@ footer{padding-bottom:calc(22px + env(safe-area-inset-bottom))}
 // Link Web App Apps Script (berakhir dengan /exec)
 const API_URL = "https://script.google.com/macros/s/AKfycbw538C2JbuLO0tI5aUis3xnouzwe5Kb5iMX7SorXW3J97XhzwNaQ9eVIKgrexhT28Xl/exec";
 
-const TAHUN_KAD = "2027";       // tajuk kad: "DISMISSAL CARD 2027"
 const MAX_TRIES = 5;            // cubaan salah sebelum disekat
 const BLOCK_MINUTES = 10;       // tempoh disekat
 
 // Kedudukan chop pada PDF dari Drive (nisbah lebar/tinggi halaman, dari kiri-bawah)
 const CHOP_PDF_DRIVE = { x: 0.83, y: 0.27, saiz: 0.19 };
 
-/* ---------- mula ---------- */
-const $ = id => document.getElementById(id);
-$("tahun").textContent = TAHUN_KAD; $("mockTahun").textContent = TAHUN_KAD;
-$("footYear").textContent = new Date().getFullYear();
-document.title = "Dismissal Card " + TAHUN_KAD + " · Sekolah Tinta";
-
-(function loadLogo(){
-  const im = new Image(), box = $("logo");
-  im.onload = () => { box.textContent = ""; im.alt = "Logo Sekolah Tinta"; box.appendChild(im); box.classList.add("has"); };
-  im.src = "assets/logo.png";
-})();
-
 /* ---------- storan selamat ---------- */
 const store = {
   get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
   set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
 };
+const $ = id => document.getElementById(id);
+
+/* =========================================================
+   BAHASA & TETAPAN ADMIN
+   ========================================================= */
+let CFG = DC.merge(store.get("dc_config"));
+let lang = store.get("dc_lang") || "en";
+if (!DC.UI[lang]) lang = "en";
+const t = (k, vars) => {
+  let s = DC.UI[lang][k] || DC.UI.en[k] || "";
+  if (vars) Object.keys(vars).forEach(v => { s = s.split("{" + v + "}").join(vars[v]); });
+  return s;
+};
+const tx = k => DC.pick(CFG.text[k], lang);
+
+// Butang bahasa
+$("langSw").innerHTML = DC.LANGS.map(L => `<button type="button" data-lang="${L.code}" lang="${L.code}" aria-label="${L.name}">${L.label}</button>`).join("");
+$("langSw").addEventListener("click", e => {
+  const b = e.target.closest("button[data-lang]"); if (!b) return;
+  lang = b.dataset.lang; store.set("dc_lang", lang); applyLang();
+});
+
+let state = "form";   // form | found
+function applyLang(){
+  const L = DC.LANGS.find(x => x.code === lang);
+  document.documentElement.lang = lang;
+  document.documentElement.dir = L.dir;
+  document.querySelectorAll("#langSw button").forEach(b => {
+    const on = b.dataset.lang === lang; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+  });
+  $("langSw").setAttribute("aria-label", t("langLabel"));
+  document.querySelectorAll("[data-t]").forEach(el => { el.textContent = t(el.dataset.t); });
+  applyConfig();
+  setMode(mode, true);
+  $("btnText").textContent = $("btnCheck").disabled ? t("btnChecking") : t("btnGet");
+  $("eye").setAttribute("aria-label", kodIn.type === "password" ? t("showCode") : t("hideCode"));
+  $("preview").setAttribute("aria-label", t("previewAria"));
+  $("vClose").setAttribute("aria-label", t("closeView"));
+  kodIn.placeholder = t("kodPh");
+  if (!kodIn.classList.contains("err")) kodHint.textContent = t("kodHint");
+  if (!$("notFound").hidden && lastErr) showError(lastErr.title, lastErr.items, true);
+  renderTries();
+}
+
+function applyConfig(){
+  const year = CFG.year;
+  $("heroTitle").textContent = tx("heroTitle");
+  $("tahun").textContent = year;
+  $("heroText").textContent = state === "found" ? t("foundHero") : tx("heroText");
+  $("noticeFormTitle").textContent = tx("noticeFormTitle");
+  $("noticeForm").innerHTML = DC.rich(tx("noticeForm"));
+  $("noticePrint").innerHTML = DC.rich(tx("noticePrint"));
+  $("howTitle").textContent = tx("howTitle");
+  $("warn").innerHTML = DC.rich(tx("warn"));
+  $("howList").innerHTML = (CFG.how || []).map(h => `
+    <li><span class="ic">${DC.icon(h.icon)}</span>
+      <div><b>${DC.rich(DC.pick(h.title, lang))}</b><span>${DC.rich(DC.pick(h.desc, lang))}</span></div></li>`).join("");
+  $("mockTitle").textContent = cardTitle();
+  $("footYear").textContent = new Date().getFullYear();
+  document.title = tx("heroTitle") + " " + year + " · Sekolah Tinta";
+}
+const cardTitle = () => (CFG.cardTitle + " " + CFG.year).trim();
+
+/* ---------- logo ---------- */
+let logoBytesP = null;   // Promise<Uint8Array> logo untuk PDF
+function showLogo(src, round){
+  const box = $("logo"), im = new Image();
+  im.onload = () => {
+    box.textContent = ""; im.alt = "Logo Sekolah Tinta"; box.appendChild(im);
+    box.classList.add("has"); box.classList.toggle("round", !!round);
+  };
+  im.src = src;
+  $("mockLogo").src = src; $("mockLogo").classList.toggle("round", !!round);
+}
+function useDefaultLogo(){
+  showLogo("assets/logo.png", false);
+  logoBytesP = fetch("assets/logo.png").then(r => r.arrayBuffer()).then(b => new Uint8Array(b));
+}
+function useCustomLogo(b64){
+  showLogo("data:image/png;base64," + b64, CFG.logoShape === "round");
+  logoBytesP = Promise.resolve(b64ToBytes(b64));
+}
+function initLogo(){
+  const ver = Number(CFG.logoVer) || 0;
+  if (!ver){ useDefaultLogo(); return; }
+  const c = store.get("dc_logo");
+  if (c && c.ver === ver && c.data){ useCustomLogo(c.data); return; }
+  useDefaultLogo();
+  if (API_URL.indexOf("http") !== 0) return;
+  fetch(API_URL + "?action=logo").then(r => r.json()).then(d => {
+    if (!d.ok || !d.data) return;
+    store.set("dc_logo", { ver, data: d.data });
+    useCustomLogo(d.data);
+  }).catch(() => {});
+}
+
+/* ---------- muat tetapan terkini dari admin ---------- */
+function loadConfig(){
+  if (API_URL.indexOf("http") !== 0) return;
+  fetch(API_URL + "?action=config").then(r => r.json()).then(d => {
+    if (!d.ok) return;
+    const oldVer = Number(CFG.logoVer) || 0, oldShape = CFG.logoShape;
+    store.set("dc_config", d.config || {});
+    CFG = DC.merge(d.config);
+    applyLang();
+    if ((Number(CFG.logoVer) || 0) !== oldVer || CFG.logoShape !== oldShape) initLogo();
+  }).catch(() => {});
+}
+
+/* ---------- pengawal cubaan ---------- */
 let mem = store.get("dismissal_guard") || { fails: 0, until: 0 };
 function save(){ store.set("dismissal_guard", mem); }
 
 /* ---------- elemen ---------- */
 const vForm = $("vForm"), vFound = $("vFound"), vBlocked = $("vBlocked");
 const input = $("ic"), hint = $("icHint"), kodIn = $("kod"), kodHint = $("kodHint");
-let objectUrl = null, timerId = null;
+let objectUrl = null, timerId = null, lastErr = null;
 
 function show(view){
   [vForm, vFound, vBlocked].forEach(v => v.hidden = v !== view);
@@ -435,28 +545,25 @@ function show(view){
 
 /* ---------- MyKad / Pasport ---------- */
 const PASPORT_RE = /^[A-Z]{1,2}\d{6,9}$/;
-const MODES = {
-  ic: { label: "No. Kad Pengenalan Murid", ph: "Contoh: 200312-10-1234", im: "numeric", max: 14,
-        hint: "Boleh taip dengan atau tanpa sengkang (-)" },
-  pp: { label: "No. Pasport Murid", ph: "Contoh: A12345678", im: "text", max: 12,
-        hint: "Huruf dan nombor seperti dalam pasport, tanpa ruang" }
-};
 let mode = "ic";
-function setMode(m){
-  mode = m; const c = MODES[m];
+function setMode(m, keep){
+  mode = m;
   document.querySelectorAll(".seg button").forEach(b => {
     const on = b.dataset.mode === m; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
   });
-  $("icLabel").textContent = c.label;
-  input.placeholder = c.ph; input.inputMode = c.im; input.maxLength = c.max;
+  $("icLabel").textContent = t("icLabel_" + m);
+  input.placeholder = t("icPh_" + m);
+  input.inputMode = m === "ic" ? "numeric" : "text";
+  input.maxLength = m === "ic" ? 14 : 12;
   input.setAttribute("autocapitalize", m === "pp" ? "characters" : "off");
-  input.value = ""; clearErr();
+  if (!keep){ input.value = ""; clearErr(); }
+  else if (!input.classList.contains("err")) hint.textContent = t("icHint_" + m);
 }
 document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => { setMode(b.dataset.mode); input.focus(); }));
 
 function clearErr(){
-  input.classList.remove("err"); hint.classList.remove("err"); hint.textContent = MODES[mode].hint;
-  kodIn.classList.remove("err"); kodHint.classList.remove("err"); kodHint.textContent = "Kod diberi oleh sekolah kepada ibu bapa / penjaga";
+  input.classList.remove("err"); hint.classList.remove("err"); hint.textContent = t("icHint_" + mode);
+  kodIn.classList.remove("err"); kodHint.classList.remove("err"); kodHint.textContent = t("kodHint");
 }
 input.addEventListener("input", () => {
   if (mode === "ic"){
@@ -469,18 +576,18 @@ input.addEventListener("input", () => {
   } else {
     input.value = input.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
   }
-  input.classList.remove("err"); hint.classList.remove("err"); hint.textContent = MODES[mode].hint;
+  input.classList.remove("err"); hint.classList.remove("err"); hint.textContent = t("icHint_" + mode);
 });
 kodIn.addEventListener("input", () => {
   const v = kodIn.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
   if (v !== kodIn.value) kodIn.value = v;
-  kodIn.classList.remove("err"); kodHint.classList.remove("err");
+  kodIn.classList.remove("err"); kodHint.classList.remove("err"); kodHint.textContent = t("kodHint");
 });
 $("eye").addEventListener("click", () => {
   const showIt = kodIn.type === "password";
   kodIn.type = showIt ? "text" : "password";
   $("eye").setAttribute("aria-pressed", showIt);
-  $("eye").setAttribute("aria-label", showIt ? "Sembunyi Kod Khas" : "Tunjuk Kod Khas");
+  $("eye").setAttribute("aria-label", showIt ? t("hideCode") : t("showCode"));
   $("eyeOn").hidden = showIt; $("eyeOff").hidden = !showIt;
 });
 
@@ -491,7 +598,7 @@ function renderTries(){
   let h = "";
   for (let i = 0; i < MAX_TRIES; i++) h += `<i class="${i < left ? "on" : ""}"></i>`;
   $("bars").innerHTML = h + `<strong>${left} / ${MAX_TRIES}</strong>`;
-  $("bars").setAttribute("aria-label", `${left} daripada ${MAX_TRIES} cubaan berbaki`);
+  $("bars").setAttribute("aria-label", t("triesAria", { n: left, max: MAX_TRIES }));
 }
 function checkBlocked(){
   if (mem.until > Date.now()){ startTimer(); return true; }
@@ -511,7 +618,7 @@ function startTimer(){
 
 function loading(on){
   $("btnCheck").disabled = on;
-  $("btnText").textContent = on ? "Sedang menyemak…" : "Dapatkan Kad";
+  $("btnText").textContent = on ? t("btnChecking") : t("btnGet");
   $("btnIcon").hidden = on; $("btnSpin").hidden = !on;
 }
 
@@ -525,18 +632,15 @@ $("form").addEventListener("submit", async (e) => {
   const icOk = mode === "ic" ? ic.length === 12 : PASPORT_RE.test(ic);
   if (!icOk){
     input.classList.add("err"); hint.classList.add("err");
-    hint.textContent = mode === "ic" ? "No. IC mesti 12 digit."
-                                     : "No. pasport tidak sah. Contoh: A12345678 (1–2 huruf, kemudian nombor).";
+    hint.textContent = mode === "ic" ? t("errIc12") : t("errPp");
     input.focus(); return;
   }
   if (kod.length < 4){
     kodIn.classList.add("err"); kodHint.classList.add("err");
-    kodHint.textContent = "Sila masukkan Kod Khas yang diberi oleh sekolah.";
+    kodHint.textContent = t("errKod");
     kodIn.focus(); return;
   }
-  if (API_URL.indexOf("http") !== 0){
-    showError("Portal belum disambung", ["Pautan Apps Script (API_URL) belum diisi dalam index.html."]); return;
-  }
+  if (API_URL.indexOf("http") !== 0){ showError("errConnTitle", ["errConn"]); return; }
   loading(true);
   try {
     const res = await fetch(API_URL + "?ic=" + encodeURIComponent(ic) + "&kod=" + encodeURIComponent(kod));
@@ -545,9 +649,9 @@ $("form").addEventListener("submit", async (e) => {
       mem = { fails: 0, until: 0 }; save();
       await showFound(ic, data);
     } else if (data.error === "busy"){
-      showError("Sistem sibuk", ["Terlalu ramai cubaan sekarang. Sila cuba semula dalam beberapa minit."]);
+      showError("errBusyTitle", ["errBusy"]);
     } else if (data.error === "setup" || data.error === "nochop"){
-      showError("Portal sedang diselenggara", ["Sila cuba sebentar lagi atau hubungi pihak sekolah."]);
+      showError("errSetupTitle", ["errSetup"]);
     } else {
       mem.fails++;
       if (mem.fails >= MAX_TRIES){ mem.until = Date.now() + BLOCK_MINUTES * 60000; save(); startTimer(); }
@@ -555,19 +659,18 @@ $("form").addEventListener("submit", async (e) => {
     }
   } catch (err){
     console.error(err);
-    showError("Tidak dapat disambung", ["Semak sambungan internet anda dan cuba lagi."]);
+    showError("errNetTitle", ["errNet"]);
   } finally { loading(false); }
 });
 
-function showError(title, items){
-  $("nfTitle").textContent = title || "Maklumat tidak sepadan";
-  const list = items || [
-    "Semak semula " + (mode === "ic" ? "No. IC (12 digit)" : "No. Pasport") + " murid, bukan ibu bapa",
-    "Semak Kod Khas: huruf &amp; nombor seperti diberi oleh sekolah",
-    "Kod Khas mungkin telah ditukar oleh sekolah. Sila hubungi guru kelas"
-  ];
-  $("nfList").innerHTML = list.map(t => `<li>${t}</li>`).join("");
+/** title & items ialah kunci terjemahan, supaya mesej ikut bahasa bila ditukar. */
+function showError(title, items, relang){
+  lastErr = { title, items };
+  $("nfTitle").textContent = t(title || "nfTitle");
+  const list = items || ["nf1_" + mode, "nf2", "nf3"];
+  $("nfList").innerHTML = list.map(k => `<li>${DC.rich(t(k))}</li>`).join("");
   $("notFound").hidden = false;
+  if (relang) return;
   if (!items){ input.classList.add("err"); kodIn.classList.add("err"); }
   renderTries(); show(vForm);
 }
@@ -586,14 +689,12 @@ function loadLibs(){
   if (!libsP){
     libsP = Promise.all([
       loadScript("lib/pdf-lib.min.js"), loadScript("lib/fontkit.umd.min.js"),
-      fetch("assets/OpenSans-Bold.woff").then(r => r.arrayBuffer()),
-      fetch("assets/logo.png").then(r => r.arrayBuffer())
-    ]).then(([, , font, logo]) => ({ font, logo }));
+      fetch("assets/OpenSans-Bold.woff").then(r => r.arrayBuffer())
+    ]).then(([, , font]) => ({ font }));
     libsP.catch(() => { libsP = null; });
   }
   return libsP;
 }
-loadLibs(); // muat awal di latar
 
 const b64ToBytes = b => Uint8Array.from(atob(b), c => c.charCodeAt(0));
 
@@ -623,14 +724,16 @@ function fitName(name, font, maxW, maxH, maxSize){
   }
   return { ...pick, CAP, LH };
 }
+/** Nota kecil pada kad: Helvetica tidak menyokong tulisan Arab, jadi guna English untuk Arab. */
+const cardNote = date => (DC.UI[lang].cardNote || DC.UI.en.cardNote).replace("{date}", date);
 
 async function buatKad(d){
-  const { font: fontBytes, logo } = await loadLibs();
+  const [{ font: fontBytes }, logo] = await Promise.all([loadLibs(), logoBytesP]);
   const { PDFDocument, rgb, degrees, StandardFonts } = PDFLib;
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
-  doc.setTitle("Dismissal Card " + TAHUN_KAD + " - " + d.namaKad);
-  doc.setAuthor("Sekolah Tinta"); doc.setCreator("Portal Dismissal Card Sekolah Tinta");
+  doc.setTitle(cardTitle() + " - " + d.namaKad);
+  doc.setAuthor("Sekolah Tinta"); doc.setCreator("Sekolah Tinta Dismissal Card Portal");
   const font = await doc.embedFont(fontBytes, { subset: true });
   const small = await doc.embedFont(StandardFonts.Helvetica);
   const logoImg = await doc.embedPng(logo);
@@ -639,12 +742,13 @@ async function buatKad(d){
   const page = doc.addPage([W, H]);
 
   // Tajuk kanan atas
-  const title = "DISMISSAL CARD " + TAHUN_KAD;
+  const title = cardTitle().toUpperCase();
   page.drawText(title, { x: W - 42 - font.widthOfTextAtSize(title, 15), y: H - 50, size: 15, font, color: black });
 
-  // Logo di tengah atas
-  const lh = 86, lw = lh * logoImg.width / logoImg.height;
-  page.drawImage(logoImg, { x: (W - lw) / 2, y: H - 42 - lh, width: lw, height: lh });
+  // Logo di tengah atas (logo bulat dipaparkan sedikit lebih besar)
+  const round = CFG.logoShape === "round" && Number(CFG.logoVer) > 0;
+  const lh = round ? 96 : 86, lw = lh * logoImg.width / logoImg.height;
+  page.drawImage(logoImg, { x: (W - lw) / 2, y: H - (round ? 36 : 42) - lh, width: lw, height: lh });
 
   // Nama (besar, muat automatik)
   const nama = d.namaKad.toUpperCase().replace(/\s+/g, " ").trim();
@@ -666,7 +770,7 @@ async function buatKad(d){
   drawChop(page, chop, W * 0.85, 152, 102, degrees);
 
   // Nota kecil
-  const note = "Kad rasmi dijana melalui Portal Dismissal Card Sekolah Tinta pada " + d.tarikh + ". Kad tanpa chop rasmi tidak sah.";
+  const note = cardNote(d.tarikh);
   page.drawText(note, { x: (W - small.widthOfTextAtSize(note, 7)) / 2, y: 20, size: 7, font: small, color: rgb(0.55, 0.57, 0.62) });
 
   return doc.save();
@@ -674,7 +778,6 @@ async function buatKad(d){
 
 function drawChop(page, img, cx, cy, size, degrees){
   const a = -12 * Math.PI / 180, r = size / 2;
-  // putar di sekitar pusat chop
   const x = cx - (r * Math.cos(a) - r * Math.sin(a));
   const y = cy - (r * Math.sin(a) + r * Math.cos(a));
   page.drawImage(img, { x, y, width: size, height: size, rotate: degrees(-12), opacity: 0.92 });
@@ -691,7 +794,7 @@ async function copKadDrive(d){
   const { width: pw, height: ph } = page.getSize();
   const c = CHOP_PDF_DRIVE;
   drawChop(page, chop, pw * c.x, ph * c.y, Math.min(pw, ph) * c.saiz, degrees);
-  const note = "Kad rasmi dijana melalui Portal Dismissal Card Sekolah Tinta pada " + d.tarikh + ".";
+  const note = cardNote(d.tarikh);
   page.drawText(note, { x: (pw - small.widthOfTextAtSize(note, 7)) / 2, y: 14, size: 7, font: small, color: rgb(0.55, 0.57, 0.62) });
   return doc.save();
 }
@@ -713,7 +816,7 @@ function getDoc(){
   pdfDocP.catch(() => { pdfDocP = null; });
   return pdfDocP;
 }
-async function renderPage(box, maxW){
+async function renderPage(maxW){
   const doc = await getDoc();
   const page = await doc.getPage(1);
   const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
@@ -721,7 +824,7 @@ async function renderPage(box, maxW){
   const vp = page.getViewport({ scale: (maxW / base.width) * dpr });
   const c = document.createElement("canvas");
   c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
-  c.setAttribute("aria-label", "Pratonton Dismissal Card");
+  c.setAttribute("aria-label", "Dismissal Card");
   await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
   return c;
 }
@@ -730,7 +833,7 @@ async function renderPreview(seq){
   box.querySelectorAll("canvas").forEach(c => c.remove());
   $("pvSpin").hidden = false; $("pvZoom").hidden = true;
   try {
-    const c = await renderPage(box, box.clientWidth || 400);
+    const c = await renderPage(box.clientWidth || 400);
     if (seq !== foundSeq) return;
     box.prepend(c); $("pvZoom").hidden = false;
   } catch (e){ console.error(e); }
@@ -745,14 +848,14 @@ async function openViewer(){
   history.pushState({ viewer: 1 }, "");
   $("vClose").focus();
   const seq = ++viewSeq;
-  vPages.innerHTML = '<div class="vmsg"><span class="spin"></span>Memuatkan kad…</div>';
+  vPages.innerHTML = '<div class="vmsg"><span class="spin"></span>' + t("viewerLoading") + '</div>';
   try {
-    const c = await renderPage(vPages, Math.min(vPages.clientWidth - 24, 1100));
+    const c = await renderPage(Math.min(vPages.clientWidth - 24, 1100));
     if (seq !== viewSeq || viewer.hidden) return;
     vPages.innerHTML = ""; vPages.appendChild(c);
   } catch (e){
     if (seq !== viewSeq) return;
-    vPages.innerHTML = '<div class="vmsg">Kad tidak dapat dipaparkan di sini.<br>Sila tekan <b>Cetak</b> di atas.</div>';
+    vPages.innerHTML = '<div class="vmsg">' + t("viewerFail") + '</div>';
   }
 }
 function closeViewer(fromHistory){
@@ -785,8 +888,6 @@ $("btnPrint").addEventListener("click", printCard);
 $("vPrint").addEventListener("click", printCard);
 
 /* ---------- papar kad ---------- */
-const mask = id => /^\d{12}$/.test(id) ? "••••••-••-" + id.slice(8) : "•".repeat(Math.max(1, id.length - 4)) + id.slice(-4);
-
 async function showFound(ic, d){
   const seq = ++foundSeq;
   const bytes = d.pdf ? await copKadDrive(d) : await buatKad(d);
@@ -799,25 +900,30 @@ async function showFound(ic, d){
   $("fName").textContent = d.nama;
   $("fKelas").textContent = d.kelas ? d.kelas : "";
   $("fDate").textContent = d.tarikh || "";
-  $("vTitle").textContent = "Dismissal Card · " + (d.namaKad || d.nama);
+  $("vTitle").textContent = cardTitle() + " · " + (d.namaKad || d.nama);
   const safe = (d.namaKad || d.nama).replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toUpperCase();
-  const dl = $("btnDownload"); dl.href = objectUrl; dl.download = "DISMISSAL-CARD-" + TAHUN_KAD + "-" + (safe || ic.slice(-4)) + ".pdf";
+  const fn = cardTitle().replace(/[^A-Za-z0-9]+/g, "-").toUpperCase();
+  const dl = $("btnDownload"); dl.href = objectUrl; dl.download = fn + "-" + (safe || ic.slice(-4)) + ".pdf";
   dl.removeAttribute("aria-disabled");
   $("btnPrint").disabled = false;
-  $("heroText").textContent = "Kad anak anda sudah sedia. Cetak dan letak di dashboard kereta semasa mengambil anak.";
+  state = "found"; $("heroText").textContent = t("foundHero");
   show(vFound);
   renderPreview(seq);
 }
 
 function resetForm(){
   input.value = ""; kodIn.value = ""; clearErr();
-  $("notFound").hidden = true;
-  $("heroText").textContent = "Cetak kad rasmi untuk diletakkan di kereta semasa mengambil anak. Masukkan No. IC murid dan Kod Khas daripada sekolah.";
+  $("notFound").hidden = true; lastErr = null;
+  state = "form"; $("heroText").textContent = tx("heroText");
   renderTries(); show(vForm); input.focus();
 }
 $("btnAgain").addEventListener("click", resetForm);
 
-renderTries();
+/* ---------- mula ---------- */
+applyLang();
+initLogo();
+loadLibs();       // muat awal di latar
+loadConfig();     // tetapan terkini dari admin
 checkBlocked();
 </script>
 </body>

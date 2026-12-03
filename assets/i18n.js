@@ -1,0 +1,222 @@
+/* =========================================================
+   Bahasa & teks asal portal Dismissal Card
+   - UI      : teks tetap antara muka (tidak diubah dari admin)
+   - DEFAULTS: teks yang boleh diubah dari laman admin
+   Teks admin yang kosong akan guna teks asal di sini.
+   Gunakan **teks** untuk huruf tebal.
+   ========================================================= */
+window.DC = (function () {
+  const LANGS = [
+    { code: "en", label: "EN", name: "English", dir: "ltr" },
+    { code: "ms", label: "BM", name: "Bahasa Melayu", dir: "ltr" },
+    { code: "ar", label: "عربي", name: "العربية", dir: "rtl" }
+  ];
+
+  const UI = {
+    en: {
+      chip: "STUDENT PICK-UP",
+      step1: "Enter the student's IC / Passport No.",
+      step2: "Enter the Special Code",
+      step3: "Print the card & place it on the dashboard",
+      segIc: "MyKad (IC No.)", segPp: "Passport",
+      icLabel_ic: "Student's IC Number", icLabel_pp: "Student's Passport Number",
+      icPh_ic: "e.g. 200312-10-1234", icPh_pp: "e.g. A12345678",
+      icHint_ic: "With or without dashes (-)", icHint_pp: "Letters and numbers as in the passport, no spaces",
+      kodLabel: "Special Code", kodPh: "e.g. K7Q2MX",
+      kodHint: "Given by the school to parents / guardians",
+      showCode: "Show Special Code", hideCode: "Hide Special Code",
+      btnGet: "Get Card", btnChecking: "Checking…",
+      triesLeft: "Attempts left", triesAria: "{n} of {max} attempts left",
+      errIc12: "IC number must be 12 digits.",
+      errPp: "Invalid passport number. Example: A12345678 (1–2 letters, then numbers).",
+      errKod: "Please enter the Special Code given by the school.",
+      nfTitle: "Details do not match",
+      nf1_ic: "Check the student's IC number (12 digits), not the parent's",
+      nf1_pp: "Check the student's passport number, not the parent's",
+      nf2: "Check the Special Code: letters & numbers exactly as given by the school",
+      nf3: "The school may have changed the Special Code. Please contact the class teacher",
+      errConnTitle: "Portal not connected", errConn: "The Apps Script link (API_URL) has not been set in index.html.",
+      errBusyTitle: "System busy", errBusy: "Too many attempts right now. Please try again in a few minutes.",
+      errSetupTitle: "Portal under maintenance", errSetup: "Please try again later or contact the school.",
+      errNetTitle: "Unable to connect", errNet: "Check your internet connection and try again.",
+      foundHero: "Your child's card is ready. Print it and place it on your car dashboard when picking up your child.",
+      official: "Official card stamped by Sekolah Tinta · generated",
+      btnPrint: "Print Card", btnDownload: "Download", enlarge: "Enlarge", previewAria: "View the card in full size",
+      again: "Print another student's card",
+      blockedTitle: "Too many attempts",
+      blockedText: "To protect student information, checking is blocked for a while after 5 wrong attempts.",
+      retryIn: "TRY AGAIN IN",
+      viewerLoading: "Loading card…",
+      viewerFail: "The card cannot be displayed here.<br>Please press <b>Print</b> above.",
+      vPrint: "Print", closeView: "Close view",
+      langLabel: "Language",
+      cardNote: "Official card generated via the Sekolah Tinta Dismissal Card Portal on {date}. Cards without the official stamp are not valid."
+    },
+    ms: {
+      chip: "PENGAMBILAN MURID",
+      step1: "Taip No. IC / Pasport murid",
+      step2: "Masukkan Kod Khas",
+      step3: "Cetak kad & letak di dashboard",
+      segIc: "MyKad (No. IC)", segPp: "Pasport",
+      icLabel_ic: "No. Kad Pengenalan Murid", icLabel_pp: "No. Pasport Murid",
+      icPh_ic: "Contoh: 200312-10-1234", icPh_pp: "Contoh: A12345678",
+      icHint_ic: "Boleh taip dengan atau tanpa sengkang (-)", icHint_pp: "Huruf dan nombor seperti dalam pasport, tanpa ruang",
+      kodLabel: "Kod Khas", kodPh: "Contoh: K7Q2MX",
+      kodHint: "Kod diberi oleh sekolah kepada ibu bapa / penjaga",
+      showCode: "Tunjuk Kod Khas", hideCode: "Sembunyi Kod Khas",
+      btnGet: "Dapatkan Kad", btnChecking: "Sedang menyemak…",
+      triesLeft: "Baki cubaan", triesAria: "{n} daripada {max} cubaan berbaki",
+      errIc12: "No. IC mesti 12 digit.",
+      errPp: "No. pasport tidak sah. Contoh: A12345678 (1–2 huruf, kemudian nombor).",
+      errKod: "Sila masukkan Kod Khas yang diberi oleh sekolah.",
+      nfTitle: "Maklumat tidak sepadan",
+      nf1_ic: "Semak semula No. IC (12 digit) murid, bukan ibu bapa",
+      nf1_pp: "Semak semula No. Pasport murid, bukan ibu bapa",
+      nf2: "Semak Kod Khas: huruf & nombor seperti diberi oleh sekolah",
+      nf3: "Kod Khas mungkin telah ditukar oleh sekolah. Sila hubungi guru kelas",
+      errConnTitle: "Portal belum disambung", errConn: "Pautan Apps Script (API_URL) belum diisi dalam index.html.",
+      errBusyTitle: "Sistem sibuk", errBusy: "Terlalu ramai cubaan sekarang. Sila cuba semula dalam beberapa minit.",
+      errSetupTitle: "Portal sedang diselenggara", errSetup: "Sila cuba sebentar lagi atau hubungi pihak sekolah.",
+      errNetTitle: "Tidak dapat disambung", errNet: "Semak sambungan internet anda dan cuba lagi.",
+      foundHero: "Kad anak anda sudah sedia. Cetak dan letak di dashboard kereta semasa mengambil anak.",
+      official: "Kad rasmi bercop Sekolah Tinta · dijana",
+      btnPrint: "Cetak Kad", btnDownload: "Muat Turun", enlarge: "Besarkan", previewAria: "Lihat kad dalam saiz penuh",
+      again: "Cetak kad murid lain",
+      blockedTitle: "Terlalu banyak cubaan",
+      blockedText: "Untuk melindungi maklumat murid, semakan disekat sementara selepas 5 cubaan yang salah.",
+      retryIn: "CUBA SEMULA DALAM",
+      viewerLoading: "Memuatkan kad…",
+      viewerFail: "Kad tidak dapat dipaparkan di sini.<br>Sila tekan <b>Cetak</b> di atas.",
+      vPrint: "Cetak", closeView: "Tutup paparan",
+      langLabel: "Bahasa",
+      cardNote: "Kad rasmi dijana melalui Portal Dismissal Card Sekolah Tinta pada {date}. Kad tanpa chop rasmi tidak sah."
+    },
+    ar: {
+      chip: "استلام الطلاب",
+      step1: "أدخل رقم الهوية / جواز سفر الطالب",
+      step2: "أدخل الرمز الخاص",
+      step3: "اطبع البطاقة وضعها على لوحة السيارة",
+      segIc: "MyKad (رقم الهوية)", segPp: "جواز السفر",
+      icLabel_ic: "رقم هوية الطالب", icLabel_pp: "رقم جواز سفر الطالب",
+      icPh_ic: "مثال: 200312-10-1234", icPh_pp: "مثال: A12345678",
+      icHint_ic: "مع الشرطات (-) أو بدونها", icHint_pp: "الحروف والأرقام كما في الجواز، بدون مسافات",
+      kodLabel: "الرمز الخاص", kodPh: "مثال: K7Q2MX",
+      kodHint: "تمنحه المدرسة لأولياء الأمور",
+      showCode: "إظهار الرمز الخاص", hideCode: "إخفاء الرمز الخاص",
+      btnGet: "احصل على البطاقة", btnChecking: "جارٍ التحقق…",
+      triesLeft: "المحاولات المتبقية", triesAria: "تبقى {n} من {max} محاولات",
+      errIc12: "يجب أن يتكون رقم الهوية من 12 رقمًا.",
+      errPp: "رقم جواز السفر غير صالح. مثال: A12345678 (حرف أو حرفان ثم أرقام).",
+      errKod: "يرجى إدخال الرمز الخاص الذي منحته المدرسة.",
+      nfTitle: "البيانات غير متطابقة",
+      nf1_ic: "تحقق من رقم هوية الطالب (12 رقمًا) وليس ولي الأمر",
+      nf1_pp: "تحقق من رقم جواز سفر الطالب وليس ولي الأمر",
+      nf2: "تحقق من الرمز الخاص: الحروف والأرقام كما منحتها المدرسة",
+      nf3: "ربما غيّرت المدرسة الرمز الخاص. يرجى التواصل مع معلم الفصل",
+      errConnTitle: "البوابة غير متصلة", errConn: "لم يتم تعيين رابط Apps Script (API_URL) في index.html.",
+      errBusyTitle: "النظام مشغول", errBusy: "محاولات كثيرة الآن. يرجى المحاولة بعد بضع دقائق.",
+      errSetupTitle: "البوابة قيد الصيانة", errSetup: "يرجى المحاولة لاحقًا أو التواصل مع المدرسة.",
+      errNetTitle: "تعذّر الاتصال", errNet: "تحقق من اتصالك بالإنترنت وحاول مرة أخرى.",
+      foundHero: "بطاقة طفلك جاهزة. اطبعها وضعها على لوحة السيارة عند استلام طفلك.",
+      official: "بطاقة رسمية مختومة من مدرسة تينتا · أُنشئت",
+      btnPrint: "طباعة البطاقة", btnDownload: "تنزيل", enlarge: "تكبير", previewAria: "عرض البطاقة بالحجم الكامل",
+      again: "طباعة بطاقة طالب آخر",
+      blockedTitle: "محاولات كثيرة جدًا",
+      blockedText: "لحماية بيانات الطلاب، يتم إيقاف التحقق مؤقتًا بعد 5 محاولات خاطئة.",
+      retryIn: "حاول مجددًا بعد",
+      viewerLoading: "جارٍ تحميل البطاقة…",
+      viewerFail: "لا يمكن عرض البطاقة هنا.<br>يرجى الضغط على <b>طباعة</b> في الأعلى.",
+      vPrint: "طباعة", closeView: "إغلاق العرض",
+      langLabel: "اللغة",
+      cardNote: ""
+    }
+  };
+
+  /* Teks yang boleh diubah dari admin */
+  const DEFAULTS = {
+    year: "2027",
+    cardTitle: "DISMISSAL CARD",
+    logoShape: "original",
+    logoVer: 0,
+    text: {
+      heroTitle: { en: "Dismissal Card", ms: "Dismissal Card", ar: "بطاقة الانصراف" },
+      heroText: {
+        en: "Print the official card to place in your car when picking up your child. Enter the student's IC number and the Special Code from the school.",
+        ms: "Cetak kad rasmi untuk diletakkan di kereta semasa mengambil anak. Masukkan No. IC murid dan Kod Khas daripada sekolah.",
+        ar: "اطبع البطاقة الرسمية لوضعها في سيارتك عند استلام طفلك. أدخل رقم هوية الطالب والرمز الخاص من المدرسة."
+      },
+      noticeFormTitle: { en: "Official card with school stamp", ms: "Kad rasmi bercop sekolah", ar: "بطاقة رسمية بختم المدرسة" },
+      noticeForm: {
+        en: "Only cards printed from this portal carry the **official Sekolah Tinta stamp**. The Special Code ensures other students' cards cannot be printed.",
+        ms: "Hanya kad yang dicetak dari portal ini mempunyai **chop rasmi Sekolah Tinta**. Kod Khas diperlukan supaya kad murid lain tidak boleh dicetak.",
+        ar: "البطاقات المطبوعة من هذه البوابة فقط تحمل **الختم الرسمي لمدرسة تينتا**. الرمز الخاص يمنع طباعة بطاقات الطلاب الآخرين."
+      },
+      noticePrint: {
+        en: "Print on **A4 paper, landscape, in colour** so the blue stamp is clear. Choose **\"Fit to page\"** or 100% scale.",
+        ms: "Cetak pada kertas **A4, landskap, berwarna** supaya chop biru jelas. Pilih **\"Fit to page\"** atau skala 100%.",
+        ar: "اطبع على **ورق A4 بالعرض وبالألوان** ليظهر الختم الأزرق بوضوح. اختر **\"ملاءمة الصفحة\"** أو مقياس 100%."
+      },
+      howTitle: { en: "HOW TO USE THE CARD", ms: "CARA GUNA KAD", ar: "طريقة استخدام البطاقة" },
+      warn: {
+        en: "**Handwritten** cards or cards **without the official stamp** are not accepted. Do not share your Special Code with anyone.",
+        ms: "Kad **tulisan tangan** atau kad **tanpa chop rasmi** tidak diterima. Jangan kongsi Kod Khas dengan orang lain.",
+        ar: "لا تُقبل البطاقات **المكتوبة بخط اليد** أو البطاقات **بدون الختم الرسمي**. لا تشارك الرمز الخاص مع أي شخص."
+      }
+    },
+    how: [
+      { icon: "print",
+        title: { en: "Print on A4 landscape", ms: "Cetak A4 landskap", ar: "اطبع على ورق A4 بالعرض" },
+        desc: { en: "One card per student. You may print more than one copy for other cars.", ms: "Satu kad untuk setiap murid. Boleh cetak lebih dari satu salinan untuk kereta lain.", ar: "بطاقة واحدة لكل طالب. يمكنك طباعة أكثر من نسخة لسيارات أخرى." } },
+      { icon: "car",
+        title: { en: "Place it on the car dashboard", ms: "Letak di dashboard kereta", ar: "ضعها على لوحة السيارة" },
+        desc: { en: "Face it out through the windscreen so the duty teacher can clearly see the student's name.", ms: "Hadapkan ke luar cermin depan supaya nama murid jelas dilihat oleh guru bertugas.", ar: "وجّهها نحو الزجاج الأمامي ليرى المعلم المناوب اسم الطالب بوضوح." } },
+      { icon: "teacher",
+        title: { en: "The teacher calls the student", ms: "Guru panggil murid", ar: "المعلم ينادي الطالب" },
+        desc: { en: "The duty teacher will call the student to your car. Please stay in your car.", ms: "Guru bertugas akan memanggil murid ke kereta anda. Kekal di dalam kereta.", ar: "سينادي المعلم المناوب الطالب إلى سيارتك. يرجى البقاء في السيارة." } }
+    ]
+  };
+
+  const ICONS = {
+    print: '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',
+    car: '<path d="M5 17h14"/><path d="M6 17l1.5-5.5A2 2 0 0 1 9.4 10h5.2a2 2 0 0 1 1.9 1.5L18 17"/><circle cx="8" cy="18" r="1.6"/><circle cx="16" cy="18" r="1.6"/>',
+    teacher: '<path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="m16 11 2 2 4-4"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    shield: '<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.5v.01"/>',
+    phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
+    stop: '<circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/>'
+  };
+  const ICON_NAMES = { print: "Pencetak", car: "Kereta", teacher: "Guru / murid", clock: "Jam", shield: "Perisai", info: "Info", phone: "Telefon", stop: "Larangan" };
+
+  /** Gabung tetapan admin dengan teks asal (medan kosong → asal). */
+  function merge(cfg) {
+    cfg = cfg || {};
+    const out = JSON.parse(JSON.stringify(DEFAULTS));
+    ["year", "cardTitle", "logoShape", "logoVer"].forEach(k => { if (cfg[k] !== undefined && cfg[k] !== "") out[k] = cfg[k]; });
+    if (cfg.text) Object.keys(out.text).forEach(k => {
+      const v = cfg.text[k]; if (!v) return;
+      LANGS.forEach(L => { if (v[L.code] && String(v[L.code]).trim()) out.text[k][L.code] = v[L.code]; });
+    });
+    if (Array.isArray(cfg.how) && cfg.how.length) out.how = cfg.how;
+    return out;
+  }
+
+  /** Teks dalam bahasa dipilih; jika kosong, cuba English kemudian BM. */
+  function pick(obj, lang) {
+    if (!obj) return "";
+    return (obj[lang] && String(obj[lang]).trim()) || obj.en || obj.ms || "";
+  }
+
+  /** Escape HTML dan tukar **teks** kepada <strong>. */
+  function rich(s) {
+    const esc = String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    return esc.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br>");
+  }
+
+  function icon(name, size) {
+    const s = size || 20;
+    return `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ICONS.info}</svg>`;
+  }
+
+  return { LANGS, UI, DEFAULTS, ICONS, ICON_NAMES, merge, pick, rich, icon };
+})();

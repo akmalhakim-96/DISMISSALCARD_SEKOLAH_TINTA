@@ -51,6 +51,8 @@ const TZ = 'Asia/Kuala_Lumpur';
    ========================================================= */
 function doGet(e) {
   const p = (e && e.parameter) || {};
+  if (p.action === 'config') return json({ ok: true, config: getConfigPublic() });
+  if (p.action === 'logo') return json(getLogo());
   const ic = normKey(String(p.ic || ''));
   const kod = normKod(String(p.kod || ''));
   if (!ic || !kod) return json({ ok: false, error: 'format' });
@@ -217,9 +219,182 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('🚗 Dismissal Card')
     .addItem('Jana kod khas (yang kosong sahaja)', 'janaKodKhas')
     .addItem('Semak sistem', 'ujiSistem')
+    .addItem('Tetapkan kata laluan admin…', 'tetapkanKataLaluanAdmin')
     .addSeparator()
     .addItem('Jana semula SEMUA kod…', 'janaSemulaSemuaKod')
     .addToUi();
+}
+
+/* =========================================================
+   LAMAN ADMIN (admin.html)
+   Tetapan portal disimpan dalam Script Properties (bukan dalam repo).
+   Kata laluan admin: menu "Tetapkan kata laluan admin…" dalam Sheet,
+   atau Project Settings → Script properties → ADMIN_PASSWORD.
+   ========================================================= */
+const ADMIN_MAX_SALAH = 8;          // cubaan salah dalam 15 minit sebelum dikunci
+const LANG_KOD = ['en', 'ms', 'ar'];
+const TEKS_KUNCI = ['heroTitle', 'heroText', 'noticeFormTitle', 'noticeForm', 'noticePrint', 'howTitle', 'warn'];
+const IKON = ['print', 'car', 'teacher', 'clock', 'shield', 'info', 'phone', 'stop'];
+
+function doPost(e) {
+  let body = {};
+  try { body = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (err) { return json({ ok: false, error: 'format' }); }
+
+  const props = PropertiesService.getScriptProperties();
+  const pass = props.getProperty('ADMIN_PASSWORD');
+  if (!pass) return json({ ok: false, error: 'nopass' });
+
+  const cache = CacheService.getScriptCache();
+  const salah = Number(cache.get('adminSalah') || 0);
+  if (salah >= ADMIN_MAX_SALAH) return json({ ok: false, error: 'locked' });
+  if (String(body.pass || '') !== pass) {
+    cache.put('adminSalah', String(salah + 1), 900);
+    Utilities.sleep(800);
+    return json({ ok: false, error: 'wrongpass' });
+  }
+
+  try {
+    switch (body.action) {
+      case 'login':
+        return json({ ok: true, config: getConfig() });
+      case 'save':
+        return json({ ok: true, config: simpanConfig(body.config) });
+      case 'translate':
+        return json({ ok: true, hasil: terjemah(body.texts, body.dari || 'en') });
+      case 'logo':
+        return json({ ok: true, config: simpanLogo(body.data, body.shape) });
+      case 'logoReset':
+        return json({ ok: true, config: buangLogo() });
+      default:
+        return json({ ok: false, error: 'action' });
+    }
+  } catch (err) {
+    return json({ ok: false, error: 'server', mesej: String(err.message || err) });
+  }
+}
+
+function getConfig() {
+  const s = PropertiesService.getScriptProperties().getProperty('CONFIG');
+  try { return s ? JSON.parse(s) : {}; } catch (e) { return {}; }
+}
+
+function getConfigPublic() {
+  const cache = CacheService.getScriptCache();
+  const c = cache.get('configPub');
+  if (c) return JSON.parse(c);
+  const cfg = getConfig();
+  cache.put('configPub', JSON.stringify(cfg), 600);
+  return cfg;
+}
+
+function putConfig(cfg) {
+  const s = JSON.stringify(cfg);
+  if (s.length > 8500) throw new Error('Teks terlalu panjang (' + s.length + ' aksara). Pendekkan sedikit.');
+  PropertiesService.getScriptProperties().setProperty('CONFIG', s);
+  CacheService.getScriptCache().remove('configPub');
+  return cfg;
+}
+
+function teks_(v, max) { return String(v == null ? '' : v).slice(0, max || 600); }
+function multi_(o, max) {
+  const out = {};
+  LANG_KOD.forEach(l => { out[l] = teks_(o && o[l], max).trim(); });
+  return out;
+}
+
+/** Bersihkan tetapan dari admin sebelum disimpan. */
+function simpanConfig(c) {
+  c = c || {};
+  const old = getConfig();
+  const cfg = {
+    year: teks_(c.year, 12).trim(),
+    cardTitle: teks_(c.cardTitle, 40).trim(),
+    logoShape: c.logoShape === 'round' ? 'round' : 'original',
+    logoVer: old.logoVer || 0,
+    text: {},
+    how: []
+  };
+  TEKS_KUNCI.forEach(k => { cfg.text[k] = multi_(c.text && c.text[k], 600); });
+  (Array.isArray(c.how) ? c.how : []).slice(0, 8).forEach(h => {
+    cfg.how.push({ icon: IKON.indexOf(h && h.icon) >= 0 ? h.icon : 'info', title: multi_(h && h.title, 120), desc: multi_(h && h.desc, 400) });
+  });
+  return putConfig(cfg);
+}
+
+/** Terjemah senarai teks dari English (atau BM) ke bahasa lain. */
+function terjemah(texts, dari) {
+  texts = (Array.isArray(texts) ? texts : []).slice(0, 60);
+  const ke = LANG_KOD.filter(l => l !== dari);
+  return texts.map(s => {
+    const o = {}; o[dari] = s;
+    ke.forEach(l => {
+      if (!String(s || '').trim()) { o[l] = ''; return; }
+      // Lindungi **tebal** supaya tanda tidak rosak semasa terjemahan
+      const parts = String(s).split(/(\*\*.+?\*\*)/g);
+      o[l] = parts.map(p => {
+        if (!p.trim()) return p;
+        const m = p.match(/^\*\*(.+)\*\*$/);
+        const tr = LanguageApp.translate(m ? m[1] : p, dari, l);
+        return m ? '**' + tr + '**' : tr;
+      }).join('');
+    });
+    return o;
+  });
+}
+
+/** Simpan logo (PNG base64) ke Drive dan naikkan versi supaya portal muat logo baharu. */
+function simpanLogo(b64, shape) {
+  const data = String(b64 || '').replace(/^data:image\/\w+;base64,/, '');
+  if (!data || data.length > 1400000) throw new Error('Logo terlalu besar (maksimum ±1 MB)');
+  const props = PropertiesService.getScriptProperties();
+  const blob = Utilities.newBlob(Utilities.base64Decode(data), 'image/png', 'dismissal-logo.png');
+  const lama = props.getProperty('LOGO_ID');
+  const f = DriveApp.createFile(blob);
+  props.setProperty('LOGO_ID', f.getId());
+  if (lama) { try { DriveApp.getFileById(lama).setTrashed(true); } catch (e) {} }
+  CacheService.getScriptCache().remove('logo_n');
+  const cfg = getConfig();
+  cfg.logoVer = Date.now();
+  cfg.logoShape = shape === 'round' ? 'round' : 'original';
+  return putConfig(cfg);
+}
+
+function buangLogo() {
+  const props = PropertiesService.getScriptProperties();
+  const lama = props.getProperty('LOGO_ID');
+  if (lama) { try { DriveApp.getFileById(lama).setTrashed(true); } catch (e) {} }
+  props.deleteProperty('LOGO_ID');
+  CacheService.getScriptCache().remove('logo_n');
+  const cfg = getConfig();
+  cfg.logoVer = 0;
+  cfg.logoShape = 'original';
+  return putConfig(cfg);
+}
+
+function getLogo() {
+  const cache = CacheService.getScriptCache();
+  const c = cacheGetBig(cache, 'logo');
+  if (c) return { ok: true, data: c };
+  const id = PropertiesService.getScriptProperties().getProperty('LOGO_ID');
+  if (!id) return { ok: false };
+  try {
+    const b64 = Utilities.base64Encode(DriveApp.getFileById(id).getBlob().getBytes());
+    cachePutBig(cache, 'logo', b64, 21600);
+    return { ok: true, data: b64 };
+  } catch (e) { return { ok: false }; }
+}
+
+/** Menu Sheet: tetapkan / tukar kata laluan admin. */
+function tetapkanKataLaluanAdmin() {
+  const ui = uiOrNull_();
+  if (!ui) { Logger.log('Buka dari menu Sheet: 🚗 Dismissal Card → Tetapkan kata laluan admin…'); return; }
+  const r = ui.prompt('Kata laluan admin', 'Masukkan kata laluan baharu untuk laman admin (sekurang-kurangnya 8 aksara):', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  const p = r.getResponseText().trim();
+  if (p.length < 8) { ui.alert('Kata laluan terlalu pendek. Sekurang-kurangnya 8 aksara.'); return; }
+  PropertiesService.getScriptProperties().setProperty('ADMIN_PASSWORD', p);
+  CacheService.getScriptCache().remove('adminSalah');
+  ui.alert('Kata laluan admin telah disimpan.');
 }
 
 /* =========================================================
@@ -414,6 +589,10 @@ function ujiSistem() {
   } else {
     L.push('Drive: tidak digunakan (kad dijana terus dari data Sheet)');
   }
+
+  L.push(PropertiesService.getScriptProperties().getProperty('ADMIN_PASSWORD')
+    ? 'Laman admin: kata laluan sudah ditetapkan'
+    : '⚠ Laman admin: kata laluan belum ditetapkan (menu 🚗 Dismissal Card → Tetapkan kata laluan admin…)');
 
   L.forEach(s => Logger.log(s));
   const ui = uiOrNull_();

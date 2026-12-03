@@ -69,6 +69,25 @@ Templat: `_templat/templat-google-sheet.csv` (File → Import dalam Google Sheet
 
 > Repo ini **private**. GitHub Pages untuk repo private perlukan pelan GitHub Pro/Team. Jika tiada, jadikan repo public. Itu selamat kerana tiada data murid atau chop dalam laman web (folder `_chop`, `_templat` dan `apps-script` tidak diterbitkan oleh Pages).
 
+## Laman admin (`/admin.html`)
+
+Buka `https://dismissal.kokurikulumsekolahtinta.com/admin.html`. Admin boleh ubah:
+
+- **Maklumat kad:** tajuk kad (contoh `DISMISSAL CARD`) dan tahun.
+- **Logo:** muat naik logo baharu. Pilih **Bulat** untuk logo bulat: logo dipotong jadi bulatan tanpa latar petak, di portal dan pada kad.
+- **Teks portal:** tajuk, penerangan, notis biru (atas borang) dan **notis kuning** (selepas kad dijana).
+- **Cara guna kad (T&C):** tambah, ubah, susun atau padam langkah (maksimum 8), dan amaran merah.
+
+Setiap teks ada 3 bahasa (English, BM, Arab). Tulis dalam English, kemudian tekan **🌐 Terjemah EN → BM & AR**. Medan kosong guna teks asal.
+
+Tetapan disimpan dalam Apps Script (Script Properties), bukan dalam repo. Portal kemas kini dalam ±1 minit selepas Simpan.
+
+**Kata laluan admin:** dalam Google Sheet, menu **🚗 Dismissal Card → Tetapkan kata laluan admin…** (sekurang-kurangnya 8 aksara). 8 cubaan salah → dikunci 15 minit.
+
+## Bahasa portal
+
+Portal guna **English** sebagai bahasa utama. Parent boleh tukar ke **BM** atau **عربي** (susun atur kanan-ke-kiri) di penjuru atas. Pilihan bahasa diingat dalam pelayar. Teks antara muka tetap ada dalam `assets/i18n.js`.
+
 ## Drive (pilihan)
 
 Jika sekolah sudah ada PDF kad sendiri:
@@ -88,6 +107,8 @@ Nama fail mesti mengandungi No. IC (atau No. pasport). Jika PDF murid dijumpai, 
 | Fail | Kegunaan |
 |---|---|
 | `index.html` | Portal parent |
+| `admin.html` | Laman admin |
+| `assets/i18n.js` | Teks 3 bahasa dan teks asal |
 | `apps-script/Code.gs` | Enjin Google Apps Script |
 | `assets/logo.png` | Logo pada portal dan kad (ganti dengan versi resolusi tinggi untuk cetakan lebih tajam) |
 | `assets/OpenSans-Bold.woff` | Fon nama pada kad |
