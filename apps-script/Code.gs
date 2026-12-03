@@ -73,6 +73,11 @@ function doGet(e) {
     return json({ ok: false, error: 'notfound' });
   }
 
+  // Semakan ringan dari Kad Digital (phone parent): sahkan kod masih betul sahaja
+  if (p.semak === '1') {
+    return json({ ok: true, nama: murid.nama, namaKad: murid.namaKad || murid.nama, kelas: murid.kelas });
+  }
+
   let chop;
   try {
     chop = getChop();

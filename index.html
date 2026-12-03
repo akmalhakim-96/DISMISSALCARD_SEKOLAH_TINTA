@@ -6,6 +6,11 @@
 <title>Dismissal Card 2027 · Sekolah Tinta</title>
 <meta name="description" content="Print the official Sekolah Tinta Dismissal Card for student pick-up.">
 <meta name="theme-color" content="#071a5c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dismissal Card">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -236,6 +241,74 @@ html[dir="rtl"] input#ic,html[dir="rtl"] input#kod{text-align:right}
 .ret{padding:12px 14px;border-radius:12px;background:#f3f6fc;font-size:13px;line-height:1.55;color:#24305a}
 .ret span{display:block;margin-bottom:6px;color:var(--muted)}
 .ret address{font-style:normal}
+
+@font-face{font-family:'Open Sans';src:url(assets/OpenSans-Bold.woff) format('woff');font-weight:700 800;font-display:swap}
+/* ===== Kad Saya (wallet) ===== */
+.w-head{display:flex;align-items:center;gap:12px}
+.w-head h2{margin:0;font-size:20px;color:var(--navy)}
+.w-head small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.w-ico{width:44px;height:44px;border-radius:14px;background:#eaf1ff;color:var(--blue);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.w-list{display:flex;flex-direction:column;gap:10px}
+.kid{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 14px;border:1.5px solid #e3e9f6;border-radius:16px;background:#fff;text-align:start;width:100%;font:inherit;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.kid:hover{border-color:#b9c9ef;box-shadow:0 4px 14px rgba(10,63,208,.08)}
+.kid.bad{background:#fff7f7;border-color:#f3c9cc;cursor:default}
+.kid .av{width:42px;height:42px;border-radius:50%;background:#eaf1ff;color:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;flex-shrink:0}
+.kid.bad .av{background:#fde4e6;color:#b3202a}
+.kid .kn{font-weight:800;font-size:13.5px;color:var(--navy);line-height:1.25;overflow-wrap:anywhere}
+.kid .kk{font-size:12.5px;font-weight:700;color:var(--blue);margin-top:4px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.kid .ke{font-size:12px;color:#b3202a;margin-top:4px;line-height:1.4}
+.kid .mid{flex:1;min-width:0}
+.kid .acts{display:flex;flex-direction:column;align-items:stretch;gap:6px;flex-shrink:0}
+.pill{font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.pill.ok{background:#e6f8ea;color:#1a7a35}.pill.no{background:#fde4e6;color:#b3202a}
+.mini{border:0;background:#f1f4fb;color:var(--navy);border-radius:10px;padding:7px 9px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.mini:hover{background:#e3e9f6}.mini.del{color:#b3202a}
+.w-add{border:2px dashed #b9c6e6;border-radius:16px;padding:13px;background:transparent;color:var(--blue);font:inherit;font-weight:800;cursor:pointer}
+.w-add:hover{background:#f3f6fc}
+.w-note{font-size:12px;color:var(--muted);text-align:center;line-height:1.5}
+.w-warn{font-size:12.5px;color:#8a5a00;background:#fff6dc;border-radius:12px;padding:10px 12px}
+.addhead{display:flex;flex-direction:column;gap:6px;margin-bottom:4px}
+.addhead h2{margin:0;font-size:20px;color:var(--navy)}
+.addhead p{margin:0;font-size:13px;color:var(--muted);line-height:1.5}
+.btn.green{background:#18a957;box-shadow:0 8px 20px rgba(24,169,87,.3)}
+.btn.green:disabled{opacity:1;background:#e6f8ea;color:#1a7a35;box-shadow:none}
+
+/* ===== Kad langsung (skrin penuh) ===== */
+.live{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;color:#fff;background:linear-gradient(165deg,var(--c1),var(--c2));padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow:hidden}
+.live[hidden]{display:none}
+.lv-bar{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 0}
+.lv-x{width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.lv-badge{background:rgba(255,255,255,.22);border-radius:99px;padding:6px 14px;font-size:12.5px;font-weight:800;letter-spacing:.3px;display:flex;align-items:center;gap:7px}
+.lv-badge i{width:9px;height:9px;border-radius:50%;background:#fff;animation:blink 1s steps(2,start) infinite}
+@keyframes blink{to{visibility:hidden}}
+.lv-clock{text-align:center;padding:6px 10px 12px}
+.lv-date{font-size:15px;font-weight:700;opacity:.92;text-transform:uppercase;letter-spacing:.4px}
+.lv-time{font-size:clamp(40px,12vw,64px);font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+.lv-track{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;min-height:0}
+.lv-track::-webkit-scrollbar{display:none}
+.lv-slide{flex:0 0 100%;scroll-snap-align:center;display:flex;align-items:flex-start;justify-content:center;padding:4px 16px;overflow-y:auto}
+.lv-paper{position:relative;width:100%;max-width:560px;background:#fff;color:#0d0d0d;border-radius:22px;padding:18px 16px 22px;text-align:center;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.25)}
+.lv-paper::after{content:"";position:absolute;top:-50%;bottom:-50%;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.28),transparent);transform:skewX(-12deg);animation:shine 4s ease-in-out infinite;pointer-events:none}
+@keyframes shine{0%{left:-60%}60%,100%{left:130%}}
+.lv-tt{display:block;text-align:end;font-size:10.5px;font-weight:800;letter-spacing:.3px}
+.lv-logo{height:52px;max-width:60%;object-fit:contain;margin:4px auto 6px;display:block}
+.lv-logo.round{border-radius:50%}
+.lv-nm{font-weight:800;font-size:clamp(26px,8.5vw,44px);line-height:1.08;margin:10px 0 6px;overflow-wrap:anywhere;font-family:'Open Sans','Plus Jakarta Sans',system-ui,sans-serif}
+.lv-kl{font-weight:800;font-size:clamp(18px,5.5vw,26px);color:var(--blue)}
+.lv-one{padding-bottom:96px}
+.lv-all .lv-nm{font-size:clamp(20px,6vw,30px);margin:6px 0 2px}
+.lv-all .lv-kl{font-size:clamp(15px,4.4vw,19px)}
+.lv-all hr{border:0;border-top:1.5px dashed #dfe4ef;margin:12px 0}
+.lv-all{padding-bottom:84px}
+.lv-chop{position:absolute;right:12px;bottom:10px;width:92px;height:92px;opacity:.93;animation:spin 18s linear infinite}
+.lv-all .lv-chop{width:78px;height:78px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.lv-foot{text-align:center;padding:10px 16px 16px}
+.lv-dots{display:flex;justify-content:center;gap:6px;margin-bottom:8px}
+.lv-dots i{width:8px;height:8px;border-radius:9px;background:rgba(255,255,255,.45);transition:width .2s}
+.lv-dots i.on{width:22px;background:#fff}
+.lv-hint{font-size:12.5px;opacity:.92;line-height:1.45}
+@media (prefers-reduced-motion:reduce){.lv-paper::after{animation-duration:6s}}
 </style>
 </head>
 <body>
@@ -275,7 +348,15 @@ html[dir="rtl"] input#ic,html[dir="rtl"] input#kod{text-align:right}
 
   <!-- ===== SKRIN 1: BORANG ===== -->
   <main class="card" id="vForm">
-    <div class="alert blue">
+    <div class="addhead" id="addHead" hidden>
+      <button class="link" id="btnBackW" type="button" style="align-self:flex-start;margin:0">
+        <svg class="flip" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="transform:scaleX(-1)"><path d="m9 18 6-6-6-6"/></svg>
+        <span data-t="wBack"></span>
+      </button>
+      <h2 data-t="wAddTitle"></h2>
+      <p data-t="wAddHint"></p>
+    </div>
+    <div class="alert blue" id="formNotice">
       <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>
       <div>
         <strong class="t" id="noticeFormTitle"></strong>
@@ -319,6 +400,11 @@ html[dir="rtl"] input#ic,html[dir="rtl"] input#kod{text-align:right}
       </button>
     </form>
 
+    <button class="link" id="btnOpenW" type="button" hidden>
+      <span data-t="wGoWallet"></span> <b id="wCount"></b>
+      <svg class="flip" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+    </button>
+
     <div class="tries" id="tries" hidden>
       <span data-t="triesLeft"></span>
       <span class="bars" id="bars"></span>
@@ -358,6 +444,11 @@ html[dir="rtl"] input#ic,html[dir="rtl"] input#kod{text-align:right}
       </a>
     </div>
 
+    <button class="btn green" id="btnSaveW" type="button">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
+      <span id="btnSaveWText"></span>
+    </button>
+
     <div class="alert amber">
       <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16.5v.01"/></svg>
       <span id="noticePrint"></span>
@@ -367,6 +458,24 @@ html[dir="rtl"] input#ic,html[dir="rtl"] input#kod{text-align:right}
       <span data-t="again"></span>
       <svg class="flip" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
     </button>
+  </main>
+
+  <!-- ===== SKRIN KAD SAYA ===== -->
+  <main class="card" id="vWallet" hidden>
+    <div class="w-head">
+      <span class="w-ico"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg></span>
+      <div><h2 data-t="wTitle"></h2><small data-t="wSub"></small></div>
+    </div>
+    <div class="w-warn" id="wOld" hidden></div>
+    <div class="w-list" id="wList"></div>
+    <button class="w-add" id="wAdd" type="button" data-t="wAdd"></button>
+    <button class="btn" id="wShowAll" type="button">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h6M7 14h10"/></svg>
+      <span id="wShowAllText"></span>
+    </button>
+    <div class="w-note" id="wChecked"></div>
+    <div class="w-note" data-t="wPrivacy"></div>
+    <div class="w-note" id="wInstall" data-t="wInstall"></div>
   </main>
 
   <!-- ===== SKRIN 3: DISEKAT ===== -->
@@ -393,6 +502,20 @@ html[dir="rtl"] input#ic,html[dir="rtl"] input#kod{text-align:right}
 
   <footer><b>© Sekolah Tinta <span id="footYear"></span></b></footer>
   </div>
+</div>
+
+<!-- ===== KAD DIGITAL LANGSUNG ===== -->
+<div class="live" id="live" hidden role="dialog" aria-modal="true" aria-label="Dismissal Card">
+  <div class="lv-bar">
+    <button class="lv-x" id="lvClose" type="button">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+    <span class="lv-badge"><i></i><span id="lvToday"></span></span>
+    <span style="width:42px"></span>
+  </div>
+  <div class="lv-clock"><div class="lv-date" id="lvDate"></div><div class="lv-time" id="lvTime"></div></div>
+  <div class="lv-track" id="lvTrack"></div>
+  <div class="lv-foot"><div class="lv-dots" id="lvDots"></div><div class="lv-hint" id="lvHint"></div></div>
 </div>
 
 <!-- ===== PAPARAN PENUH ===== -->
@@ -453,7 +576,7 @@ $("langSw").addEventListener("click", e => {
   lang = b.dataset.lang; store.set("dc_lang", lang); applyLang();
 });
 
-let state = "form";   // form | found
+let state = "form";   // form | found | wallet
 function applyLang(){
   const L = DC.LANGS.find(x => x.code === lang);
   document.documentElement.lang = lang;
@@ -473,6 +596,10 @@ function applyLang(){
   if (!kodIn.classList.contains("err")) kodHint.textContent = t("kodHint");
   if (!$("notFound").hidden && lastErr) showError(lastErr.title, lastErr.items, true);
   renderTries();
+  $("lvClose").setAttribute("aria-label", t("liveClose"));
+  if (state === "wallet") renderWallet();
+  if (state === "found") renderSaveBtn();
+  if (!$("live").hidden){ renderLive(true); tickLive(); }
 }
 
 function applyConfig(){
@@ -550,7 +677,7 @@ const input = $("ic"), hint = $("icHint"), kodIn = $("kod"), kodHint = $("kodHin
 let objectUrl = null, timerId = null, lastErr = null;
 
 function show(view){
-  [vForm, vFound, vBlocked].forEach(v => v.hidden = v !== view);
+  [vForm, vFound, vBlocked, $("vWallet")].forEach(v => v.hidden = v !== view);
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -658,6 +785,9 @@ $("form").addEventListener("submit", async (e) => {
     const data = await res.json();
     if (data.ok){
       mem = { fails: 0, until: 0 }; save();
+      if (data.chop) store.set("dc_wchop", data.chop);
+      lastFound = { ic, kod, d: data };
+      if (addMode){ simpanKad(ic, kod, data); showWallet(); return; }
       await showFound(ic, data);
     } else if (data.error === "busy"){
       showError("errBusyTitle", ["errBusy"]);
@@ -918,25 +1048,245 @@ async function showFound(ic, d){
   const dl = $("btnDownload"); dl.href = objectUrl; dl.download = fn + "-" + (safe || ic.slice(-4)) + ".pdf";
   dl.removeAttribute("aria-disabled");
   $("btnPrint").disabled = false;
+  renderSaveBtn();
   state = "found"; $("heroText").textContent = t("foundHero");
   show(vFound);
   renderPreview(seq);
 }
 
-function resetForm(){
+function resetForm(add){
+  addMode = !!add;
   input.value = ""; kodIn.value = ""; clearErr();
   $("notFound").hidden = true; lastErr = null;
+  $("addHead").hidden = !addMode; $("formNotice").hidden = addMode;
+  $("btnOpenW").hidden = addMode || !wallet.length;
+  $("wCount").textContent = wallet.length ? "(" + wallet.length + ")" : "";
   state = "form"; $("heroText").textContent = tx("heroText");
   renderTries(); show(vForm); input.focus();
 }
-$("btnAgain").addEventListener("click", resetForm);
+$("btnAgain").addEventListener("click", () => resetForm(false));
+
+
+/* =========================================================
+   KAD SAYA (Kad Digital disimpan dalam phone)
+   ========================================================= */
+const RECHECK_MS = 30 * 60000;          // semak semula dengan sekolah setiap 30 minit
+const OLD_DAYS = 7;                     // amaran jika lama tidak disemak
+const DAY_COLORS = [                     // warna kad ikut hari (Ahad..Sabtu)
+  ["#d93b3b", "#a3191f"], ["#1f5fd6", "#0d3a9a"], ["#18a957", "#0b7a3c"], ["#7a3fd0", "#4f1f9a"],
+  ["#ea7a1c", "#b5520a"], ["#0f9e9e", "#066a6f"], ["#d6458f", "#a01f63"]
+];
+let wallet = (store.get("dc_wallet") || []).filter(k => k && k.ic && k.kod);
+let addMode = false, lastFound = null;
+const saveWallet = () => store.set("dc_wallet", wallet);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const initials = n => String(n || "").split(/\s+/).filter(w => /^[A-Z]/i.test(w) && !/^(BIN|BINTI|BT|B|AL|BINT)$/i.test(w)).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "•";
+const locale = () => lang === "ms" ? "ms-MY" : lang === "ar" ? "ar-u-nu-latn" : "en-GB";
+
+function simpanKad(ic, kod, d){
+  const k = { ic, kod, nama: d.nama, namaKad: d.namaKad || d.nama, kelas: d.kelas || "", ok: true, checked: Date.now() };
+  const i = wallet.findIndex(x => x.ic === ic);
+  if (i >= 0) wallet[i] = k; else wallet.push(k);
+  saveWallet();
+}
+function renderSaveBtn(){
+  const saved = lastFound && wallet.some(k => k.ic === lastFound.ic && k.kod === lastFound.kod);
+  $("btnSaveW").disabled = !!saved;
+  $("btnSaveWText").textContent = saved ? t("wSaved") : t("wSave");
+}
+$("btnSaveW").addEventListener("click", () => {
+  if (!lastFound) return;
+  simpanKad(lastFound.ic, lastFound.kod, lastFound.d);
+  renderSaveBtn();
+  showWallet();
+});
+
+function fmtWhen(ts){
+  if (!ts) return t("wNever");
+  const d = new Date(ts), now = new Date();
+  const time = d.toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit" });
+  return d.toDateString() === now.toDateString() ? time : d.toLocaleDateString(locale(), { day: "numeric", month: "short" }) + ", " + time;
+}
+function renderWallet(){
+  const valid = wallet.filter(k => k.ok !== false);
+  $("wList").innerHTML = wallet.map((k, i) => {
+    const bad = k.ok === false;
+    return `<div class="kid${bad ? " bad" : ""}" data-i="${i}" ${bad ? "" : 'role="button" tabindex="0"'}>
+      <span class="av">${esc(initials(k.namaKad || k.nama))}</span>
+      <div class="mid"><div class="kn">${esc(k.namaKad || k.nama)}</div>
+        <div class="kk">${esc(k.kelas)} <span class="pill ${bad ? "no" : "ok"}">${bad ? "✕ " + esc(t("wInvalid")) : "✓ " + esc(t("wValid"))}</span></div>
+        ${bad ? `<div class="ke">${esc(t("wInvalidHint"))}</div>` : ""}</div>
+      <div class="acts">
+        ${bad ? "" : `<button class="mini" type="button" data-act="pdf">${esc(t("wPdf"))}</button>`}
+        <button class="mini del" type="button" data-act="del" aria-label="${esc(t("wRemove"))}">✕</button>
+      </div>
+    </div>`;
+  }).join("");
+  $("wShowAll").disabled = !valid.length;
+  $("wShowAllText").textContent = valid.length > 1 ? t("wShowAll", { n: valid.length }) : t("wShowOne");
+  const last = Math.max(0, ...wallet.map(k => k.checked || 0));
+  $("wChecked").textContent = t("wChecked", { t: fmtWhen(last) });
+  const days = last ? Math.floor((Date.now() - last) / 86400000) : 0;
+  $("wOld").hidden = days < OLD_DAYS; $("wOld").textContent = t("wOld", { d: days });
+  $("wInstall").hidden = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+}
+function showWallet(){
+  addMode = false;
+  if (!wallet.length){ resetForm(false); return; }
+  state = "wallet"; $("heroText").textContent = tx("heroText");
+  renderWallet(); show($("vWallet"));
+  semakSemua(false);
+}
+$("wList").addEventListener("click", e => {
+  const row = e.target.closest(".kid"); if (!row) return;
+  const i = Number(row.dataset.i), k = wallet[i]; if (!k) return;
+  const b = e.target.closest("button[data-act]");
+  if (b && b.dataset.act === "del"){
+    if (!confirm(t("wRemoveQ", { name: k.namaKad || k.nama }))) return;
+    wallet.splice(i, 1); saveWallet();
+    if (wallet.length) renderWallet(); else resetForm(false);
+    return;
+  }
+  if (b && b.dataset.act === "pdf"){ cetakDariWallet(k, b); return; }
+  if (k.ok !== false) openLive(i);
+});
+$("wList").addEventListener("keydown", e => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("kid")){ e.preventDefault(); e.target.click(); }
+});
+$("wAdd").addEventListener("click", () => resetForm(true));
+$("wShowAll").addEventListener("click", () => openLive(-1));
+$("btnBackW").addEventListener("click", showWallet);
+$("btnOpenW").addEventListener("click", showWallet);
+
+async function cetakDariWallet(k, btn){
+  if (API_URL.indexOf("http") !== 0) return;
+  btn.disabled = true; const old = btn.textContent; btn.textContent = "…";
+  try {
+    const d = await (await fetch(API_URL + "?ic=" + encodeURIComponent(k.ic) + "&kod=" + encodeURIComponent(k.kod))).json();
+    if (d.ok){
+      if (d.chop) store.set("dc_wchop", d.chop);
+      lastFound = { ic: k.ic, kod: k.kod, d };
+      await showFound(k.ic, d);
+    } else if (d.error === "notfound"){ k.ok = false; saveWallet(); renderWallet(); }
+    else alert(t("errBusy"));
+  } catch (e){ alert(t("errNet")); }
+  finally { btn.disabled = false; btn.textContent = old; }
+}
+
+/** Semak semula setiap kad dengan sekolah (kod mungkin telah ditukar). */
+let semakP = null;
+function semakSemua(force){
+  if (semakP || API_URL.indexOf("http") !== 0 || !navigator.onLine) return semakP;
+  const due = wallet.filter(k => force || !k.checked || Date.now() - k.checked > RECHECK_MS);
+  if (!due.length) return null;
+  semakP = Promise.all(due.map(k =>
+    fetch(API_URL + "?semak=1&ic=" + encodeURIComponent(k.ic) + "&kod=" + encodeURIComponent(k.kod))
+      .then(r => r.json()).then(d => {
+        if (d.ok){
+          Object.assign(k, { nama: d.nama, namaKad: d.namaKad || d.nama, kelas: d.kelas || "", ok: true, checked: Date.now() });
+          if (d.chop) store.set("dc_wchop", d.chop);
+        } else if (d.error === "notfound"){ k.ok = false; k.checked = Date.now(); }
+      }).catch(() => {})
+  )).then(() => {
+    saveWallet(); semakP = null;
+    if (state === "wallet" && !$("vWallet").hidden) renderWallet();
+    if (!$("live").hidden) renderLive(true);
+  });
+  return semakP;
+}
+
+/* ---------- kad langsung (skrin penuh) ---------- */
+const live = $("live"), lvTrack = $("lvTrack");
+let liveTimer = null, wakeLock = null, liveStart = -1;
+function logoSrc(){ const im = $("logo").querySelector("img"); return im ? im.src : "assets/logo.png"; }
+function paperHtml(list, all){
+  const chop = store.get("dc_wchop");
+  const round = $("logo").classList.contains("round");
+  const body = list.map((k, i) => `${i ? "<hr>" : ""}<div class="lv-nm">${esc(k.namaKad || k.nama)}</div><div class="lv-kl">${esc(k.kelas)}</div>`).join("");
+  return `<div class="lv-paper ${all ? "lv-all" : "lv-one"}" dir="ltr">
+    <span class="lv-tt">${esc(cardTitle().toUpperCase())}</span>
+    <img class="lv-logo${round ? " round" : ""}" src="${logoSrc()}" alt="">
+    ${body}
+    ${chop ? `<img class="lv-chop" src="data:image/png;base64,${chop}" alt="">` : ""}
+  </div>`;
+}
+function renderLive(keepPos){
+  const valid = wallet.filter(k => k.ok !== false);
+  if (!valid.length){ closeLive(false); return; }
+  const slides = [];
+  if (valid.length > 1) slides.push(paperHtml(valid, true));
+  valid.forEach(k => slides.push(paperHtml([k], false)));
+  const pos = keepPos ? Math.round(lvTrack.scrollLeft / Math.max(1, lvTrack.clientWidth)) : null;
+  lvTrack.innerHTML = slides.map(h => `<div class="lv-slide">${h}</div>`).join("");
+  $("lvDots").innerHTML = slides.length > 1 ? slides.map(() => "<i></i>").join("") : "";
+  $("lvHint").textContent = (slides.length > 1 ? t("liveSwipe") + " · " : "") + t("liveHint");
+  let start = 0;
+  if (keepPos) start = Math.abs(pos);
+  else if (liveStart >= 0){
+    const k = wallet[liveStart], vi = valid.indexOf(k);
+    start = vi < 0 ? 0 : vi + (valid.length > 1 ? 1 : 0);
+  }
+  requestAnimationFrame(() => {
+    const sl = lvTrack.children[start];
+    if (sl) lvTrack.scrollLeft = sl.offsetLeft - lvTrack.offsetLeft;
+    updDots();
+  });
+}
+function updDots(){
+  const dots = $("lvDots").children; if (!dots.length) return;
+  const i = Math.round(Math.abs(lvTrack.scrollLeft) / Math.max(1, lvTrack.clientWidth));
+  [...dots].forEach((d, j) => d.classList.toggle("on", j === i));
+}
+lvTrack.addEventListener("scroll", () => requestAnimationFrame(updDots), { passive: true });
+function tickLive(){
+  const now = new Date(), c = DAY_COLORS[now.getDay()];
+  live.style.setProperty("--c1", c[0]); live.style.setProperty("--c2", c[1]);
+  $("lvToday").textContent = t("liveToday", { c: t("colors")[now.getDay()] || "" });
+  $("lvDate").textContent = now.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  $("lvTime").textContent = now.toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit", second: "2-digit", hour12: true });
+  document.querySelector('meta[name="theme-color"]').content = c[0];
+}
+async function openLive(i){
+  liveStart = i;
+  live.hidden = false; document.body.classList.add("noscroll");
+  history.pushState({ live: 1 }, "");
+  renderLive(false);
+  tickLive(); clearInterval(liveTimer); liveTimer = setInterval(tickLive, 1000);
+  $("lvClose").focus();
+  try { if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); } catch (e){}
+  semakSemua(false);
+}
+function closeLive(fromHistory){
+  if (live.hidden) return;
+  live.hidden = true; document.body.classList.remove("noscroll");
+  clearInterval(liveTimer); lvTrack.innerHTML = "";
+  document.querySelector('meta[name="theme-color"]').content = "#071a5c";
+  try { if (wakeLock) wakeLock.release(); } catch (e){}
+  wakeLock = null;
+  if (!fromHistory && history.state && history.state.live) history.back();
+}
+$("lvClose").addEventListener("click", () => closeLive(false));
+window.addEventListener("popstate", () => closeLive(true));
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeLive(false); });
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState === "visible" && !live.hidden && !wakeLock){
+    try { wakeLock = await navigator.wakeLock.request("screen"); } catch (e){}
+  }
+});
+
+/* ---------- app di skrin utama (offline) ---------- */
+if ("serviceWorker" in navigator && location.protocol === "https:"){
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
 
 /* ---------- mula ---------- */
 applyLang();
 initLogo();
 loadLibs();       // muat awal di latar
 loadConfig();     // tetapan terkini dari admin
-checkBlocked();
+if (!checkBlocked()){
+  if (wallet.length) showWallet(); else resetForm(false);
+}
 </script>
 </body>
 </html>

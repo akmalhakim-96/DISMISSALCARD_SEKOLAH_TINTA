@@ -84,6 +84,25 @@ Tetapan disimpan dalam Apps Script (Script Properties), bukan dalam repo. Portal
 
 **Kata laluan admin:** dalam Google Sheet, menu **🚗 Dismissal Card → Tetapkan kata laluan admin…** (sekurang-kurangnya 8 aksara). 8 cubaan salah → dikunci 15 minit.
 
+## Kad Digital (Kad Saya)
+
+Parent yang tidak mahu cetak boleh **tunjuk kad di phone**:
+
+1. Selepas kad dijana, tekan **Simpan ke Kad Saya**. Untuk adik-beradik, tekan **+ Tambah anak** dan isi IC + Kod Khas anak tersebut (sekali sahaja).
+2. Di pagar, buka portal (atau ikon di skrin utama) dan tekan **Tunjuk Semua Kad**. Semua anak dipaparkan dalam satu kad bercop. Leret untuk kad setiap anak.
+3. Kad langsung mempunyai **tarikh hari ini, jam yang berjalan setiap saat, cop yang berputar perlahan** dan **warna latar ikut hari**. Screenshot tidak akan bergerak dan tarikhnya akan salah.
+
+Warna kad ikut hari (boleh dimaklumkan kepada guard):
+
+| Ahad | Isnin | Selasa | Rabu | Khamis | Jumaat | Sabtu |
+|---|---|---|---|---|---|---|
+| Merah | Biru | Hijau | Ungu | Oren | Biru kehijauan | Merah jambu |
+
+- Kad disemak semula dengan Sheet setiap 30 minit (apabila ada internet). **Jika sekolah tukar Kod Khas, kad dalam phone terus jadi "Tidak sah"** dan tidak boleh ditunjuk lagi.
+- Tanpa internet, kad masih boleh dibuka (amaran dipaparkan jika tidak disemak lebih 7 hari).
+- No. IC dan Kod Khas disimpan dalam phone parent sahaja (localStorage), bukan di server.
+- Skrin tidak akan malap semasa kad ditunjuk (jika pelayar menyokong).
+
 ## Bahasa portal
 
 Portal guna **English** sebagai bahasa utama. Parent boleh tukar ke **BM** atau **عربي** (susun atur kanan-ke-kiri) di penjuru atas. Pilihan bahasa diingat dalam pelayar. Teks antara muka tetap ada dalam `assets/i18n.js`.
@@ -114,6 +133,8 @@ Nama fail mesti mengandungi No. IC (atau No. pasport). Jika PDF murid dijumpai, 
 | `assets/OpenSans-Bold.woff` | Fon pada kad |
 | `assets/hero-bg.webp` | Gambar latar bahagian atas |
 | `lib/` | pdf-lib (jana PDF) dan PDF.js (pratonton) |
+| `sw.js`, `manifest.webmanifest`, `assets/icon-*.png` | App di skrin utama & buka tanpa internet |
+| `VERSI.md` | Senarai versi & cara kembali ke versi lama |
 | `_chop/chop-rasmi.png` | Chop rasmi untuk dimuat naik ke Drive (tidak diterbitkan di laman web) |
 | `_chop/chop-rasmi.svg` | Sumber vektor chop |
 
