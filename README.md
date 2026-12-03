@@ -92,6 +92,25 @@ Parent yang tidak mahu cetak boleh **tunjuk kad di phone**:
 2. Di pagar, buka portal (atau ikon di skrin utama) dan tekan **Tunjuk Semua Kad**. Semua anak dipaparkan dalam satu kad bercop. Leret untuk kad setiap anak.
 3. Kad langsung mempunyai **tarikh hari ini, jam yang berjalan setiap saat, cop yang berputar perlahan** dan **warna latar ikut hari**. Screenshot tidak akan bergerak dan tarikhnya akan salah.
 
+### Kod keluarga (adik-beradik)
+
+Beri **Kod Khas yang sama** kepada adik-beradik. Parent masukkan **IC mana-mana seorang anak + kod keluarga**, dan semua kad adik-beradik keluar sekali gus:
+- PDF mengandungi 1 halaman untuk setiap anak.
+- **Simpan ke Kad Saya** menyimpan semua anak, dan **Tunjuk Semua Kad** memaparkan semua nama.
+- Anak baharu yang diberi kod keluarga yang sama akan **muncul sendiri** dalam Kad Saya parent pada semakan seterusnya.
+- Bila parent masuk di phone lain, **semua** adik-beradik berpindah ke phone itu.
+
+Menu dalam Sheet:
+- **👨‍👩‍👧 Satukan kod adik-beradik (baris dipilih):** pilih baris adik-beradik (Ctrl/⌘ + klik), tekan menu. Mereka diberi satu kod rawak baharu yang sama.
+- **👨‍👩‍👧 Semak kod keluarga / bertindih:** senarai semua kod yang dikongsi. Pastikan setiap kumpulan memang adik-beradik.
+- **Jana semula SEMUA kod…** mengekalkan kumpulan keluarga (adik-beradik dapat kod baharu yang sama).
+
+Pengawal keselamatan:
+- Kod rawak yang dijana sentiasa unik; kod sama hanya wujud jika admin sengaja satukan.
+- Kod **kurang 6 aksara** tidak dikira kod keluarga (contoh `1111`).
+- Lebih **6 murid** berkongsi satu kod dianggap kesilapan: parent hanya dapat kad murid IC yang dimasukkan.
+- Untuk batalkan kad satu keluarga (contoh kad hilang), satukan semula kod mereka (kod baharu untuk semua adik-beradik).
+
 Warna kad ikut hari (boleh dimaklumkan kepada guard):
 
 | Ahad | Isnin | Selasa | Rabu | Khamis | Jumaat | Sabtu |

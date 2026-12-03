@@ -45,6 +45,9 @@ const MAX_MISSES_PER_10MIN = 150;
 const KOD_PANJANG = 6;
 const KOD_HURUF = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // tiada O/0/I/1/L supaya tak keliru
 const TZ = 'Asia/Kuala_Lumpur';
+// Kod keluarga: adik-beradik yang berkongsi KOD KHAS yang sama dapat semua kad sekali gus
+const KELUARGA_MIN_KOD = 6;   // kod lebih pendek tidak dikira kod keluarga (elak kod mudah seperti 1111)
+const KELUARGA_MAKS = 6;      // lebih daripada ini = dianggap kesilapan, beri kad murid itu sahaja
 
 /* =========================================================
    WEB APP
@@ -85,7 +88,8 @@ function doGet(e) {
       }
       if (!o) tuntutPeranti(ic, dev);
     }
-    return json({ ok: true, nama: murid.nama, namaKad: murid.namaKad || murid.nama, kelas: murid.kelas });
+    return json({ ok: true, nama: murid.nama, namaKad: murid.namaKad || murid.nama, kelas: murid.kelas,
+                  adik: murid.adik.map(ringkas_) });
   }
 
   let chop;
@@ -107,8 +111,17 @@ function doGet(e) {
   const pdf = cariPdf(ic);
   if (pdf) out.pdf = Utilities.base64Encode(pdf.getBlob().getBytes());
 
-  if (dev) tuntutPeranti(ic, dev);   // phone ini jadi pemilik; phone lain akan log keluar
-  catatCetak(murid);
+  // Adik-beradik dengan kod keluarga yang sama
+  out.adik = murid.adik.map(a => {
+    const o = ringkas_(a);
+    const f = cariPdf(a.ic);
+    if (f) o.pdf = Utilities.base64Encode(f.getBlob().getBytes());
+    return o;
+  });
+
+  // phone ini jadi pemilik (semua adik-beradik); phone lain akan log keluar
+  if (dev) [murid].concat(murid.adik).forEach(m => tuntutPeranti(m.ic, dev));
+  [murid].concat(murid.adik).forEach(catatCetak);
   return json(out);
 }
 
@@ -178,15 +191,13 @@ function bacaSheet() {
   return { sh: sh, values: values, col: col };
 }
 
-/** Cari baris yang IC DAN kod khasnya sepadan. */
+/** Cari baris yang IC DAN kod khasnya sepadan. Adik-beradik (kod sama) dalam .adik */
 function cariMurid(ic, kod) {
   const d = bacaSheet(), c = d.col;
-  for (let r = 1; r < d.values.length; r++) {
+  const rekod = r => {
     const row = d.values[r];
-    if (normKey(row[c.ic]) !== ic) continue;
-    const k = normKod(row[c.kod]);
-    if (!k || k !== kod) continue;
     return {
+      ic: normKey(row[c.ic]),
       baris: r + 1,
       nama: String(row[c.nama]).trim(),
       namaKad: c.namaKad >= 0 ? String(row[c.namaKad]).trim() : '',
@@ -194,9 +205,32 @@ function cariMurid(ic, kod) {
       sh: d.sh,
       lajurCetak: c.cetak
     };
+  };
+  let utama = -1;
+  for (let r = 1; r < d.values.length; r++) {
+    const row = d.values[r];
+    if (normKey(row[c.ic]) !== ic) continue;
+    const k = normKod(row[c.kod]);
+    if (!k || k !== kod) continue;
+    utama = r; break;
   }
-  return null;
+  if (utama < 0) return null;
+  const m = rekod(utama);
+  m.adik = [];
+  if (kod.length >= KELUARGA_MIN_KOD) {
+    const lain = [];
+    for (let r = 1; r < d.values.length; r++) {
+      if (r === utama) continue;
+      const row = d.values[r];
+      const icLain = normKey(row[c.ic]);
+      if (!icLain || icLain === ic || normKod(row[c.kod]) !== kod) continue;
+      lain.push(rekod(r));
+    }
+    if (lain.length + 1 <= KELUARGA_MAKS) m.adik = lain;
+  }
+  return m;
 }
+const ringkas_ = m => ({ ic: m.ic, nama: m.nama, namaKad: m.namaKad || m.nama, kelas: m.kelas });
 
 function catatCetak(m) {
   if (m.lajurCetak < 0) return;
@@ -239,17 +273,68 @@ function janaSemulaSemuaKod() {
     if (ans !== ui.Button.YES) return 0;
   }
   const d = bacaSheet(), c = d.col;
-  const ada = {}, out = [];
+  const ada = {}, out = [], ganti = {};   // ganti: kod keluarga lama -> kod baharu (adik-beradik kekal sama)
+  const kira = {};
+  d.values.slice(1).forEach(row => { const k = normKod(row[c.kod]); if (k) kira[k] = (kira[k] || 0) + 1; });
   for (let r = 1; r < d.values.length; r++) {
     if (!String(d.values[r][c.ic]).trim()) { out.push([d.values[r][c.kod]]); continue; }
+    const lama = normKod(d.values[r][c.kod]);
+    const keluarga = lama && lama.length >= KELUARGA_MIN_KOD && kira[lama] > 1;
+    if (keluarga && ganti[lama]) { out.push([ganti[lama]]); continue; }
     let k;
     do { k = kodRawak(); } while (ada[k]);
     ada[k] = 1;
+    if (keluarga) ganti[lama] = k;
     out.push([k]);
   }
   if (out.length) d.sh.getRange(2, c.kod + 1, out.length, 1).setNumberFormat('@').setValues(out);
   log_('Semua kod dijana semula: ' + out.length);
   return out.length;
+}
+
+/** Menu: beri satu Kod Khas baharu yang sama kepada baris adik-beradik yang dipilih. */
+function satukanKodKeluarga() {
+  const ui = SpreadsheetApp.getUi();
+  const d = bacaSheet(), c = d.col;
+  const sel = SpreadsheetApp.getActiveSpreadsheet().getActiveRangeList();
+  if (!sel || SpreadsheetApp.getActiveSheet().getName() !== d.sh.getName()) {
+    ui.alert('Pilih baris adik-beradik dalam tab ' + d.sh.getName() + ' dahulu (tekan Ctrl/⌘ untuk pilih lebih dari satu baris).');
+    return;
+  }
+  const baris = {};
+  sel.getRanges().forEach(rg => { for (let r = rg.getRow(); r < rg.getRow() + rg.getNumRows(); r++) if (r >= 2) baris[r] = 1; });
+  const senarai = Object.keys(baris).map(Number).filter(r => r - 1 < d.values.length && String(d.values[r - 1][c.ic]).trim());
+  if (senarai.length < 2) { ui.alert('Pilih sekurang-kurangnya 2 baris murid (adik-beradik).'); return; }
+  if (senarai.length > KELUARGA_MAKS) { ui.alert('Maksimum ' + KELUARGA_MAKS + ' murid untuk satu kod keluarga.'); return; }
+  const nama = senarai.map(r => '• ' + d.values[r - 1][c.nama] + ' (' + d.values[r - 1][c.kelas] + ')').join('\n');
+  if (ui.alert('Satukan kod adik-beradik?', nama + '\n\nSemua murid di atas akan diberi SATU Kod Khas baharu yang sama. Kod lama mereka tidak sah lagi.', ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
+  const ada = {};
+  d.values.slice(1).forEach(row => { const k = normKod(row[c.kod]); if (k) ada[k] = 1; });
+  let k;
+  do { k = kodRawak(); } while (ada[k]);
+  senarai.forEach(r => d.sh.getRange(r, c.kod + 1).setNumberFormat('@').setValue(k));
+  ui.alert('Kod keluarga: ' + k + '\n\nBeri kod ini kepada ibu bapa. Masukkan IC mana-mana seorang anak + kod ini untuk dapat semua kad.');
+}
+
+/** Menu: senaraikan semua kod yang dikongsi lebih dari seorang murid. */
+function semakKodBertindih() {
+  const d = bacaSheet(), c = d.col, kump = {};
+  for (let r = 1; r < d.values.length; r++) {
+    const row = d.values[r], k = normKod(row[c.kod]);
+    if (!k || !String(row[c.ic]).trim()) continue;
+    (kump[k] = kump[k] || []).push(row[c.nama] + ' (' + row[c.kelas] + ')');
+  }
+  const lap = Object.keys(kump).filter(k => kump[k].length > 1).map(k => {
+    const n = kump[k].length;
+    const nota = k.length < KELUARGA_MIN_KOD ? '  ⚠ kod terlalu pendek: TIDAK dikira kod keluarga'
+               : n > KELUARGA_MAKS ? '  ⚠ lebih ' + KELUARGA_MAKS + ' murid: TIDAK dikira kod keluarga' : '';
+    return k + nota + '\n' + kump[k].map(x => '   • ' + x).join('\n');
+  });
+  const teks = lap.length ? lap.length + ' kod dikongsi. Pastikan setiap kumpulan memang adik-beradik:\n\n' + lap.join('\n\n')
+                          : 'Tiada kod yang dikongsi. Setiap murid ada kod sendiri.';
+  Logger.log(teks);
+  const ui = uiOrNull_();
+  if (ui) ui.alert('Kod keluarga / bertindih', teks, ui.ButtonSet.OK);
 }
 
 function kodRawak() {
@@ -264,6 +349,9 @@ function onOpen() {
     .addItem('Jana kod khas (yang kosong sahaja)', 'janaKodKhas')
     .addItem('Semak sistem', 'ujiSistem')
     .addItem('Tetapkan kata laluan admin…', 'tetapkanKataLaluanAdmin')
+    .addSeparator()
+    .addItem('👨‍👩‍👧 Satukan kod adik-beradik (baris dipilih)', 'satukanKodKeluarga')
+    .addItem('👨‍👩‍👧 Semak kod keluarga / bertindih', 'semakKodBertindih')
     .addSeparator()
     .addItem('Jana semula SEMUA kod…', 'janaSemulaSemuaKod')
     .addItem('Log keluar semua phone parent…', 'resetSemuaPeranti')

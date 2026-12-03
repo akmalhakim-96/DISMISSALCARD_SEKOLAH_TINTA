@@ -113,6 +113,11 @@ form{display:flex;flex-direction:column;gap:16px}
 .fname{font-size:19px;font-weight:800;line-height:1.3;word-break:break-word}
 .fkelas{display:inline-block;margin-top:6px;padding:4px 10px;border-radius:999px;background:#eaf1ff;color:var(--blue);font-size:12.5px;font-weight:700}
 .fkelas:empty{display:none}
+.found-head:has(.fadik:not([hidden])){align-items:flex-start}
+.fadik{margin-top:10px;padding-top:10px;border-top:1.5px dashed #dfe4ef;display:flex;flex-direction:column;gap:8px}
+.fadik .fam{font-size:11.5px;font-weight:800;letter-spacing:.4px;color:#7a3fd0;text-transform:uppercase}
+.fadik .an{font-weight:800;font-size:15px;line-height:1.3;color:var(--navy);word-break:break-word}
+.fadik .an small{display:table;margin-top:6px;padding:2px 8px;border-radius:99px;background:#eaf1ff;color:var(--blue);font-size:11.5px;font-weight:700}
 .preview{position:relative;border:none;padding:0;margin:0;width:100%;aspect-ratio:297/210;border-radius:12px;background:#e9edf7;cursor:zoom-in;overflow:hidden;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1.5px var(--line)}
 .preview canvas{width:100%;height:100%;display:block;background:#fff}
 .preview .zoom{position:absolute;inset-inline-start:8px;bottom:8px;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(7,26,92,.85);color:#fff;font:inherit;font-size:12px;font-weight:700}
@@ -153,7 +158,8 @@ form{display:flex;flex-direction:column;gap:16px}
 .vbtn{height:40px;min-width:40px;border:none;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;font:inherit;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer;flex-shrink:0;touch-action:manipulation}
 .vbtn.dl{background:var(--blue)}
 .vbtn:focus-visible{outline:3px solid var(--cyan);outline-offset:1px}
-.vpages{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 12px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.vpages{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 12px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:12px}
+.vpages>:first-child{margin-top:auto}.vpages>:last-child{margin-bottom:auto}
 .vpages canvas{display:block;width:100%;max-width:1100px;height:auto;background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.35);border-radius:4px}
 .vmsg{margin:auto;color:#fff;font-size:14px;text-align:center;line-height:1.6;display:flex;flex-direction:column;align-items:center;gap:12px}
 body.noscroll{overflow:hidden}
@@ -418,6 +424,7 @@ html[dir="rtl"] input#ic,html[dir="rtl"] input#kod{text-align:right}
       <div style="min-width:0">
         <div class="fname" id="fName"></div>
         <div class="fkelas" id="fKelas"></div>
+        <div class="fadik" id="fAdik" hidden></div>
       </div>
     </div>
 
@@ -788,8 +795,9 @@ $("form").addEventListener("submit", async (e) => {
       mem = { fails: 0, until: 0 }; save();
       if (data.chop) store.set("dc_wchop", data.chop);
       lastFound = { ic, kod, d: data };
-      if (wallet.some(k => k.ic === ic)) simpanKad(ic, kod, data);
-      if (addMode){ simpanKad(ic, kod, data); showWallet(); return; }
+      const fam = [{ ic, d: data }].concat((data.adik || []).filter(a => a.ic).map(a => ({ ic: a.ic, d: a })));
+      fam.forEach(x => { if (wallet.some(k => k.ic === x.ic)) simpanKad(x.ic, kod, x.d); });
+      if (addMode){ fam.forEach(x => simpanKad(x.ic, kod, x.d)); showWallet(); return; }
       await showFound(ic, data);
     } else if (data.error === "busy"){
       showError("errBusyTitle", ["errBusy"]);
@@ -943,6 +951,21 @@ async function copKadDrive(d){
   return doc.save();
 }
 
+/** Kad murid + adik-beradik (kod keluarga): satu fail PDF, satu halaman setiap anak. */
+async function kadKeluarga(d){
+  const satu = x => x.pdf ? copKadDrive(x) : buatKad(x);
+  const adik = (d.adik || []).filter(a => a.nama).map(a => Object.assign({}, a, { chop: d.chop, tarikh: d.tarikh }));
+  if (!adik.length) return satu(d);
+  const { PDFDocument } = PDFLib;
+  const out = await PDFDocument.create();
+  out.setTitle(cardTitle()); out.setAuthor("Sekolah Tinta"); out.setCreator("Sekolah Tinta Dismissal Card Portal");
+  for (const x of [d].concat(adik)){
+    const src = await PDFDocument.load(await satu(x));
+    (await out.copyPages(src, src.getPageIndices())).forEach(pg => out.addPage(pg));
+  }
+  return out.save();
+}
+
 /* =========================================================
    PRATONTON (PDF.js)
    ========================================================= */
@@ -960,9 +983,9 @@ function getDoc(){
   pdfDocP.catch(() => { pdfDocP = null; });
   return pdfDocP;
 }
-async function renderPage(maxW){
+async function renderPage(maxW, no){
   const doc = await getDoc();
-  const page = await doc.getPage(1);
+  const page = await doc.getPage(no || 1);
   const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
   const base = page.getViewport({ scale: 1 });
   const vp = page.getViewport({ scale: (maxW / base.width) * dpr });
@@ -994,9 +1017,11 @@ async function openViewer(){
   const seq = ++viewSeq;
   vPages.innerHTML = '<div class="vmsg"><span class="spin"></span>' + t("viewerLoading") + '</div>';
   try {
-    const c = await renderPage(Math.min(vPages.clientWidth - 24, 1100));
+    const n = (await getDoc()).numPages, w = Math.min(vPages.clientWidth - 24, 1100);
+    const pages = [];
+    for (let i = 1; i <= n; i++) pages.push(await renderPage(w, i));
     if (seq !== viewSeq || viewer.hidden) return;
-    vPages.innerHTML = ""; vPages.appendChild(c);
+    vPages.innerHTML = ""; pages.forEach(c => vPages.appendChild(c));
   } catch (e){
     if (seq !== viewSeq) return;
     vPages.innerHTML = '<div class="vmsg">' + t("viewerFail") + '</div>';
@@ -1034,7 +1059,7 @@ $("vPrint").addEventListener("click", printCard);
 /* ---------- papar kad ---------- */
 async function showFound(ic, d){
   const seq = ++foundSeq;
-  const bytes = d.pdf ? await copKadDrive(d) : await buatKad(d);
+  const bytes = await kadKeluarga(d);
   if (seq !== foundSeq) return;
   if (objectUrl) URL.revokeObjectURL(objectUrl);
   objectUrl = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
@@ -1043,6 +1068,10 @@ async function showFound(ic, d){
 
   $("fName").textContent = d.nama;
   $("fKelas").textContent = d.kelas ? d.kelas : "";
+  const adik = (d.adik || []).filter(a => a.nama);
+  $("fAdik").hidden = !adik.length;
+  $("fAdik").innerHTML = adik.length ? `<span class="fam">${esc(t("fFamily", { n: adik.length + 1 }))}</span>` +
+    adik.map(a => `<div class="an">${esc(a.nama)}${a.kelas ? `<small>${esc(a.kelas)}</small>` : ""}</div>`).join("") : "";
   $("fDate").textContent = d.tarikh || "";
   $("vTitle").textContent = cardTitle() + " · " + (d.namaKad || d.nama);
   const safe = (d.namaKad || d.nama).replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toUpperCase();
@@ -1099,13 +1128,15 @@ function simpanKad(ic, kod, d){
   saveWallet();
 }
 function renderSaveBtn(){
-  const saved = lastFound && wallet.some(k => k.ic === lastFound.ic && k.kod === lastFound.kod);
+  const saved = lastFound && [lastFound.ic].concat((lastFound.d.adik || []).map(a => a.ic))
+    .every(ic => wallet.some(k => k.ic === ic && k.kod === lastFound.kod && k.ok !== false));
   $("btnSaveW").disabled = !!saved;
   $("btnSaveWText").textContent = saved ? t("wSaved") : t("wSave");
 }
 $("btnSaveW").addEventListener("click", () => {
   if (!lastFound) return;
   simpanKad(lastFound.ic, lastFound.kod, lastFound.d);
+  (lastFound.d.adik || []).forEach(a => { if (a.ic) simpanKad(a.ic, lastFound.kod, a); });
   renderSaveBtn();
   showWallet();
 });
@@ -1190,6 +1221,7 @@ async function cetakDariWallet(k, btn){
     if (d.ok){
       if (d.chop) store.set("dc_wchop", d.chop);
       Object.assign(k, { ok: true, why: "", checked: Date.now() }); saveWallet();
+      d.adik = [];   // dari Kad Saya: cetak kad murid ini sahaja
       lastFound = { ic: k.ic, kod: k.kod, d };
       await showFound(k.ic, d);
     } else if (d.error === "notfound"){ k.ok = false; k.why = "code"; saveWallet(); renderWallet(); }
@@ -1210,11 +1242,16 @@ function semakSemua(force){
         if (d.ok){
           Object.assign(k, { nama: d.nama, namaKad: d.namaKad || d.nama, kelas: d.kelas || "", ok: true, why: "", checked: Date.now() });
           if (d.chop) store.set("dc_wchop", d.chop);
+          (d.adik || []).forEach(a => {      // anak baharu dengan kod keluarga yang sama
+            if (a.ic && !wallet.some(x => x.ic === a.ic))
+              wallet.push({ ic: a.ic, kod: k.kod, nama: a.nama, namaKad: a.namaKad || a.nama, kelas: a.kelas || "", ok: true, checked: 0 });
+          });
         } else if (d.error === "moved"){ Object.assign(k, { ok: false, why: "moved", movedAt: d.masa || "" }); }
         else if (d.error === "notfound"){ Object.assign(k, { ok: false, why: "code" }); }
       }).catch(() => {})
   )).then(() => {
     saveWallet(); semakP = null;
+    if (wallet.some(k => k.ok !== false && !k.checked)) setTimeout(() => semakSemua(false), 0);   // anak baharu (kod keluarga)
     if (state === "wallet" && !$("vWallet").hidden) renderWallet();
     if (!$("live").hidden) renderLive(true);
   });
