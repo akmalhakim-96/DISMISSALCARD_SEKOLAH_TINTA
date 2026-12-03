@@ -107,7 +107,7 @@ Menu dalam Sheet:
 
 Pengawal keselamatan:
 - Kod rawak yang dijana sentiasa unik; kod sama hanya wujud jika admin sengaja satukan.
-- Kod **kurang 6 aksara** tidak dikira kod keluarga (contoh `1111`).
+- Admin bebas guna kod apa-apa (walaupun 1 aksara). Kod pendek lebih mudah diteka, jadi gunakan menu **Semak kod keluarga / bertindih** untuk pastikan tiada keluarga berbeza tersilap berkongsi kod.
 - Lebih **6 murid** berkongsi satu kod dianggap kesilapan: parent hanya dapat kad murid IC yang dimasukkan.
 - Untuk batalkan kad satu keluarga (contoh kad hilang), satukan semula kod mereka (kod baharu untuk semua adik-beradik).
 

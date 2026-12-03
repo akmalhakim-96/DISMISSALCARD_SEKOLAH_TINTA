@@ -781,7 +781,7 @@ $("form").addEventListener("submit", async (e) => {
     hint.textContent = mode === "ic" ? t("errIc12") : t("errPp");
     input.focus(); return;
   }
-  if (kod.length < 4){
+  if (kod.length < 1){
     kodIn.classList.add("err"); kodHint.classList.add("err");
     kodHint.textContent = t("errKod");
     kodIn.focus(); return;
