@@ -474,6 +474,7 @@ html[dir="rtl"] input#ic,html[dir="rtl"] input#kod{text-align:right}
       <span id="wShowAllText"></span>
     </button>
     <div class="w-note" id="wChecked"></div>
+    <div class="w-note" data-t="wOneDevice"></div>
     <div class="w-note" data-t="wPrivacy"></div>
     <div class="w-note" id="wInstall" data-t="wInstall"></div>
   </main>
@@ -781,12 +782,13 @@ $("form").addEventListener("submit", async (e) => {
   if (API_URL.indexOf("http") !== 0){ showError("errConnTitle", ["errConn"]); return; }
   loading(true);
   try {
-    const res = await fetch(API_URL + "?ic=" + encodeURIComponent(ic) + "&kod=" + encodeURIComponent(kod));
+    const res = await fetch(API_URL + "?ic=" + encodeURIComponent(ic) + "&kod=" + encodeURIComponent(kod) + "&dev=" + encodeURIComponent(DEV_ID));
     const data = await res.json();
     if (data.ok){
       mem = { fails: 0, until: 0 }; save();
       if (data.chop) store.set("dc_wchop", data.chop);
       lastFound = { ic, kod, d: data };
+      if (wallet.some(k => k.ic === ic)) simpanKad(ic, kod, data);
       if (addMode){ simpanKad(ic, kod, data); showWallet(); return; }
       await showFound(ic, data);
     } else if (data.error === "busy"){
@@ -1070,7 +1072,14 @@ $("btnAgain").addEventListener("click", () => resetForm(false));
 /* =========================================================
    KAD SAYA (Kad Digital disimpan dalam phone)
    ========================================================= */
-const RECHECK_MS = 30 * 60000;          // semak semula dengan sekolah setiap 30 minit
+const RECHECK_MS = 60000;               // semak semula dengan sekolah (paling kerap setiap 1 minit)
+const STALE_MS = 24 * 3600000;          // kad tidak boleh ditunjuk jika tidak disahkan > 24 jam
+const DEV_ID = (() => {                 // ID rawak phone ini (satu phone untuk satu murid)
+  let d = store.get("dc_dev");
+  if (!d){ d = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)); store.set("dc_dev", d); }
+  return d;
+})();
+const usable = k => k.ok !== false && Date.now() - (k.checked || 0) < STALE_MS;
 const OLD_DAYS = 7;                     // amaran jika lama tidak disemak
 const DAY_COLORS = [                     // warna kad ikut hari (Ahad..Sabtu)
   ["#d93b3b", "#a3191f"], ["#1f5fd6", "#0d3a9a"], ["#18a957", "#0b7a3c"], ["#7a3fd0", "#4f1f9a"],
@@ -1108,14 +1117,19 @@ function fmtWhen(ts){
   return d.toDateString() === now.toDateString() ? time : d.toLocaleDateString(locale(), { day: "numeric", month: "short" }) + ", " + time;
 }
 function renderWallet(){
-  const valid = wallet.filter(k => k.ok !== false);
+  const valid = wallet.filter(usable);
   $("wList").innerHTML = wallet.map((k, i) => {
-    const bad = k.ok === false;
+    const bad = k.ok === false, stale = !bad && !usable(k);
+    const pill = bad ? `<span class="pill no">✕ ${esc(k.why === "moved" ? t("wLoggedOut") : t("wInvalid"))}</span>`
+               : stale ? `<span class="pill no">⚠ ${esc(t("wNeedNet"))}</span>`
+               : `<span class="pill ok">✓ ${esc(t("wValid"))}</span>`;
+    const why = bad ? (k.why === "moved" ? t("wMoved", { t: k.movedAt ? " (" + k.movedAt + ")" : "" }) : t("wInvalidHint")) : stale ? t("wStale") : "";
     return `<div class="kid${bad ? " bad" : ""}" data-i="${i}" ${bad ? "" : 'role="button" tabindex="0"'}>
       <span class="av">${esc(initials(k.namaKad || k.nama))}</span>
       <div class="mid"><div class="kn">${esc(k.namaKad || k.nama)}</div>
-        <div class="kk">${esc(k.kelas)} <span class="pill ${bad ? "no" : "ok"}">${bad ? "✕ " + esc(t("wInvalid")) : "✓ " + esc(t("wValid"))}</span></div>
-        ${bad ? `<div class="ke">${esc(t("wInvalidHint"))}</div>` : ""}</div>
+        <div class="kk">${esc(k.kelas)} ${pill}</div>
+        ${why ? `<div class="ke">${esc(why)}</div>` : ""}
+        ${bad ? `<button class="mini" type="button" data-act="relog" style="margin-top:8px;color:var(--blue)">${esc(t("wRelog"))}</button>` : ""}</div>
       <div class="acts">
         ${bad ? "" : `<button class="mini" type="button" data-act="pdf">${esc(t("wPdf"))}</button>`}
         <button class="mini del" type="button" data-act="del" aria-label="${esc(t("wRemove"))}">✕</button>
@@ -1135,7 +1149,7 @@ function showWallet(){
   if (!wallet.length){ resetForm(false); return; }
   state = "wallet"; $("heroText").textContent = tx("heroText");
   renderWallet(); show($("vWallet"));
-  semakSemua(false);
+  semakSemua(true);
 }
 $("wList").addEventListener("click", e => {
   const row = e.target.closest(".kid"); if (!row) return;
@@ -1148,7 +1162,9 @@ $("wList").addEventListener("click", e => {
     return;
   }
   if (b && b.dataset.act === "pdf"){ cetakDariWallet(k, b); return; }
-  if (k.ok !== false) openLive(i);
+  if (b && b.dataset.act === "relog"){ relog(k); return; }
+  if (usable(k)) openLive(i);
+  else if (k.ok !== false) semakSemua(true);
 });
 $("wList").addEventListener("keydown", e => {
   if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("kid")){ e.preventDefault(); e.target.click(); }
@@ -1158,16 +1174,25 @@ $("wShowAll").addEventListener("click", () => openLive(-1));
 $("btnBackW").addEventListener("click", showWallet);
 $("btnOpenW").addEventListener("click", showWallet);
 
+/** Log masuk semula: buka borang dengan IC sudah diisi. */
+function relog(k){
+  resetForm(true);
+  setMode(/^\d{12}$/.test(k.ic) ? "ic" : "pp", true);
+  input.value = k.ic; input.dispatchEvent(new Event("input"));
+  kodIn.value = ""; kodIn.focus();
+}
+
 async function cetakDariWallet(k, btn){
   if (API_URL.indexOf("http") !== 0) return;
   btn.disabled = true; const old = btn.textContent; btn.textContent = "…";
   try {
-    const d = await (await fetch(API_URL + "?ic=" + encodeURIComponent(k.ic) + "&kod=" + encodeURIComponent(k.kod))).json();
+    const d = await (await fetch(API_URL + "?ic=" + encodeURIComponent(k.ic) + "&kod=" + encodeURIComponent(k.kod) + "&dev=" + encodeURIComponent(DEV_ID))).json();
     if (d.ok){
       if (d.chop) store.set("dc_wchop", d.chop);
+      Object.assign(k, { ok: true, why: "", checked: Date.now() }); saveWallet();
       lastFound = { ic: k.ic, kod: k.kod, d };
       await showFound(k.ic, d);
-    } else if (d.error === "notfound"){ k.ok = false; saveWallet(); renderWallet(); }
+    } else if (d.error === "notfound"){ k.ok = false; k.why = "code"; saveWallet(); renderWallet(); }
     else alert(t("errBusy"));
   } catch (e){ alert(t("errNet")); }
   finally { btn.disabled = false; btn.textContent = old; }
@@ -1177,15 +1202,16 @@ async function cetakDariWallet(k, btn){
 let semakP = null;
 function semakSemua(force){
   if (semakP || API_URL.indexOf("http") !== 0 || !navigator.onLine) return semakP;
-  const due = wallet.filter(k => force || !k.checked || Date.now() - k.checked > RECHECK_MS);
+  const due = wallet.filter(k => k.ok !== false && (force || !k.checked || Date.now() - k.checked > RECHECK_MS));
   if (!due.length) return null;
   semakP = Promise.all(due.map(k =>
-    fetch(API_URL + "?semak=1&ic=" + encodeURIComponent(k.ic) + "&kod=" + encodeURIComponent(k.kod))
+    fetch(API_URL + "?semak=1&ic=" + encodeURIComponent(k.ic) + "&kod=" + encodeURIComponent(k.kod) + "&dev=" + encodeURIComponent(DEV_ID))
       .then(r => r.json()).then(d => {
         if (d.ok){
-          Object.assign(k, { nama: d.nama, namaKad: d.namaKad || d.nama, kelas: d.kelas || "", ok: true, checked: Date.now() });
+          Object.assign(k, { nama: d.nama, namaKad: d.namaKad || d.nama, kelas: d.kelas || "", ok: true, why: "", checked: Date.now() });
           if (d.chop) store.set("dc_wchop", d.chop);
-        } else if (d.error === "notfound"){ k.ok = false; k.checked = Date.now(); }
+        } else if (d.error === "moved"){ Object.assign(k, { ok: false, why: "moved", movedAt: d.masa || "" }); }
+        else if (d.error === "notfound"){ Object.assign(k, { ok: false, why: "code" }); }
       }).catch(() => {})
   )).then(() => {
     saveWallet(); semakP = null;
@@ -1211,8 +1237,8 @@ function paperHtml(list, all){
   </div>`;
 }
 function renderLive(keepPos){
-  const valid = wallet.filter(k => k.ok !== false);
-  if (!valid.length){ closeLive(false); return; }
+  const valid = wallet.filter(usable);
+  if (!valid.length){ closeLive(false); if (state === "wallet") renderWallet(); return; }
   const slides = [];
   if (valid.length > 1) slides.push(paperHtml(valid, true));
   valid.forEach(k => slides.push(paperHtml([k], false)));
@@ -1238,7 +1264,9 @@ function updDots(){
   [...dots].forEach((d, j) => d.classList.toggle("on", j === i));
 }
 lvTrack.addEventListener("scroll", () => requestAnimationFrame(updDots), { passive: true });
+let liveTicks = 0;
 function tickLive(){
+  if (++liveTicks % 60 === 0) semakSemua(true);   // semak setiap minit semasa kad ditunjuk
   const now = new Date(), c = DAY_COLORS[now.getDay()];
   live.style.setProperty("--c1", c[0]); live.style.setProperty("--c2", c[1]);
   $("lvToday").textContent = t("liveToday", { c: t("colors")[now.getDay()] || "" });
@@ -1254,7 +1282,7 @@ async function openLive(i){
   tickLive(); clearInterval(liveTimer); liveTimer = setInterval(tickLive, 1000);
   $("lvClose").focus();
   try { if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); } catch (e){}
-  semakSemua(false);
+  semakSemua(true);
 }
 function closeLive(fromHistory){
   if (live.hidden) return;
@@ -1273,6 +1301,9 @@ document.addEventListener("visibilitychange", async () => {
     try { wakeLock = await navigator.wakeLock.request("screen"); } catch (e){}
   }
 });
+
+window.addEventListener("online", () => { if (wallet.length) semakSemua(true); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && wallet.length) semakSemua(true); });
 
 /* ---------- app di skrin utama (offline) ---------- */
 if ("serviceWorker" in navigator && location.protocol === "https:"){

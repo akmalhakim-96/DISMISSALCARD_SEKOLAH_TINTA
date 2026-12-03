@@ -73,8 +73,18 @@ function doGet(e) {
     return json({ ok: false, error: 'notfound' });
   }
 
-  // Semakan ringan dari Kad Digital (phone parent): sahkan kod masih betul sahaja
+  // Satu phone untuk satu murid pada satu masa
+  const dev = String(p.dev || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 64);
+
+  // Semakan ringan dari Kad Digital (phone parent): sahkan kod masih betul & phone ini masih pemilik
   if (p.semak === '1') {
+    if (dev) {
+      const o = pemilikPeranti(ic);
+      if (o && o.d !== dev) {
+        return json({ ok: false, error: 'moved', masa: Utilities.formatDate(new Date(o.t), TZ, 'dd/MM/yyyy HH:mm') });
+      }
+      if (!o) tuntutPeranti(ic, dev);
+    }
     return json({ ok: true, nama: murid.nama, namaKad: murid.namaKad || murid.nama, kelas: murid.kelas });
   }
 
@@ -97,8 +107,37 @@ function doGet(e) {
   const pdf = cariPdf(ic);
   if (pdf) out.pdf = Utilities.base64Encode(pdf.getBlob().getBytes());
 
+  if (dev) tuntutPeranti(ic, dev);   // phone ini jadi pemilik; phone lain akan log keluar
   catatCetak(murid);
   return json(out);
+}
+
+/* =========================================================
+   PERANTI (satu phone untuk satu murid)
+   ========================================================= */
+function pemilikPeranti(ic) {
+  const v = PropertiesService.getScriptProperties().getProperty('dev_' + ic);
+  try { return v ? JSON.parse(v) : null; } catch (e) { return null; }
+}
+function tuntutPeranti(ic, dev) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(5000);
+    PropertiesService.getScriptProperties().setProperty('dev_' + ic, JSON.stringify({ d: dev, t: Date.now() }));
+  } catch (e) {
+    // abaikan: jika gagal, semakan seterusnya akan cuba lagi
+  } finally {
+    try { lock.releaseLock(); } catch (e) {}
+  }
+}
+/** Menu: lepaskan semua phone (semua parent perlu masukkan IC + Kod Khas semula). */
+function resetSemuaPeranti() {
+  const ui = SpreadsheetApp.getUi();
+  if (ui.alert('Log keluar semua phone?', 'Semua Kad Digital dalam phone parent akan perlu dimasukkan semula (IC + Kod Khas). Teruskan?', ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
+  const props = PropertiesService.getScriptProperties();
+  const keys = props.getKeys().filter(k => k.indexOf('dev_') === 0);
+  keys.forEach(k => props.deleteProperty(k));
+  ui.alert(keys.length + ' rekod phone dipadam.');
 }
 
 /* =========================================================
@@ -227,6 +266,7 @@ function onOpen() {
     .addItem('Tetapkan kata laluan admin…', 'tetapkanKataLaluanAdmin')
     .addSeparator()
     .addItem('Jana semula SEMUA kod…', 'janaSemulaSemuaKod')
+    .addItem('Log keluar semua phone parent…', 'resetSemuaPeranti')
     .addToUi();
 }
 

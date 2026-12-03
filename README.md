@@ -98,8 +98,11 @@ Warna kad ikut hari (boleh dimaklumkan kepada guard):
 |---|---|---|---|---|---|---|
 | Merah | Biru | Hijau | Ungu | Oren | Biru kehijauan | Merah jambu |
 
-- Kad disemak semula dengan Sheet setiap 30 minit (apabila ada internet). **Jika sekolah tukar Kod Khas, kad dalam phone terus jadi "Tidak sah"** dan tidak boleh ditunjuk lagi.
-- Tanpa internet, kad masih boleh dibuka (amaran dipaparkan jika tidak disemak lebih 7 hari).
+- **Satu phone untuk satu murid pada satu masa.** Phone terakhir yang masukkan IC + Kod Khas menjadi pemilik kad. Contoh: emak simpan kad, kemudian ayah masukkan IC + kod di phone sendiri. Kad di phone emak **auto log keluar** (dalam ±1 minit, atau serta-merta apabila emak buka kad). Emak boleh tekan **Log masuk semula** dan masukkan Kod Khas; phone ayah pula akan log keluar.
+- Kad disemak dengan enjin setiap kali Kad Saya dibuka, dan setiap minit semasa kad ditunjuk. **Jika sekolah tukar Kod Khas, kad dalam phone terus jadi "Tidak sah".**
+- Tanpa internet, kad masih boleh dibuka jika disahkan dalam 24 jam lepas. Selepas 24 jam tanpa internet, kad tidak boleh ditunjuk sehingga phone disambung semula.
+- Kad kertas (PDF) yang sudah dicetak tidak boleh dilog keluar. Untuk batalkan semua, tukar Kod Khas murid.
+- Menu Sheet **🚗 Dismissal Card → Log keluar semua phone parent…** memadam semua rekod phone (contoh: awal tahun baharu).
 - No. IC dan Kod Khas disimpan dalam phone parent sahaja (localStorage), bukan di server.
 - Skrin tidak akan malap semasa kad ditunjuk (jika pelayar menyokong).
 
