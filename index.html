@@ -700,9 +700,8 @@ function loadLibs(){
   if (!libsP){
     libsP = Promise.all([
       loadScript("lib/pdf-lib.min.js"), loadScript("lib/fontkit.umd.min.js"),
-      fetch("assets/OpenSans-Bold.woff").then(r => r.arrayBuffer()),
-      fetch("assets/OpenSans-Regular.woff").then(r => r.arrayBuffer())
-    ]).then(([, , font, regular]) => ({ font, regular }));
+      fetch("assets/OpenSans-Bold.woff").then(r => r.arrayBuffer())
+    ]).then(([, , font]) => ({ font }));
     libsP.catch(() => { libsP = null; });
   }
   return libsP;
@@ -740,7 +739,7 @@ function fitName(name, font, maxW, maxH, maxSize){
 const cardNote = date => (DC.UI[lang].cardNote || DC.UI.en.cardNote).replace("{date}", date);
 
 async function buatKad(d){
-  const [{ font: fontBytes, regular: regBytes }, logo] = await Promise.all([loadLibs(), logoBytesP]);
+  const [{ font: fontBytes }, logo] = await Promise.all([loadLibs(), logoBytesP]);
   const { PDFDocument, rgb, degrees, StandardFonts } = PDFLib;
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
@@ -751,11 +750,12 @@ async function buatKad(d){
   const logoImg = await doc.embedPng(logo);
   const chop = await doc.embedPng(b64ToBytes(d.chop));
   const W = 841.89, H = 595.28, black = rgb(0.05, 0.05, 0.05);
-  const page = doc.addPage([W, H]);
+  const page = doc.addPage([W, H]); // A4 melintang
+  const M = 60; // margin selamat supaya tidak terpotong semasa cetak
 
   // Tajuk kanan atas
   const title = cardTitle().toUpperCase();
-  page.drawText(title, { x: W - 42 - font.widthOfTextAtSize(title, 15), y: H - 50, size: 15, font, color: black });
+  page.drawText(title, { x: W - M - font.widthOfTextAtSize(title, 15), y: H - 56, size: 15, font, color: black });
 
   // Logo di tengah atas (logo bulat dipaparkan sedikit lebih besar)
   const round = CFG.logoShape === "round" && Number(CFG.logoVer) > 0;
@@ -764,7 +764,7 @@ async function buatKad(d){
 
   // Nama (besar, muat automatik)
   const nama = d.namaKad.toUpperCase().replace(/\s+/g, " ").trim();
-  const top = H - 150, bottom = 205, maxW = W - 90;
+  const top = H - 150, bottom = 268, maxW = W - 2 * M - 30;
   const f = fitName(nama, font, maxW, top - bottom, 165);
   const blockH = f.size * (f.CAP + (f.lines.length - 1) * f.LH);
   let y = top - (top - bottom - blockH) / 2 - f.size * f.CAP;
@@ -775,78 +775,17 @@ async function buatKad(d){
 
   // Kelas
   const kelas = d.kelas.toUpperCase().replace(/\s+/g, " ").trim();
-  const ks = Math.min(54, (W - 120) / font.widthOfTextAtSize(kelas, 1));
-  page.drawText(kelas, { x: (W - font.widthOfTextAtSize(kelas, ks)) / 2, y: 56, size: ks, font, color: black });
+  const ks = Math.min(50, (W - 2 * M - 30) / font.widthOfTextAtSize(kelas, 1));
+  page.drawText(kelas, { x: (W - font.widthOfTextAtSize(kelas, ks)) / 2, y: 182, size: ks, font, color: black });
 
   // Chop rasmi
-  drawChop(page, chop, W * 0.85, 152, 102, degrees);
+  drawChop(page, chop, W - M - 75, 112, 104, degrees);
 
   // Nota kecil
   const note = cardNote(d.tarikh);
-  page.drawText(note, { x: (W - small.widthOfTextAtSize(note, 7)) / 2, y: 20, size: 7, font: small, color: rgb(0.55, 0.57, 0.62) });
+  page.drawText(note, { x: (W - small.widthOfTextAtSize(note, 7)) / 2, y: 30, size: 7, font: small, color: rgb(0.55, 0.57, 0.62) });
 
-  // Halaman belakang: Terma & Syarat (English)
-  if (CFG.printBack !== false){
-    const reg = await doc.embedFont(regBytes, { subset: true });
-    halamanBelakang(doc, { bold: font, reg }, rgb);
-  }
   return doc.save();
-}
-
-/** Pecah teks **tebal** kepada baris yang muat dalam lebar maxW. */
-function wrapRich(text, fonts, size, maxW){
-  const words = [];
-  String(text).split(/(\*\*.+?\*\*)/g).forEach(part => {
-    if (!part) return;
-    const m = part.match(/^\*\*(.+)\*\*$/), b = !!m;
-    (m ? m[1] : part).split(/(\s+)/).forEach(w => { if (w) words.push({ w, b }); });
-  });
-  const lines = []; let line = [], width = 0;
-  words.forEach(t => {
-    const isSp = /^\s+$/.test(t.w);
-    const ww = (t.b ? fonts.bold : fonts.reg).widthOfTextAtSize(isSp ? " " : t.w, size);
-    if (isSp){ if (line.length){ line.push({ w: " ", b: t.b, ww }); width += ww; } return; }
-    if (width + ww > maxW && line.length){
-      while (line.length && line[line.length - 1].w === " ") line.pop();
-      lines.push(line); line = []; width = 0;
-    }
-    line.push({ w: t.w, b: t.b, ww }); width += ww;
-  });
-  if (line.length) lines.push(line);
-  return lines;
-}
-function drawRichLines(page, lines, x, y, size, lh, fonts, color){
-  lines.forEach(line => {
-    let cx = x;
-    line.forEach(t => { if (t.w !== " ") page.drawText(t.w, { x: cx, y, size, font: t.b ? fonts.bold : fonts.reg, color }); cx += t.ww; });
-    y -= lh;
-  });
-  return y;
-}
-const pickEn = o => DC.pick(o, "en");
-function halamanBelakang(doc, fonts, rgb){
-  const W = 841.89, H = 595.28, ink = rgb(0.05, 0.05, 0.05);
-  const page = doc.addPage([W, H]);
-  const title = cardTitle().toUpperCase();
-  page.drawText(title, { x: W - 42 - fonts.bold.widthOfTextAtSize(title, 15), y: H - 50, size: 15, font: fonts.bold, color: ink });
-
-  const size = 14, lh = 23, L = 60, IND = 90, maxW = W - IND - 50;
-  let y = H - 98;
-  const tt = pickEn(CFG.text.tncTitle) || DC.DEFAULTS.text.tncTitle.en;
-  page.drawText(tt, { x: L, y, size: 14.5, font: fonts.bold, color: ink });
-  page.drawLine({ start: { x: L, y: y - 2.5 }, end: { x: L + fonts.bold.widthOfTextAtSize(tt, 14.5), y: y - 2.5 }, thickness: 0.9, color: ink });
-  y -= 30;
-  (CFG.terms || []).forEach((tm, i) => {
-    const num = (i + 1) + ".";
-    page.drawText(num, { x: IND - 20, y, size, font: fonts.reg, color: ink });
-    y = drawRichLines(page, wrapRich(pickEn(tm), fonts, size, maxW), IND, y, size, lh, fonts, ink) - 6;
-  });
-  y -= 22;
-  page.drawText(pickEn(CFG.text.returnLabel), { x: IND, y, size, font: fonts.reg, color: ink });
-  y -= 44;
-  String(CFG.address || "").split("\n").forEach(row => {
-    y = drawRichLines(page, wrapRich(row, fonts, size, W - L - 50), L, y, size, lh - 2, fonts, ink);
-  });
 }
 
 function drawChop(page, img, cx, cy, size, degrees){

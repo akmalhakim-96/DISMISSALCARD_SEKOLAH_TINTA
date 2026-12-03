@@ -143,14 +143,13 @@ input:focus,textarea:focus,select:focus{outline:3px solid var(--cyan);outline-of
 
   <!-- 4. Terma & Syarat -->
   <section class="card">
-    <h2><span class="n">4</span>Terma &amp; Syarat kad (halaman belakang)</h2>
-    <p class="d">Dipaparkan di portal untuk ibu bapa baca dan dicetak di halaman 2 PDF (versi English). Maksimum 10 perkara. Gunakan <b>**teks**</b> untuk huruf tebal.</p>
+    <h2><span class="n">4</span>Terma &amp; Syarat kad</h2>
+    <p class="d">Dipaparkan di portal untuk ibu bapa baca (kad PDF hanya 1 halaman). Maksimum 10 perkara. Gunakan <b>**teks**</b> untuk huruf tebal.</p>
     <div class="fld" id="tncTitleFld"></div>
     <div id="termList" style="display:flex;flex-direction:column;gap:12px"></div>
     <button class="btn ghost sm" id="btnAddTerm" type="button" style="align-self:flex-start">+ Tambah perkara</button>
     <div class="fld" id="returnFld"></div>
     <div class="fld"><label for="address">Alamat pemulangan</label><small>Satu baris setiap baris alamat. Baris pertama boleh ditebalkan dengan **…**.</small><textarea id="address" maxlength="500" rows="6"></textarea></div>
-    <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="printBack" style="width:auto"> Cetak Terma &amp; Syarat di halaman belakang PDF</label>
     <div class="fld" id="warnFld"></div>
   </section>
 </div>
@@ -294,7 +293,7 @@ function openEditor(cfg){
   setMl($("returnFld"), "returnLabel", m.text.returnLabel);
   setMl($("warnFld"), "warn", m.text.warn);
   renderTerms(m.terms);
-  $("address").value = m.address; $("printBack").checked = m.printBack !== false;
+  $("address").value = m.address;
   document.querySelector(`input[name=shape][value="${m.logoShape === "round" ? "round" : "original"}"]`).checked = true;
   updateCardPrev();
   loadCurrentLogo(m);
@@ -311,7 +310,7 @@ function readForm(){
     year: $("year").value.trim(), cardTitle: $("cardTitle").value.trim(),
     logoShape: document.querySelector("input[name=shape]:checked").value,
     text, terms: readTerms().filter(t => t.en || t.ms || t.ar),
-    address: $("address").value.trim(), printBack: $("printBack").checked
+    address: $("address").value.trim()
   };
 }
 function updateCardPrev(){
