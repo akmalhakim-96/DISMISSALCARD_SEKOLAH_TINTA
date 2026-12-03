@@ -36,7 +36,7 @@ const CHOP_FILE_ID = 'TAMPAL_LINK_FAIL_CHOP_DI_SINI';
 
 // 4) PILIHAN: link atau ID folder induk Dismissal Card dalam Drive.
 //    Biarkan seperti ini jika mahu portal jana kad sendiri dari data Sheet.
-const ROOT_FOLDER_ID = 'TAMPAL_FOLDER_ID_DI_SINI';
+const ROOT_FOLDER_ID = 'https://drive.google.com/drive/folders/1Ld_mrGhQeOtZAro6e8RhoDQsxxRltUm_';
 
 // Had keselamatan: jika terlalu banyak cubaan salah dari semua pengguna dalam
 // 10 minit, sistem berehat sebentar (elak orang cuba teka kod secara automatik).
