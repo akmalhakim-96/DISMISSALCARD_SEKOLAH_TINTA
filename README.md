@@ -124,6 +124,7 @@ Warna kad ikut hari (boleh dimaklumkan kepada guard):
 - Menu Sheet **🚗 Dismissal Card → Log keluar semua phone parent…** memadam semua rekod phone (contoh: awal tahun baharu).
 - No. IC dan Kod Khas disimpan dalam phone parent sahaja (localStorage), bukan di server.
 - Skrin tidak akan malap semasa kad ditunjuk (jika pelayar menyokong).
+- **Pasang app:** dalam Kad Saya ada kad **Pasang app Dismissal Card**. Android: terus keluar tetingkap pasang. iPhone: panduan 3 langkah (Share → Add to Home Screen → Add). Ikon app ialah logo bulat Dismissal Sekolah Tinta. Tekan lama ikon (Android) untuk pintasan **Tunjuk Kad**.
 
 ## Bahasa portal
 
@@ -155,7 +156,9 @@ Nama fail mesti mengandungi No. IC (atau No. pasport). Jika PDF murid dijumpai, 
 | `assets/OpenSans-Bold.woff` | Fon pada kad |
 | `assets/hero-bg.webp` | Gambar latar bahagian atas |
 | `lib/` | pdf-lib (jana PDF) dan PDF.js (pratonton) |
-| `sw.js`, `manifest.webmanifest`, `assets/icon-*.png` | App di skrin utama & buka tanpa internet |
+| `sw.js`, `manifest.webmanifest` | App (PWA): pasang di skrin utama & buka tanpa internet |
+| `assets/icon-*.png`, `assets/apple-touch-icon.png`, `assets/favicon.png` | Ikon app (logo bulat DISMISSAL · SEKOLAH TINTA) |
+| `assets/screens/` | Gambar contoh untuk paparan pasang app Android (nama rekaan) |
 | `VERSI.md` | Senarai versi & cara kembali ke versi lama |
 | `_chop/chop-rasmi.png` | Chop rasmi untuk dimuat naik ke Drive (tidak diterbitkan di laman web) |
 | `_chop/chop-rasmi.svg` | Sumber vektor chop |

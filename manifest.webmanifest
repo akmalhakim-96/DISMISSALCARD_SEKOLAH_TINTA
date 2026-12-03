@@ -1,15 +1,29 @@
 {
+  "id": "/",
   "name": "Dismissal Card · Sekolah Tinta",
   "short_name": "Dismissal Card",
-  "description": "Kad Digital & cetak Dismissal Card Sekolah Tinta",
-  "start_url": "./",
+  "description": "Kad pengambilan murid rasmi Sekolah Tinta: cetak kad bercop atau tunjuk Kad Digital di phone.",
+  "lang": "en",
+  "start_url": "./?app=1",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
-  "background_color": "#071a5c",
+  "background_color": "#ffffff",
   "theme_color": "#071a5c",
+  "categories": ["education", "utilities"],
   "icons": [
-    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "assets/screens/screen-1.jpg", "sizes": "780x1688", "type": "image/jpeg", "form_factor": "narrow", "label": "Masukkan IC murid dan Kod Khas" },
+    { "src": "assets/screens/screen-2.jpg", "sizes": "780x1688", "type": "image/jpeg", "form_factor": "narrow", "label": "Kad Saya: semua anak dalam satu tempat" },
+    { "src": "assets/screens/screen-3.jpg", "sizes": "780x1688", "type": "image/jpeg", "form_factor": "narrow", "label": "Tunjuk Kad Digital di pagar sekolah" }
+  ],
+  "shortcuts": [
+    { "name": "Tunjuk Kad", "short_name": "Tunjuk Kad", "url": "./?show=1", "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }] }
   ]
 }

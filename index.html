@@ -7,7 +7,9 @@
 <meta name="description" content="Print the official Sekolah Tinta Dismissal Card for student pick-up.">
 <meta name="theme-color" content="#071a5c">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Dismissal Card">
@@ -315,6 +317,30 @@ html[dir="rtl"] input#ic,html[dir="rtl"] input#kod{text-align:right}
 .lv-dots i.on{width:22px;background:#fff}
 .lv-hint{font-size:12.5px;opacity:.92;line-height:1.45}
 @media (prefers-reduced-motion:reduce){.lv-paper::after{animation-duration:6s}}
+
+/* ===== Pasang app ===== */
+.inst{display:flex;gap:12px;align-items:center;padding:14px;border-radius:18px;background:linear-gradient(135deg,#eaf1ff,#f5f0ff);border:1.5px solid #d6e0fb}
+.inst[hidden]{display:none}
+.inst img{width:54px;height:54px;border-radius:14px;background:#fff;box-shadow:0 4px 12px rgba(10,63,208,.15);flex-shrink:0}
+.inst .tx{flex:1;min-width:0}
+.inst b{display:block;color:var(--navy);font-size:14.5px;line-height:1.3}
+.inst p{margin:3px 0 0;font-size:12.5px;color:#4a5679;line-height:1.45}
+.inst .bt{display:flex;flex-direction:column;gap:4px;flex-shrink:0}
+.inst .go{border:0;background:var(--blue);color:#fff;font:inherit;font-weight:800;font-size:13.5px;padding:10px 16px;border-radius:12px;cursor:pointer;box-shadow:0 6px 14px rgba(10,63,208,.3)}
+.inst .no{border:0;background:none;color:#6b7699;font:inherit;font-size:12px;cursor:pointer;padding:2px}
+.ios{position:fixed;inset:0;z-index:90;background:rgba(7,26,92,.55);display:flex;align-items:flex-end;justify-content:center}
+.ios[hidden]{display:none}
+.ios .sheet{background:#fff;width:100%;max-width:480px;border-radius:24px 24px 0 0;padding:22px 22px calc(22px + env(safe-area-inset-bottom));animation:up .25s ease}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.ios .hd{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.ios .hd img{width:52px;height:52px;border-radius:14px;box-shadow:0 4px 12px rgba(10,63,208,.15)}
+.ios h3{margin:0;font-size:17px;color:var(--navy)}
+.ios ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px;counter-reset:n}
+.ios li{counter-increment:n;display:flex;align-items:center;gap:12px;font-size:14.5px;color:#24305a;background:#f3f6fc;border-radius:14px;padding:12px 14px}
+.ios li::before{content:counter(n);width:26px;height:26px;border-radius:50%;background:var(--blue);color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ios li svg{vertical-align:-5px;color:var(--blue)}
+.ios .nt{font-size:12.5px;color:#6b7699;margin:12px 0 0;text-align:center}
+.ios .cl{margin-top:14px;width:100%}
 </style>
 </head>
 <body>
@@ -480,10 +506,15 @@ html[dir="rtl"] input#ic,html[dir="rtl"] input#kod{text-align:right}
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h6M7 14h10"/></svg>
       <span id="wShowAllText"></span>
     </button>
+    <div class="inst" id="instCard" hidden>
+      <img src="assets/icon-192.png" alt="">
+      <div class="tx"><b data-t="instTitle"></b><p data-t="instText"></p></div>
+      <div class="bt"><button class="go" type="button" data-inst="go" data-t="instBtn"></button><button class="no" type="button" data-inst="no" data-t="instLater"></button></div>
+    </div>
     <div class="w-note" id="wChecked"></div>
     <div class="w-note" data-t="wOneDevice"></div>
     <div class="w-note" data-t="wPrivacy"></div>
-    <div class="w-note" id="wInstall" data-t="wInstall"></div>
+
   </main>
 
   <!-- ===== SKRIN 3: DISEKAT ===== -->
@@ -509,6 +540,16 @@ html[dir="rtl"] input#ic,html[dir="rtl"] input#kod{text-align:right}
   </section>
 
   <footer><b>© Sekolah Tinta <span id="footYear"></span></b></footer>
+  </div>
+</div>
+
+<!-- ===== PANDUAN PASANG iPHONE ===== -->
+<div class="ios" id="iosSheet" hidden role="dialog" aria-modal="true" aria-labelledby="iosT">
+  <div class="sheet">
+    <div class="hd"><img src="assets/icon-192.png" alt=""><h3 id="iosT" data-t="instIosTitle"></h3></div>
+    <ol id="iosSteps"></ol>
+    <p class="nt" id="iosNote"></p>
+    <button class="btn ghost cl" type="button" id="iosClose" data-t="liveClose"></button>
   </div>
 </div>
 
@@ -1173,7 +1214,7 @@ function renderWallet(){
   $("wChecked").textContent = t("wChecked", { t: fmtWhen(last) });
   const days = last ? Math.floor((Date.now() - last) / 86400000) : 0;
   $("wOld").hidden = days < OLD_DAYS; $("wOld").textContent = t("wOld", { d: days });
-  $("wInstall").hidden = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  renderInstall();
 }
 function showWallet(){
   addMode = false;
@@ -1342,6 +1383,41 @@ document.addEventListener("visibilitychange", async () => {
 window.addEventListener("online", () => { if (wallet.length) semakSemua(true); });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && wallet.length) semakSemua(true); });
 
+
+/* ---------- pasang app (PWA) ---------- */
+const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isSafari = isIOS && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\//i.test(navigator.userAgent);
+let installEvt = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; renderInstall(); });
+window.addEventListener("appinstalled", () => { installEvt = null; store.set("dc_installed", 1); renderInstall(); });
+function renderInstall(){
+  const hideUntil = store.get("dc_inst_hide") || 0;
+  const can = !isStandalone() && !store.get("dc_installed") && Date.now() > hideUntil && (installEvt || isIOS);
+  $("instCard").hidden = !can;
+}
+const SHARE_SVG = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m8 7 4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+const ADD_SVG = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>';
+function openIosSheet(){
+  const step = (k, svg) => DC.rich(t(k, { i: "\u0001" })).replace("\u0001", svg || "");
+  $("iosSteps").innerHTML = [step("instIos1", SHARE_SVG), step("instIos2", ADD_SVG), step("instIos3")].map(x => `<li><span>${x}</span></li>`).join("");
+  $("iosNote").innerHTML = isSafari ? "" : DC.rich(t("instIosNote"));
+  $("iosSheet").hidden = false;
+}
+$("iosClose").addEventListener("click", () => { $("iosSheet").hidden = true; });
+$("iosSheet").addEventListener("click", e => { if (e.target.id === "iosSheet") $("iosSheet").hidden = true; });
+$("instCard").addEventListener("click", async e => {
+  const b = e.target.closest("[data-inst]"); if (!b) return;
+  if (b.dataset.inst === "no"){ store.set("dc_inst_hide", Date.now() + 7 * 86400000); renderInstall(); return; }
+  if (installEvt){
+    installEvt.prompt();
+    const r = await installEvt.userChoice.catch(() => null);
+    installEvt = null;
+    if (r && r.outcome === "accepted") store.set("dc_installed", 1);
+    renderInstall();
+  } else if (isIOS) openIosSheet();
+});
+
 /* ---------- app di skrin utama (offline) ---------- */
 if ("serviceWorker" in navigator && location.protocol === "https:"){
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
@@ -1354,6 +1430,7 @@ loadLibs();       // muat awal di latar
 loadConfig();     // tetapan terkini dari admin
 if (!checkBlocked()){
   if (wallet.length) showWallet(); else resetForm(false);
+  if (/[?&]show=1/.test(location.search) && wallet.some(usable)) openLive(-1);
 }
 </script>
 </body>

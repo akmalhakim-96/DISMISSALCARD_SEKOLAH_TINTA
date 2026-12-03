@@ -5,7 +5,8 @@
 | **v2** | `a5da866` | Portal + kad PDF 1 halaman A4 + T&C di portal + laman admin (sebelum Kad Digital) |
 | **v3** | `ce0d915` | v2 + **Kad Digital**: "Kad Saya" dalam phone, "+ Tambah anak", kad langsung (jam berjalan, cop bergerak, warna ikut hari), boleh dipasang di skrin utama |
 | **v4** | `f67213d` | v3 + **satu phone untuk satu murid**: phone lain auto log keluar, butang Log masuk semula, kad perlu disahkan dalam 24 jam |
-| **v5** | (commit selepas v4) | v4 + **kod keluarga**: Kod Khas sama untuk adik-beradik, semua kad sekali gus, menu satukan & semak kod |
+| **v5** | `2d773b6` | v4 + **kod keluarga**: Kod Khas sama untuk adik-beradik, semua kad sekali gus, menu satukan & semak kod |
+| **v6** | (commit selepas v5) | v5 + **app PWA** dengan logo baharu, butang Pasang app, panduan iPhone, pintasan Tunjuk Kad |
 
 ## Kembali ke v4
 
