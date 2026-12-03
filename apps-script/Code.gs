@@ -24,10 +24,10 @@
 
 // 1) Link atau ID Google Sheet. Kosongkan jika skrip ini dibuka dari Sheet itu
 //    sendiri (Extensions → Apps Script).
-const SHEET_ID = 'TAMPAL_LINK_GOOGLE_SHEET_DI_SINI';
+const SHEET_ID = 'https://docs.google.com/spreadsheets/d/1rErXRKUZQuyGxB1jDpTNQ_z7MPjXzPsfkfyzeHpGx_E/edit';
 
 // 2) Nama tab dalam Sheet. Kosongkan untuk guna tab pertama.
-const SHEET_TAB = '';
+const SHEET_TAB = 'MURID';
 
 // 3) Link atau ID fail chop rasmi (chop-rasmi.png) dalam Drive. WAJIB.
 //    Chop disimpan dalam Drive (bukan dalam laman web) supaya hanya kad yang
