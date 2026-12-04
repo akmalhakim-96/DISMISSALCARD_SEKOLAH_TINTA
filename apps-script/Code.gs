@@ -275,7 +275,99 @@ function sediaLajurEmel_() {
     d.sh.getRange(1, n).setValue('TARIKH EMEL').setFontWeight('bold');
     d = bacaSheet();
   }
-  return d;
+  pasangStatusEmel_(d);
+  return bacaSheet();
+}
+
+/* ---------- STATUS EMEL: amaran bila Kod Khas berubah selepas emel dihantar ---------- */
+const ST_PERLU = '⚠ KOD BERUBAH – PERLU HANTAR';
+const ST_BELUM = '⏳ Belum dihantar';
+function hurufLajur_(i) { let s = '', n = i + 1; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
+
+/** Lajur STATUS EMEL (formula, dikemas kini serta-merta bila kod diubah) + baris oren untuk yang perlu dihantar. */
+function pasangStatusEmel_(d) {
+  const c = d.col;
+  if (c.emel < 0 || c.emelTarikh < 0) return;
+  let st = c.emelStatus;
+  if (st < 0) { st = d.sh.getLastColumn(); }
+  const I = hurufLajur_(c.ic), E = hurufLajur_(c.emel), K = hurufLajur_(c.kod), T = hurufLajur_(c.emelTarikh), S = hurufLajur_(st);
+  const kod = 'REGEXREPLACE(UPPER(' + K + '2:' + K + '&""),"[^A-Z0-9]","")';
+  const f = '={"STATUS EMEL";ARRAYFORMULA(IF(' + I + '2:' + I + '="",,IF(TRIM(' + E + '2:' + E + ')="","— Tiada emel",' +
+            'IF(' + kod + '="","— Tiada kod",IF(' + T + '2:' + T + '="","' + ST_BELUM + '",' +
+            'IF(ISNUMBER(FIND("("&' + kod + '&")",' + T + '2:' + T + ')),"✓ Dihantar","' + ST_PERLU + '"))))))}';
+  const sel = d.sh.getRange(1, st + 1);
+  if (sel.getFormula() !== f) {
+    if (d.sh.getMaxRows() > 1) d.sh.getRange(2, st + 1, d.sh.getMaxRows() - 1, 1).clearContent();
+    sel.setFormula(f).setFontWeight('bold');
+  }
+  // Format bersyarat: baris oren jika perlu hantar
+  const rules = d.sh.getConditionalFormatRules().filter(r => {
+    const b = r.getBooleanCondition && r.getBooleanCondition();
+    return !(b && String(b.getCriteriaValues()[0] || '').indexOf('KOD BERUBAH') >= 0);
+  });
+  const lebar = Math.max(d.sh.getLastColumn(), st + 1);
+  rules.push(SpreadsheetApp.newConditionalFormatRule()
+    .whenFormulaSatisfied('=LEFT($' + S + '2,1)="⚠"')
+    .setBackground('#FFE0B2').setFontColor('#8A3B00')
+    .setRanges([d.sh.getRange(2, 1, Math.max(1, d.sh.getMaxRows() - 1), lebar)]).build());
+  d.sh.setConditionalFormatRules(rules);
+}
+
+/** Kira murid yang perlu dihantar emel (kod berubah / belum dihantar). */
+function kiraPerluEmel_(d) {
+  const c = d.col, r = { berubah: [], belum: 0 };
+  if (c.emel < 0) return r;
+  for (let i = 1; i < d.values.length; i++) {
+    const row = d.values[i];
+    if (!String(row[c.ic]).trim() || !senaraiEmel_(row[c.emel]).length) continue;
+    const kod = normKod(row[c.kod]); if (!kod) continue;
+    const cat = c.emelTarikh >= 0 ? String(row[c.emelTarikh] || '') : '';
+    if (!cat) r.belum++;
+    else if (cat.indexOf('(' + kod + ')') < 0) r.berubah.push(String(row[c.nama]).trim());
+  }
+  return r;
+}
+/** Beritahu admin (tidak hantar automatik). */
+function ingatkanEmel_(tajuk) {
+  try {
+    const d = bacaSheet(), k = kiraPerluEmel_(d);
+    if (d.col.emel < 0 || (!k.berubah.length && !k.belum)) return;
+    if (d.col.emelTarikh >= 0) pasangStatusEmel_(d);
+    const ui = uiOrNull_(); if (!ui) return;
+    const senarai = k.berubah.slice(0, 15).map(n => '• ' + n).join('\n') + (k.berubah.length > 15 ? '\n… dan ' + (k.berubah.length - 15) + ' lagi' : '');
+    ui.alert(tajuk || '📧 Emel perlu dihantar',
+      (k.berubah.length ? '⚠ ' + k.berubah.length + ' murid sudah menerima emel tetapi Kod Khas mereka telah BERUBAH. Ibu bapa masih ada kod LAMA:\n' + senarai + '\n\n' : '') +
+      (k.belum ? '⏳ ' + k.belum + ' murid ada emel tetapi belum pernah dihantar Kod Khas.\n\n' : '') +
+      'Emel TIDAK dihantar secara automatik. Bila sedia, pilih menu:\n🚗 Dismissal Card → 📧 Hantar emel kepada yang belum dihantar / kod berubah\n\n(Baris oren dalam Sheet = perlu dihantar.)', ui.ButtonSet.OK);
+  } catch (e) {}
+}
+
+/** Menu: semak status emel. */
+function semakStatusEmel() {
+  const d = sediaLajurEmel_(), k = kiraPerluEmel_(d), ui = SpreadsheetApp.getUi();
+  if (!k.berubah.length && !k.belum) { ui.alert('✓ Semua ibu bapa yang ada emel sudah menerima Kod Khas terkini.'); return; }
+  ingatkanEmel_('📧 Status emel');
+}
+
+/** Pencetus mudah: bila admin ubah KOD KHAS secara manual, beri amaran (toast) – tidak hantar emel. */
+function onEdit(e) {
+  try {
+    if (!e || !e.range) return;
+    const sh = e.range.getSheet();
+    if (SHEET_TAB && sh.getName() !== SHEET_TAB) return;
+    const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(h => String(h).trim().toUpperCase().replace(/\s+/g, ' '));
+    const cKod = head.findIndex(h => LAJUR.kod.test(h)), cT = head.findIndex(h => LAJUR.emelTarikh.test(h)), cN = head.findIndex(h => LAJUR.nama.test(h));
+    if (cKod < 0 || cT < 0) return;
+    const c0 = e.range.getColumn() - 1, c1 = c0 + e.range.getNumColumns() - 1;
+    if (cKod < c0 || cKod > c1) return;
+    const r0 = Math.max(2, e.range.getRow()), n = e.range.getRow() + e.range.getNumRows() - r0;
+    if (n <= 0) return;
+    const rows = sh.getRange(r0, 1, n, sh.getLastColumn()).getDisplayValues();
+    const kena = rows.filter(r => r[cT] && r[cT].indexOf('(' + normKod(r[cKod]) + ')') < 0).map(r => cN >= 0 ? r[cN] : '');
+    if (!kena.length) return;
+    e.source.toast('Kod Khas berubah untuk ' + kena.slice(0, 3).join(', ') + (kena.length > 3 ? ' +' + (kena.length - 3) : '') +
+      '. Ibu bapa masih ada kod lama. Hantar emel baharu melalui menu 📧 (baris jadi oren).', '⚠ Perlu hantar emel', 12);
+  } catch (err) {}
 }
 
 function hantarEmel_(d, pilihBaris, tajuk) {
@@ -377,7 +469,8 @@ const LAJUR = {
   namaKad:/^(NAMA KAD|NAMA PADA KAD|NAMA PENDEK|NAMA PANGGILAN|CARD NAME)$/,
   cetak:  /^(TARIKH CETAK|TARIKH MUAT TURUN|DICETAK|LAST DOWNLOAD)$/,
   emel:   /^(E-?MEL|EMAIL|E-MAIL|EMEL IBU ?BAPA|EMAIL IBU ?BAPA|EMAIL PARENTS?|PARENT EMAIL|EMEL PENJAGA)$/,
-  emelTarikh: /^(TARIKH EMEL|EMEL DIHANTAR|TARIKH E-?MAIL|EMAIL SENT)$/
+  emelTarikh: /^(TARIKH EMEL|EMEL DIHANTAR|TARIKH E-?MAIL|EMAIL SENT)$/,
+  emelStatus: /^STATUS EMEL$/
 };
 
 function getSheet() {
@@ -477,6 +570,7 @@ function janaKodKhas() {
   }
   d.sh.getRange(2, c.kod + 1, out.length, 1).setNumberFormat('@').setValues(out);
   log_('Kod khas baharu dijana: ' + n);
+  if (n) ingatkanEmel_('📧 Kod baharu belum dihantar');
   return n;
 }
 
@@ -504,6 +598,7 @@ function janaSemulaSemuaKod() {
   }
   if (out.length) d.sh.getRange(2, c.kod + 1, out.length, 1).setNumberFormat('@').setValues(out);
   log_('Semua kod dijana semula: ' + out.length);
+  ingatkanEmel_('📧 Kod baharu belum dihantar');
   return out.length;
 }
 
@@ -529,6 +624,7 @@ function satukanKodKeluarga() {
   do { k = kodRawak(); } while (ada[k]);
   senarai.forEach(r => d.sh.getRange(r, c.kod + 1).setNumberFormat('@').setValue(k));
   ui.alert('Kod keluarga: ' + k + '\n\nBeri kod ini kepada ibu bapa. Masukkan IC mana-mana seorang anak + kod ini untuk dapat semua kad.');
+  ingatkanEmel_('📧 Kod keluarga baharu belum dihantar');
 }
 
 /** Menu: senaraikan semua kod yang dikongsi lebih dari seorang murid. */
@@ -571,10 +667,23 @@ function onOpen() {
     .addItem('📧 Hantar emel Kod Khas (baris dipilih)', 'hantarEmelDipilih')
     .addItem('📧 Hantar emel kepada yang belum dihantar / kod berubah', 'hantarEmelBelum')
     .addItem('📧 Hantar emel ujian kepada saya', 'hantarEmelUjian')
+    .addItem('📧 Semak status emel (siapa perlu dihantar)', 'semakStatusEmel')
     .addSeparator()
     .addItem('Jana semula SEMUA kod…', 'janaSemulaSemuaKod')
     .addItem('Log keluar semua phone parent…', 'resetSemuaPeranti')
     .addToUi();
+  // Peringatan ringkas bila Sheet dibuka (tidak hantar apa-apa)
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sh = SHEET_TAB ? ss.getSheetByName(SHEET_TAB) : ss.getSheets()[0];
+    const v = sh.getDataRange().getDisplayValues();
+    const head = v[0].map(h => String(h).trim().toUpperCase().replace(/\s+/g, ' '));
+    const col = {}; Object.keys(LAJUR).forEach(k => { col[k] = head.findIndex(h => LAJUR[k].test(h)); });
+    const k = kiraPerluEmel_({ values: v, col: col });
+    if (k.berubah.length || k.belum)
+      ss.toast((k.berubah.length ? '⚠ ' + k.berubah.length + ' murid: Kod Khas berubah, emel baharu belum dihantar. ' : '') +
+               (k.belum ? '⏳ ' + k.belum + ' murid belum dihantar emel. ' : '') + 'Menu 📧 → Semak status emel.', '📧 Emel Kod Khas', 15);
+  } catch (e) {}
 }
 
 /* =========================================================
@@ -843,7 +952,7 @@ function normKey(raw) {
 /** Kod khas: huruf & nombor sahaja, tanpa beza huruf besar/kecil. */
 function normKod(raw) {
   const s = String(raw == null ? '' : raw).toUpperCase().replace(/[^A-Z0-9]/g, '');
-  return s.length >= 4 && s.length <= 20 ? s : '';
+  return s.length >= 1 && s.length <= 20 ? s : '';
 }
 
 function icFromName(name) {

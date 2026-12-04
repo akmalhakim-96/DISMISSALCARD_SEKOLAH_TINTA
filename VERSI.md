@@ -7,7 +7,7 @@
 | **v4** | `f67213d` | v3 + **satu phone untuk satu murid**: phone lain auto log keluar, butang Log masuk semula, kad perlu disahkan dalam 24 jam |
 | **v5** | `2d773b6` | v4 + **kod keluarga**: Kod Khas sama untuk adik-beradik, semua kad sekali gus, menu satukan & semak kod |
 | **v6** | `70f972c` | v5 + **app PWA** dengan logo baharu, butang Pasang app, panduan iPhone, pintasan Tunjuk Kad |
-| **v7** | (commit selepas v6) | v6 + logo bulat di portal + **emel Kod Khas kepada ibu bapa** (lajur EMAIL, templat di admin, menu hantar emel di Sheet) |
+| **v7** | (commit selepas v6) | v6 + logo bulat di portal + **emel Kod Khas kepada ibu bapa** (lajur EMAIL, templat di admin, menu hantar emel di Sheet, amaran bila kod berubah, lajur STATUS EMEL) + halaman keputusan hanya butang Simpan ke Kad Saya |
 
 ## Kembali ke v6
 

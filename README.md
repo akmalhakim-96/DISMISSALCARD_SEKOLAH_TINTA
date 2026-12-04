@@ -136,7 +136,8 @@ Warna kad ikut hari (boleh dimaklumkan kepada guard):
    - *emel ujian kepada saya*: contoh ke emel admin.
 4. Lajur **TARIKH EMEL** dicipta sendiri dan mencatat bila emel dihantar dan kod apa.
 5. Adik-beradik yang sama emel & Kod Khas menerima **satu emel** sahaja.
-6. Kuota Google: ±100 penerima sehari (Gmail biasa) atau ±1500 (Google Workspace). Baki dihantar esok dengan menu *yang belum dihantar*.
+6. **Kod berubah?** Emel TIDAK dihantar automatik. Lajur **STATUS EMEL** menunjukkan `⚠ KOD BERUBAH – PERLU HANTAR` dan baris jadi **oren**; mesej amaran muncul bila kod diubah, bila menu jana kod digunakan, dan bila Sheet dibuka. Hantar melalui menu *yang belum dihantar / kod berubah*.
+7. Kuota Google: ±100 penerima sehari (Gmail biasa) atau ±1500 (Google Workspace). Baki dihantar esok dengan menu *yang belum dihantar*.
 
 ## Bahasa portal
 
