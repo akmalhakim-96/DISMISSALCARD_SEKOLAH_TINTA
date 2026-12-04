@@ -343,6 +343,19 @@ function ingatkanEmel_(tajuk) {
   } catch (e) {}
 }
 
+/** Menu: pautan ke laman admin. */
+function bukaLamanAdmin() {
+  const url = PORTAL_URL + 'admin.html';
+  const html = HtmlService.createHtmlOutput(
+    '<div style="font-family:Arial,sans-serif;padding:6px 4px;line-height:1.5">' +
+    '<p style="margin:0 0 12px">Laman admin untuk ubah <b>templat emel</b>, teks portal, logo dan Terma &amp; Syarat.</p>' +
+    '<a href="' + url + '" target="_blank" onclick="setTimeout(function(){google.script.host.close()},300)" ' +
+    'style="display:inline-block;background:#0a3fd0;color:#fff;text-decoration:none;font-weight:bold;padding:11px 20px;border-radius:10px">Buka laman admin</a>' +
+    '<p style="margin:14px 0 0;font-size:12px;color:#555">' + url + '<br>Log masuk dengan kata laluan admin (menu: Tetapkan kata laluan admin…).</p></div>')
+    .setWidth(420).setHeight(200);
+  SpreadsheetApp.getUi().showModalDialog(html, '🔗 Laman admin');
+}
+
 /** Menu: semak status emel. */
 function semakStatusEmel() {
   const d = sediaLajurEmel_(), k = kiraPerluEmel_(d), ui = SpreadsheetApp.getUi();
@@ -658,6 +671,8 @@ function kodRawak() {
 /** Menu dalam Google Sheet (hanya muncul jika skrip dibuka dari Sheet: Extensions → Apps Script). */
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('🚗 Dismissal Card')
+    .addItem('🔗 Buka laman admin (templat emel, teks, logo)', 'bukaLamanAdmin')
+    .addSeparator()
     .addItem('Jana kod khas (yang kosong sahaja)', 'janaKodKhas')
     .addItem('Semak sistem', 'ujiSistem')
     .addItem('Tetapkan kata laluan admin…', 'tetapkanKataLaluanAdmin')
