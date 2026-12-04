@@ -97,6 +97,11 @@ form{display:flex;flex-direction:column;gap:16px}
 .alert.red{background:var(--red-bg);color:#5c1a1f}
 .alert.red strong{display:block;font-size:15px;color:var(--red-ink);margin-bottom:4px}
 .alert.red ul{margin:0;padding-inline-start:16px}
+.alert.must{border:2px solid #e2a3a8}
+.alert.must svg{color:var(--red-ink)}
+.alert.must strong{display:inline;font-size:inherit;margin:0;color:var(--red-ink)}
+.alert.must strong.mt{display:block;font-size:15px;margin-bottom:4px;text-transform:uppercase;letter-spacing:.3px}
+.alert.must .mustTxt{font-size:13.5px}
 .alert.amber{background:var(--amber-bg);color:var(--amber-ink)}
 .alert.amber svg{color:#8a6200}
 .alert.blue{background:#eaf1ff;color:#1b2d6b}
@@ -478,6 +483,10 @@ html[dir="rtl"] input#ic,html[dir="rtl"] input#kod{text-align:right}
       </a>
     </div>
 
+    <div class="alert red must">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>
+      <div><strong class="mt" data-t="mustPrintT"></strong><span class="mustTxt" id="mustF"></span></div>
+    </div>
     <button class="btn green" id="btnSaveW" type="button">
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
       <span id="btnSaveWText"></span>
@@ -503,6 +512,10 @@ html[dir="rtl"] input#ic,html[dir="rtl"] input#kod{text-align:right}
     <div class="w-warn" id="wOld" hidden></div>
     <div class="w-list" id="wList"></div>
     <button class="w-add" id="wAdd" type="button" data-t="wAdd"></button>
+    <div class="alert red must">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>
+      <div><strong class="mt" data-t="mustPrintT"></strong><span class="mustTxt" id="mustW"></span></div>
+    </div>
     <button class="btn" id="wShowAll" type="button">
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h6M7 14h10"/></svg>
       <span id="wShowAllText"></span>
@@ -660,6 +673,7 @@ function applyConfig(){
   $("noticeFormTitle").textContent = tx("noticeFormTitle");
   $("noticeForm").innerHTML = DC.rich(tx("noticeForm"));
   $("noticePrint").innerHTML = DC.rich(tx("noticePrint"));
+  $("mustF").innerHTML = $("mustW").innerHTML = DC.rich(t("mustPrint"));
   $("tncTitle").textContent = tx("tncTitle");
   $("warn").innerHTML = DC.rich(tx("warn"));
   $("tncList").innerHTML = (CFG.terms || []).map(tm => `<li>${DC.rich(DC.pick(tm, lang))}</li>`).join("");
