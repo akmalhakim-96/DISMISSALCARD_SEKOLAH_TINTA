@@ -48,6 +48,14 @@ input:focus,textarea:focus,select:focus{outline:3px solid var(--cyan);outline-of
 .ml .l{display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:start}
 .ml .l span{margin-top:9px;font-size:11px;font-weight:800;letter-spacing:1px;color:var(--blue);background:#eaf1ff;border-radius:6px;text-align:center;padding:4px 0}
 .ml .l:nth-child(3) span{color:#7a5200;background:#fff4cf}
+/* Admin isi English sahaja; BM & Arab diterjemah automatik semasa Simpan */
+.ml .l[data-l="ms"],.ml .l[data-l="ar"]{display:none}
+.ml .auto{margin-left:52px;font-size:12px;color:#5b6684;line-height:1.5;background:#f6f8fd;border-radius:8px;padding:6px 10px}
+.ml .auto:empty{display:none}
+.ml .auto b{color:#2a3a6e;font-size:10.5px;letter-spacing:.5px;margin-right:4px}
+.ml .auto .ar{direction:rtl;display:block;text-align:right}
+.ml .auto .ar b{margin:0 0 0 6px}
+.ml .auto .pending{color:#8a5a00}
 .fld{border:1.5px solid var(--line);border-radius:14px;padding:14px}
 .fld>label{margin-bottom:10px}
 .fld small{display:block;font-size:12px;color:var(--muted);margin:-4px 0 10px;font-weight:500}
@@ -109,9 +117,9 @@ input:focus,textarea:focus,select:focus{outline:3px solid var(--cyan);outline-of
 <div class="wrap" id="vEdit" hidden>
 
   <div class="tr">
-    <span><b>Terjemahan automatik:</b> tulis dalam <b>English</b>, kemudian tekan butang ini untuk isi Bahasa Melayu &amp; Arab. Semak hasilnya sebelum simpan.</span>
-    <label><input type="checkbox" id="trAll"> Ganti terjemahan sedia ada</label>
-    <button class="btn y sm" id="btnTr" type="button">🌐 Terjemah EN → BM &amp; AR</button>
+    <span>🌐 <b>Tulis dalam English sahaja.</b> Bahasa Melayu &amp; Arab diterjemah <b>automatik</b> bila tekan <b>Simpan</b>. Hasil terjemahan dipaparkan di bawah setiap medan.</span>
+    <label hidden><input type="checkbox" id="trAll"> Ganti terjemahan sedia ada</label>
+    <button class="btn y sm" id="btnTr" type="button" hidden>🌐 Terjemah EN → BM &amp; AR</button>
   </div>
 
   <!-- 1. Kad -->
@@ -265,11 +273,47 @@ $("btnOut").addEventListener("click", () => { if (!dirty || confirm("Perubahan b
 function mlHtml(id, opts){
   const tag = opts.multi ? "textarea" : "input";
   return '<div class="ml">' + LANGS.map(L =>
-    `<div class="l"><span>${L.label}</span><${tag} ${tag === "input" ? 'type="text"' : ""} dir="${L.dir}" lang="${L.code}" data-ml="${id}" data-lang="${L.code}" maxlength="${opts.max || 600}"${tag === "textarea" ? "></textarea>" : ">"}</div>`
-  ).join("") + "</div>";
+    `<div class="l" data-l="${L.code}"><span>${L.label}</span><${tag} ${tag === "input" ? 'type="text"' : ""} dir="${L.dir}" lang="${L.code}" data-ml="${id}" data-lang="${L.code}" maxlength="${opts.max || 600}"${tag === "textarea" ? "></textarea>" : ">"}</div>`
+  ).join("") + '<div class="auto"></div></div>';
 }
 function setMl(root, id, val){
-  LANGS.forEach(L => { const el = root.querySelector(`[data-ml="${id}"][data-lang="${L.code}"]`); if (el) el.value = (val && val[L.code]) || ""; });
+  LANGS.forEach(L => {
+    const el = root.querySelector(`[data-ml="${id}"][data-lang="${L.code}"]`); if (!el) return;
+    el.value = (val && val[L.code]) || "";
+    // src = teks English yang menghasilkan terjemahan BM/AR sekarang
+    if (L.code === "ms") el.dataset.src = (val && (val.src != null ? val.src : val.en)) || "";
+  });
+  const en = root.querySelector(`[data-ml="${id}"][data-lang="en"]`); if (en) showAuto(en.closest(".ml"));
+}
+function srcOf(root, id){ const el = root.querySelector(`[data-ml="${id}"][data-lang="ms"]`); return el ? (el.dataset.src || "") : ""; }
+/** Paparan ringkas terjemahan automatik di bawah medan English */
+function showAuto(box){
+  if (!box) return;
+  const en = box.querySelector('[data-lang="en"]'), ms = box.querySelector('[data-lang="ms"]'), ar = box.querySelector('[data-lang="ar"]');
+  const v = en.value.trim(), out = box.querySelector(".auto");
+  if (!v){ out.innerHTML = ""; return; }
+  if ((ms.dataset.src || "") !== v || !ms.value.trim() || !ar.value.trim()){ out.innerHTML = '<span class="pending">↻ BM &amp; Arab akan diterjemah automatik bila tekan Simpan.</span>'; return; }
+  out.innerHTML = "<b>BM</b>" + escA(ms.value) + '<span class="ar"><b>عربي</b>' + escA(ar.value) + "</span>";
+}
+const escA = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+document.addEventListener("input", e => { if (e.target.matches && e.target.matches('[data-lang="en"][data-ml]')) showAuto(e.target.closest(".ml")); });
+
+/** Terjemah semua medan English yang baharu / berubah ke BM & Arab (dipanggil semasa Simpan). */
+async function autoTerjemah(){
+  const targets = [];
+  document.querySelectorAll('#vEdit [data-lang="en"][data-ml]').forEach(en => {
+    const box = en.closest(".ml"), ms = box.querySelector('[data-lang="ms"]'), ar = box.querySelector('[data-lang="ar"]');
+    const v = en.value.trim();
+    if (!v){ ms.value = ""; ar.value = ""; ms.dataset.src = ""; return; }   // kosong = guna teks asal
+    if ((ms.dataset.src || "") === v && ms.value.trim() && ar.value.trim()) return;
+    targets.push({ en, ms, ar, v });
+  });
+  for (let i = 0; i < targets.length; i += 50){
+    const part = targets.slice(i, i + 50);
+    const d = await api("translate", { texts: part.map(x => x.v), dari: "en" });
+    d.hasil.forEach((h, j) => { const x = part[j]; x.ms.value = h.ms || x.v; x.ar.value = h.ar || x.v; x.ms.dataset.src = x.v; showAuto(x.en.closest(".ml")); });
+  }
+  return targets.length;
 }
 function getMl(root, id){
   const o = {};
@@ -306,7 +350,7 @@ function termHtml(i, total){
     ${mlHtml("term", { multi: true, max: 500 })}
   </div>`;
 }
-function readTerms(){ return [...$("termList").querySelectorAll(".how-item")].map(el => getMl(el, "term")); }
+function readTerms(){ return [...$("termList").querySelectorAll(".how-item")].map(el => Object.assign(getMl(el, "term"), { src: srcOf(el, "term") })); }
 function renderTerms(list){
   $("termList").innerHTML = list.map((_, i) => termHtml(i, list.length)).join("");
   [...$("termList").querySelectorAll(".how-item")].forEach((el, i) => setMl(el, "term", list[i]));
@@ -356,7 +400,7 @@ function readForm(){
   return {
     year: $("year").value.trim(), cardTitle: $("cardTitle").value.trim(),
     logoShape: document.querySelector("input[name=shape]:checked").value,
-    text, terms: readTerms().filter(t => t.en || t.ms || t.ar),
+    text, terms: readTerms().filter(t => t.en || t.ms || t.ar).map(t => ({ en: t.en, ms: t.ms, ar: t.ar })),
     address: $("address").value.trim(),
     email: readEmail()
   };
@@ -432,8 +476,10 @@ window.addEventListener("beforeunload", e => { if (dirty){ e.preventDefault(); e
 
 /* ---------- simpan ---------- */
 $("btnSave").addEventListener("click", async () => {
-  busy($("btnSave"), true, "Menyimpan…");
+  busy($("btnSave"), true, "Menterjemah…");
   try {
+    await autoTerjemah();
+    $("btnSave").innerHTML = '<span class="spin"></span>Menyimpan…';
     const d = await api("save", { config: readForm() });
     CFG = d.config; dirty = false;
     $("saveSt").textContent = "✓ Disimpan. Portal dikemas kini dalam masa ±1 minit.";
