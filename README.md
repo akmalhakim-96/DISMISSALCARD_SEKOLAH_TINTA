@@ -126,6 +126,18 @@ Warna kad ikut hari (boleh dimaklumkan kepada guard):
 - Skrin tidak akan malap semasa kad ditunjuk (jika pelayar menyokong).
 - **Pasang app:** dalam Kad Saya ada kad **Pasang app Dismissal Card**. Android: terus keluar tetingkap pasang. iPhone: panduan 3 langkah (Share → Add to Home Screen → Add). Ikon app ialah logo bulat Dismissal Sekolah Tinta. Tekan lama ikon (Android) untuk pintasan **Tunjuk Kad**.
 
+## Emel Kod Khas kepada ibu bapa
+
+1. Tambah lajur **EMAIL** dalam tab murid (boleh lebih dari satu emel dalam satu sel, pisahkan dengan `,` atau `;`).
+2. Ubah templat di laman admin → **5. Emel Kod Khas kepada ibu bapa** (penanda `{MURID}` `{NAMA}` `{KELAS}` `{KOD}` `{LINK}` `{TAHUN}`), tekan **Hantar ujian**, kemudian **Simpan**.
+3. Dalam Sheet: menu **🚗 Dismissal Card → 📧 Hantar emel…**
+   - *baris dipilih*: hantar untuk murid yang dipilih sahaja;
+   - *yang belum dihantar / kod berubah*: hantar kepada semua yang belum menerima emel, atau Kod Khasnya sudah ditukar;
+   - *emel ujian kepada saya*: contoh ke emel admin.
+4. Lajur **TARIKH EMEL** dicipta sendiri dan mencatat bila emel dihantar dan kod apa.
+5. Adik-beradik yang sama emel & Kod Khas menerima **satu emel** sahaja.
+6. Kuota Google: ±100 penerima sehari (Gmail biasa) atau ±1500 (Google Workspace). Baki dihantar esok dengan menu *yang belum dihantar*.
+
 ## Bahasa portal
 
 Portal guna **English** sebagai bahasa utama. Parent boleh tukar ke **BM** atau **عربي** (susun atur kanan-ke-kiri) di penjuru atas. Pilihan bahasa diingat dalam pelayar. Teks antara muka tetap ada dalam `assets/i18n.js`.

@@ -45,6 +45,8 @@ const MAX_MISSES_PER_10MIN = 150;
 const KOD_PANJANG = 6;
 const KOD_HURUF = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // tiada O/0/I/1/L supaya tak keliru
 const TZ = 'Asia/Kuala_Lumpur';
+// Link portal (digunakan dalam emel kepada ibu bapa)
+const PORTAL_URL = 'https://dismissal.kokurikulumsekolahtinta.com/';
 // Kod keluarga: adik-beradik yang berkongsi KOD KHAS yang sama dapat semua kad sekali gus
 const KELUARGA_MIN_KOD = 1;   // admin bebas guna kod apa-apa panjang (naikkan nombor ini jika mahu had)
 const KELUARGA_MAKS = 6;      // lebih daripada ini = dianggap kesilapan, beri kad murid itu sahaja
@@ -143,6 +145,217 @@ function tuntutPeranti(ic, dev) {
     try { lock.releaseLock(); } catch (e) {}
   }
 }
+
+/* =========================================================
+   EMEL KEPADA IBU BAPA (Kod Khas)
+   Lajur EMAIL dalam Sheet. Templat diubah di laman admin.
+   ========================================================= */
+const EMEL_ASAL = {
+  nama: 'Sekolah Tinta',
+  replyTo: '',
+  subjek: 'Kod Khas Dismissal Card {TAHUN} – Sekolah Tinta',
+  isi: 'Assalamualaikum dan salam sejahtera ibu bapa/penjaga,\n\n' +
+       'Berikut ialah Kod Khas untuk mendapatkan **Dismissal Card {TAHUN}** bagi:\n{MURID}\n\n' +
+       'Kod Khas anda: **{KOD}**\n\n' +
+       'Cara mendapatkan kad:\n' +
+       '1. Layari {LINK}\n' +
+       '2. Masukkan No. IC anak dan Kod Khas di atas.\n' +
+       '3. Cetak kad (kertas A4, landskap, berwarna) atau tekan **Simpan ke Kad Saya** untuk ditunjukkan di phone.\n\n' +
+       'Kod ini adalah **sulit dan untuk kegunaan keluarga anda sahaja**. Jangan kongsi dengan orang lain. ' +
+       'Jika kad hilang atau dicuri, sila maklumkan kepada pihak sekolah dengan segera.\n\n' +
+       'Terima kasih.\n\n**Student Affairs, Admin & Operations Department**\nSekolah Tinta'
+};
+function getEmailTpl() {
+  const s = PropertiesService.getScriptProperties().getProperty('EMAIL_TPL');
+  let t = {};
+  try { t = s ? JSON.parse(s) : {}; } catch (e) {}
+  return {
+    nama: t.nama || EMEL_ASAL.nama,
+    replyTo: t.replyTo || '',
+    subjek: t.subjek || EMEL_ASAL.subjek,
+    isi: t.isi || EMEL_ASAL.isi
+  };
+}
+function simpanEmailTpl(e) {
+  e = e || {};
+  const t = {
+    nama: teks_(e.nama, 60).trim(),
+    replyTo: senaraiEmel_(e.replyTo)[0] || '',
+    subjek: teks_(e.subjek, 200).trim(),
+    isi: teks_(e.isi, 4000).trim()
+  };
+  PropertiesService.getScriptProperties().setProperty('EMAIL_TPL', JSON.stringify(t));
+  return getEmailTpl();
+}
+function configAdmin_() {
+  const c = getConfig();
+  c.email = getEmailTpl();
+  c.emailAsal = EMEL_ASAL;
+  try { c.emailKuota = MailApp.getRemainingDailyQuota(); } catch (e) {}
+  return c;
+}
+
+const EMEL_RE = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
+function senaraiEmel_(v) {
+  return String(v || '').split(/[\s,;\/]+/).map(x => x.trim().toLowerCase()).filter(x => EMEL_RE.test(x));
+}
+function esc_(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function tahunKad_() { return String(getConfig().year || new Date().getFullYear() + 1); }
+/** Gantikan penanda dalam templat. murid: [{nama, kelas}] */
+function isiTemplat_(teks, kump, html) {
+  const tahun = tahunKad_();
+  const senarai = html
+    ? kump.murid.map(m => '&bull; <b>' + esc_(m.nama) + '</b>' + (m.kelas ? ' (' + esc_(m.kelas) + ')' : '')).join('<br>')
+    : kump.murid.map(m => '• ' + m.nama + (m.kelas ? ' (' + m.kelas + ')' : '')).join('\n');
+  const nama = kump.murid.map(m => m.nama).join(' & ');
+  const kelas = kump.murid.map(m => m.kelas).filter(String).join(', ');
+  const link = html ? '<a href="' + PORTAL_URL + '" style="color:#0a3fd0">' + PORTAL_URL.replace(/^https?:\/\//, '').replace(/\/$/, '') + '</a>' : PORTAL_URL;
+  let t = html ? esc_(teks) : String(teks);
+  const ganti = { MURID: senarai, NAMA: html ? esc_(nama) : nama, KELAS: html ? esc_(kelas) : kelas,
+                  KOD: html ? esc_(kump.kod) : kump.kod, LINK: link, TAHUN: html ? esc_(tahun) : tahun };
+  t = t.replace(/\{(MURID|NAMA|KELAS|KOD|LINK|TAHUN)\}/g, (m, k) => ganti[k]);
+  if (html) t = t.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+  else t = t.replace(/\*\*(.+?)\*\*/g, '$1');
+  return t;
+}
+function emelHtml_(tpl, kump) {
+  return '<div style="background:#f3f6fc;padding:24px 12px;font-family:Arial,Helvetica,sans-serif">' +
+    '<div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e3e9f6">' +
+    '<div style="background:#071a5c;padding:18px 22px;color:#ffffff">' +
+    '<img src="' + PORTAL_URL + 'assets/icon-192.png" width="44" height="44" alt="" style="vertical-align:middle;border-radius:50%;background:#fff;margin-right:12px">' +
+    '<span style="font-size:18px;font-weight:bold;vertical-align:middle">Dismissal Card ' + esc_(tahunKad_()) + '</span></div>' +
+    '<div style="padding:22px;font-size:15px;line-height:1.6;color:#14203f">' + isiTemplat_(tpl.isi, kump, true) + '</div>' +
+    '<div style="margin:0 22px 22px;padding:18px;border-radius:14px;background:#eaf1ff;text-align:center">' +
+    '<div style="font-size:12px;letter-spacing:2px;color:#4a5679;font-weight:bold">KOD KHAS</div>' +
+    '<div style="font-size:34px;font-weight:bold;letter-spacing:6px;color:#071a5c;margin:6px 0 14px;font-family:Consolas,Menlo,monospace">' + esc_(kump.kod) + '</div>' +
+    '<a href="' + PORTAL_URL + '" style="display:inline-block;background:#0a3fd0;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 26px;border-radius:12px">Buka Portal Dismissal Card</a></div>' +
+    '<div style="padding:14px 22px;background:#fff6dc;font-size:12.5px;color:#6b5200">🔒 Kod ini sulit dan untuk keluarga anda sahaja. Jangan kongsi dengan orang lain.</div>' +
+    '</div></div>';
+}
+function hantarSatu_(tpl, kump) {
+  const opt = {
+    to: kump.to.join(','),
+    subject: isiTemplat_(tpl.subjek, kump, false),
+    body: isiTemplat_(tpl.isi, kump, false) + '\n\nKod Khas: ' + kump.kod + '\n' + PORTAL_URL,
+    htmlBody: emelHtml_(tpl, kump),
+    name: tpl.nama || 'Sekolah Tinta'
+  };
+  if (tpl.replyTo) opt.replyTo = tpl.replyTo;
+  MailApp.sendEmail(opt);
+}
+
+/** Kumpulkan baris ikut (emel + kod): adik-beradik dengan emel & kod sama = 1 emel. */
+function kumpulEmel_(d, pilihBaris) {
+  const c = d.col, kump = {}, langkau = { tiadaEmel: 0, tiadaKod: 0 };
+  for (let r = 1; r < d.values.length; r++) {
+    if (pilihBaris && !pilihBaris(r + 1, d.values[r])) continue;
+    const row = d.values[r];
+    if (!String(row[c.ic]).trim()) continue;
+    const kod = normKod(row[c.kod]);
+    const to = senaraiEmel_(row[c.emel]);
+    if (!to.length) { langkau.tiadaEmel++; continue; }
+    if (!kod) { langkau.tiadaKod++; continue; }
+    const key = to.slice().sort().join(',') + '|' + kod;
+    if (!kump[key]) kump[key] = { to: to, kod: kod, murid: [], baris: [] };
+    kump[key].murid.push({ nama: String(row[c.nama]).trim(), kelas: String(row[c.kelas]).trim() });
+    kump[key].baris.push(r + 1);
+  }
+  return { senarai: Object.keys(kump).map(k => kump[k]), langkau: langkau };
+}
+
+/** Pastikan lajur EMAIL ada; cipta lajur TARIKH EMEL jika belum ada. */
+function sediaLajurEmel_() {
+  let d = bacaSheet();
+  if (d.col.emel < 0) throw new Error('Lajur EMAIL tidak dijumpai. Tambah lajur bertajuk EMAIL dalam tab ' + d.sh.getName() + '.');
+  if (d.col.emelTarikh < 0) {
+    const n = d.sh.getLastColumn() + 1;
+    d.sh.getRange(1, n).setValue('TARIKH EMEL').setFontWeight('bold');
+    d = bacaSheet();
+  }
+  return d;
+}
+
+function hantarEmel_(d, pilihBaris, tajuk) {
+  const ui = uiOrNull_();
+  const k = kumpulEmel_(d, pilihBaris);
+  const n = k.senarai.length;
+  const nota = (k.langkau.tiadaEmel ? '\n• ' + k.langkau.tiadaEmel + ' murid tiada emel (dilangkau)' : '') +
+               (k.langkau.tiadaKod ? '\n• ' + k.langkau.tiadaKod + ' murid tiada Kod Khas (dilangkau; jana kod dahulu)' : '');
+  if (!n) { if (ui) ui.alert(tajuk, 'Tiada emel untuk dihantar.' + nota, ui.ButtonSet.OK); return 0; }
+  let kuota = 100;
+  try { kuota = MailApp.getRemainingDailyQuota(); } catch (e) {}
+  const murid = k.senarai.reduce((a, g) => a + g.murid.length, 0);
+  if (ui) {
+    const msg = n + ' emel akan dihantar (' + murid + ' murid; adik-beradik dengan emel & kod sama digabungkan).' + nota +
+      '\n\nKuota emel hari ini: ' + kuota + '.' + (n > kuota ? '\n⚠ Hanya ' + kuota + ' emel pertama akan dihantar hari ini. Selebihnya esok.' : '') + '\n\nTeruskan?';
+    if (ui.alert(tajuk, msg, ui.ButtonSet.YES_NO) !== ui.Button.YES) return 0;
+  }
+  const tpl = getEmailTpl(), c = d.col;
+  let ok = 0, gagal = [];
+  k.senarai.slice(0, Math.max(0, kuota)).forEach(g => {
+    try {
+      hantarSatu_(tpl, g);
+      const cap = Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm') + ' (' + g.kod + ')';
+      g.baris.forEach(b => d.sh.getRange(b, c.emelTarikh + 1).setValue(cap));
+      ok++;
+    } catch (err) { gagal.push(g.to.join(', ') + ': ' + (err.message || err)); }
+  });
+  const lap = ok + ' emel dihantar.' + (gagal.length ? '\n\nGagal (' + gagal.length + '):\n' + gagal.slice(0, 10).join('\n') : '') +
+              (n > kuota ? '\n\nBaki ' + (n - kuota) + ' emel: jalankan semula esok (pilih "yang belum dihantar").' : '');
+  if (ui) ui.alert(tajuk, lap, ui.ButtonSet.OK); else Logger.log(lap);
+  return ok;
+}
+
+/** Menu: hantar emel kepada baris yang dipilih. */
+function hantarEmelDipilih() {
+  const ui = SpreadsheetApp.getUi();
+  const d = sediaLajurEmel_();
+  if (SpreadsheetApp.getActiveSheet().getName() !== d.sh.getName()) { ui.alert('Pilih baris murid dalam tab ' + d.sh.getName() + ' dahulu.'); return; }
+  const baris = {};
+  SpreadsheetApp.getActiveSpreadsheet().getActiveRangeList().getRanges().forEach(rg => {
+    for (let r = rg.getRow(); r < rg.getRow() + rg.getNumRows(); r++) baris[r] = 1;
+  });
+  // adik-beradik dengan emel & kod sama turut disertakan supaya emel lengkap
+  const c = d.col, pilih = {};
+  Object.keys(baris).forEach(r => { const row = d.values[r - 1]; if (row) pilih[senaraiEmel_(row[c.emel]).sort().join(',') + '|' + normKod(row[c.kod])] = 1; });
+  hantarEmel_(d, (r, row) => !!pilih[senaraiEmel_(row[c.emel]).sort().join(',') + '|' + normKod(row[c.kod])], 'Hantar emel (baris dipilih)');
+}
+
+/** Menu: hantar kepada yang belum pernah dihantar, atau Kod Khas sudah berubah sejak emel terakhir. */
+function hantarEmelBelum() {
+  const d = sediaLajurEmel_(), c = d.col;
+  hantarEmel_(d, (r, row) => {
+    const cat = String(row[c.emelTarikh] || '');
+    const kod = normKod(row[c.kod]);
+    return !cat || (kod && cat.indexOf('(' + kod + ')') < 0);
+  }, 'Hantar emel (belum dihantar / kod berubah)');
+}
+
+/** Menu: emel contoh kepada diri sendiri. */
+function hantarEmelUjian() {
+  const ui = SpreadsheetApp.getUi();
+  const me = Session.getActiveUser().getEmail() || Session.getEffectiveUser().getEmail();
+  const r = emelUjian_(me);
+  ui.alert(r.ok ? 'Emel ujian dihantar kepada ' + me + '. Semak inbox anda.' : 'Gagal: ' + (r.mesej || r.error));
+}
+function emelUjian_(to, tplBaru) {
+  const sasaran = senaraiEmel_(to);
+  if (!sasaran.length) return { ok: false, error: 'server', mesej: 'Alamat emel tidak sah' };
+  const tpl = tplBaru ? Object.assign(getEmailTpl(), {
+    nama: teks_(tplBaru.nama, 60).trim() || EMEL_ASAL.nama, replyTo: senaraiEmel_(tplBaru.replyTo)[0] || '',
+    subjek: teks_(tplBaru.subjek, 200).trim() || EMEL_ASAL.subjek, isi: teks_(tplBaru.isi, 4000).trim() || EMEL_ASAL.isi }) : getEmailTpl();
+  const contoh = { to: sasaran.slice(0, 1), kod: 'K7Q2MX', murid: [
+    { nama: 'AHMAD FAIZ BIN ROSLAN', kelas: 'YEAR 3 EXPLORER' }, { nama: 'NUR AISYAH BINTI ROSLAN', kelas: 'YEAR 1 READER' }] };
+  try {
+    tpl.subjek = '[UJIAN] ' + tpl.subjek;
+    hantarSatu_(tpl, contoh);
+    return { ok: true };
+  } catch (err) { return { ok: false, error: 'server', mesej: String(err.message || err) }; }
+}
+
 /** Menu: lepaskan semua phone (semua parent perlu masukkan IC + Kod Khas semula). */
 function resetSemuaPeranti() {
   const ui = SpreadsheetApp.getUi();
@@ -162,7 +375,9 @@ const LAJUR = {
   kelas:  /^(KELAS|KELAS SEMASA|CLASS|CURRENT CLASS)$/,
   kod:    /^(KOD|KOD KHAS|SPECIAL CODE|CODE|KOD RAHSIA)$/,
   namaKad:/^(NAMA KAD|NAMA PADA KAD|NAMA PENDEK|NAMA PANGGILAN|CARD NAME)$/,
-  cetak:  /^(TARIKH CETAK|TARIKH MUAT TURUN|DICETAK|LAST DOWNLOAD)$/
+  cetak:  /^(TARIKH CETAK|TARIKH MUAT TURUN|DICETAK|LAST DOWNLOAD)$/,
+  emel:   /^(E-?MEL|EMAIL|E-MAIL|EMEL IBU ?BAPA|EMAIL IBU ?BAPA|EMAIL PARENTS?|PARENT EMAIL|EMEL PENJAGA)$/,
+  emelTarikh: /^(TARIKH EMEL|EMEL DIHANTAR|TARIKH E-?MAIL|EMAIL SENT)$/
 };
 
 function getSheet() {
@@ -353,6 +568,10 @@ function onOpen() {
     .addItem('👨‍👩‍👧 Satukan kod adik-beradik (baris dipilih)', 'satukanKodKeluarga')
     .addItem('👨‍👩‍👧 Semak kod keluarga / bertindih', 'semakKodBertindih')
     .addSeparator()
+    .addItem('📧 Hantar emel Kod Khas (baris dipilih)', 'hantarEmelDipilih')
+    .addItem('📧 Hantar emel kepada yang belum dihantar / kod berubah', 'hantarEmelBelum')
+    .addItem('📧 Hantar emel ujian kepada saya', 'hantarEmelUjian')
+    .addSeparator()
     .addItem('Jana semula SEMUA kod…', 'janaSemulaSemuaKod')
     .addItem('Log keluar semua phone parent…', 'resetSemuaPeranti')
     .addToUi();
@@ -388,9 +607,13 @@ function doPost(e) {
   try {
     switch (body.action) {
       case 'login':
-        return json({ ok: true, config: getConfig() });
+        return json({ ok: true, config: configAdmin_() });
       case 'save':
-        return json({ ok: true, config: simpanConfig(body.config) });
+        simpanConfig(body.config);
+        if (body.config && body.config.email) simpanEmailTpl(body.config.email);
+        return json({ ok: true, config: configAdmin_() });
+      case 'testEmail':
+        return json(emelUjian_(body.to, body.email));
       case 'translate':
         return json({ ok: true, hasil: terjemah(body.texts, body.dari || 'en') });
       case 'logo':

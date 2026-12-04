@@ -29,6 +29,18 @@ header a,header button.out{color:#fff;font:inherit;font-size:13px;font-weight:70
 label{font-size:13px;font-weight:700;display:block;margin-bottom:6px}
 input[type=text],input[type=password],textarea,select{width:100%;border:1.5px solid #c9d2ea;border-radius:10px;padding:10px 12px;font:inherit;font-size:15px;color:var(--ink);background:#fafbff}
 textarea{min-height:64px;resize:vertical;line-height:1.45}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1.5px solid #c9d2ea;background:#eef3ff;color:#0a3fd0;border-radius:999px;padding:5px 11px;font:700 13px ui-monospace,Menlo,Consolas,monospace;cursor:pointer}
+.emPrev{border:1.5px solid var(--line);border-radius:14px;overflow:hidden;background:#f3f6fc;padding:14px}
+.emPrev .sub{font-weight:800;margin-bottom:10px;font-size:14px}
+.emPrev .box{background:#fff;border-radius:12px;overflow:hidden;border:1px solid #e3e9f6;max-width:560px;margin:0 auto}
+.emPrev .hd{background:#071a5c;color:#fff;padding:12px 16px;font-weight:800;display:flex;align-items:center;gap:10px}
+.emPrev .hd img{width:36px;height:36px;border-radius:50%;background:#fff}
+.emPrev .bd{padding:16px;font-size:14px;line-height:1.6;color:#14203f;word-break:break-word}
+.emPrev .kod{margin:0 16px 16px;padding:14px;border-radius:12px;background:#eaf1ff;text-align:center}
+.emPrev .kod b{display:block;font:800 28px Consolas,Menlo,monospace;letter-spacing:5px;color:#071a5c;margin:4px 0 10px}
+.emPrev .kod span{display:inline-block;background:#0a3fd0;color:#fff;font-weight:700;padding:9px 18px;border-radius:10px;font-size:13px}
+.emPrev .ft{padding:10px 16px;background:#fff6dc;font-size:12px;color:#6b5200}
 input:focus,textarea:focus,select:focus{outline:3px solid var(--cyan);outline-offset:1px}
 [dir=rtl]{font-family:'Noto Sans Arabic','Plus Jakarta Sans',sans-serif}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -151,6 +163,38 @@ input:focus,textarea:focus,select:focus{outline:3px solid var(--cyan);outline-of
     <div class="fld" id="returnFld"></div>
     <div class="fld"><label for="address">Alamat pemulangan</label><small>Satu baris setiap baris alamat. Baris pertama boleh ditebalkan dengan **…**.</small><textarea id="address" maxlength="500" rows="6"></textarea></div>
     <div class="fld" id="warnFld"></div>
+  </section>
+
+  <!-- 5. Emel -->
+  <section class="card">
+    <h2><span class="n">5</span>Emel Kod Khas kepada ibu bapa</h2>
+    <p class="d">Templat emel yang dihantar dari Google Sheet (menu <b>🚗 Dismissal Card → 📧 Hantar emel…</b>). Murid yang sama emel &amp; Kod Khas (adik-beradik) digabungkan dalam <b>satu emel</b>. Tekan penanda di bawah untuk masukkan ke dalam teks. Gunakan <b>**teks**</b> untuk huruf tebal.</p>
+    <div class="chips" id="emChips">
+      <button type="button" data-ph="{MURID}" title="Senarai nama murid + kelas">{MURID}</button>
+      <button type="button" data-ph="{NAMA}" title="Nama murid (dipisah &amp;)">{NAMA}</button>
+      <button type="button" data-ph="{KELAS}" title="Kelas">{KELAS}</button>
+      <button type="button" data-ph="{KOD}" title="Kod Khas">{KOD}</button>
+      <button type="button" data-ph="{LINK}" title="Link portal">{LINK}</button>
+      <button type="button" data-ph="{TAHUN}" title="Tahun kad">{TAHUN}</button>
+    </div>
+    <div class="row">
+      <div><label for="emNama">Nama pengirim</label><input type="text" id="emNama" maxlength="60" placeholder="Sekolah Tinta"></div>
+      <div><label for="emReply">Balasan ke (pilihan)</label><input type="text" id="emReply" maxlength="120" placeholder="contoh: pejabat@sekolah.com"></div>
+    </div>
+    <div><label for="emSubjek">Subjek</label><input type="text" id="emSubjek" maxlength="200"></div>
+    <div><label for="emIsi">Isi emel</label><textarea id="emIsi" maxlength="4000" rows="14"></textarea></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn ghost sm" id="emAsal" type="button">↺ Guna templat asal</button>
+    </div>
+    <label>Pratonton (contoh 2 adik-beradik)</label>
+    <div class="emPrev" id="emPrev"></div>
+    <div class="fld">
+      <label for="emTo">Hantar emel ujian</label>
+      <small>Hantar templat seperti di atas (walaupun belum disimpan) kepada emel anda untuk semak rupa sebenar.</small>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><input type="text" id="emTo" placeholder="emel anda" style="flex:1;min-width:200px"><button class="btn sm" id="emTest" type="button">📧 Hantar ujian</button></div>
+      <div class="msg" id="emMsg" hidden style="margin-top:10px"></div>
+    </div>
+    <div class="msg info" id="emKuota">Kuota emel Google: ±100 penerima sehari (Gmail biasa) atau ±1500 (Google Workspace). Jika murid ramai, hantar berperingkat; menu "yang belum dihantar" akan sambung esok.</div>
   </section>
 </div>
 
@@ -297,6 +341,9 @@ function openEditor(cfg){
   document.querySelector(`input[name=shape][value="${m.logoShape === "round" ? "round" : "original"}"]`).checked = true;
   updateCardPrev();
   loadCurrentLogo(m);
+  EM_ASAL = CFG.emailAsal || EM_ASAL;
+  setEmail(CFG.email || EM_ASAL);
+  if (typeof CFG.emailKuota === "number") $("emKuota").innerHTML = "Baki kuota emel hari ini: <b>" + CFG.emailKuota + "</b>. (Gmail biasa ±100 penerima sehari; Google Workspace ±1500.) Jika murid ramai, hantar berperingkat; menu \"yang belum dihantar\" akan sambung esok.";
   $("vLogin").hidden = true; $("vEdit").hidden = false; $("bar").hidden = false; $("btnOut").hidden = false;
   dirty = false; $("saveSt").textContent = "Semua perubahan disimpan.";
 }
@@ -310,9 +357,72 @@ function readForm(){
     year: $("year").value.trim(), cardTitle: $("cardTitle").value.trim(),
     logoShape: document.querySelector("input[name=shape]:checked").value,
     text, terms: readTerms().filter(t => t.en || t.ms || t.ar),
-    address: $("address").value.trim()
+    address: $("address").value.trim(),
+    email: readEmail()
   };
 }
+
+/* ---------- templat emel ---------- */
+let EM_ASAL = {
+  nama: "Sekolah Tinta", replyTo: "",
+  subjek: "Kod Khas Dismissal Card {TAHUN} – Sekolah Tinta",
+  isi: "Assalamualaikum dan salam sejahtera ibu bapa/penjaga,\n\nBerikut ialah Kod Khas untuk mendapatkan **Dismissal Card {TAHUN}** bagi:\n{MURID}\n\nKod Khas anda: **{KOD}**\n\nCara mendapatkan kad:\n1. Layari {LINK}\n2. Masukkan No. IC anak dan Kod Khas di atas.\n3. Cetak kad (kertas A4, landskap, berwarna) atau tekan **Simpan ke Kad Saya** untuk ditunjukkan di phone.\n\nKod ini adalah **sulit dan untuk kegunaan keluarga anda sahaja**. Jangan kongsi dengan orang lain. Jika kad hilang atau dicuri, sila maklumkan kepada pihak sekolah dengan segera.\n\nTerima kasih.\n\n**Student Affairs, Admin & Operations Department**\nSekolah Tinta"
+};
+const PORTAL = "https://dismissal.kokurikulumsekolahtinta.com/";
+function setEmail(e){
+  $("emNama").value = e.nama || ""; $("emReply").value = e.replyTo || "";
+  $("emSubjek").value = e.subjek || ""; $("emIsi").value = e.isi || "";
+  renderEmPrev();
+}
+function readEmail(){
+  return { nama: $("emNama").value.trim(), replyTo: $("emReply").value.trim(), subjek: $("emSubjek").value.trim(), isi: $("emIsi").value.trim() };
+}
+const escH = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function isiEm(t, html){
+  const year = $("year").value.trim() || DC.DEFAULTS.year;
+  const murid = [{ nama: "AHMAD FAIZ BIN ROSLAN", kelas: "YEAR 3 EXPLORER" }, { nama: "NUR AISYAH BINTI ROSLAN", kelas: "YEAR 1 READER" }];
+  const g = {
+    MURID: html ? murid.map(m => "&bull; <b>" + escH(m.nama) + "</b> (" + escH(m.kelas) + ")").join("<br>") : murid.map(m => "• " + m.nama + " (" + m.kelas + ")").join("\n"),
+    NAMA: murid.map(m => m.nama).join(" & "), KELAS: murid.map(m => m.kelas).join(", "), KOD: "K7Q2MX",
+    LINK: html ? '<a href="' + PORTAL + '">' + PORTAL.replace(/^https?:\/\//, "").replace(/\/$/, "") + "</a>" : PORTAL, TAHUN: year
+  };
+  let s = html ? escH(t) : t;
+  s = s.replace(/\{(MURID|NAMA|KELAS|KOD|LINK|TAHUN)\}/g, (m, k) => (html && k !== "MURID" && k !== "LINK") ? escH(g[k]) : g[k]);
+  return html ? s.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>") : s.replace(/\*\*(.+?)\*\*/g, "$1");
+}
+function renderEmPrev(){
+  const e = readEmail(), d = EM_ASAL;
+  $("emPrev").innerHTML =
+    '<div class="sub">Subjek: ' + escH(isiEm(e.subjek || d.subjek, false)) + '<br><span style="font-weight:500;color:#4a5679">Daripada: ' + escH(e.nama || d.nama) + '</span></div>' +
+    '<div class="box"><div class="hd"><img src="assets/icon-192.png" alt="">Dismissal Card ' + escH($("year").value.trim() || DC.DEFAULTS.year) + '</div>' +
+    '<div class="bd">' + isiEm(e.isi || d.isi, true) + '</div>' +
+    '<div class="kod"><small style="letter-spacing:2px;font-weight:800;color:#4a5679">KOD KHAS</small><b>K7Q2MX</b><span>Buka Portal Dismissal Card</span></div>' +
+    '<div class="ft">🔒 Kod ini sulit dan untuk keluarga anda sahaja. Jangan kongsi dengan orang lain.</div></div>';
+}
+["emNama", "emSubjek", "emIsi", "year"].forEach(id => $(id).addEventListener("input", renderEmPrev));
+let emLast = $("emIsi");
+["emSubjek", "emIsi"].forEach(id => $(id).addEventListener("focus", () => { emLast = $(id); }));
+$("emChips").addEventListener("click", e => {
+  const b = e.target.closest("[data-ph]"); if (!b) return;
+  const el = emLast, ph = b.dataset.ph, a = el.selectionStart ?? el.value.length, z = el.selectionEnd ?? a;
+  el.value = el.value.slice(0, a) + ph + el.value.slice(z);
+  el.focus(); el.selectionStart = el.selectionEnd = a + ph.length;
+  markDirty(); renderEmPrev();
+});
+$("emAsal").addEventListener("click", () => {
+  if (!confirm("Ganti subjek & isi emel dengan templat asal?")) return;
+  setEmail(Object.assign(readEmail(), { subjek: EM_ASAL.subjek, isi: EM_ASAL.isi })); markDirty();
+});
+$("emTest").addEventListener("click", async () => {
+  const m = $("emMsg"), to = $("emTo").value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)){ m.hidden = false; m.className = "msg err"; m.textContent = "Masukkan alamat emel yang sah."; return; }
+  busy($("emTest"), true, "Menghantar…");
+  try {
+    const d = await api("testEmail", { to, email: readEmail() });
+    m.hidden = false; m.className = "msg ok"; m.textContent = "✓ Emel ujian dihantar ke " + to + ". Semak inbox (atau folder Spam).";
+  } catch (err){ m.hidden = false; m.className = "msg err"; m.textContent = "✕ " + err.message; }
+  finally { busy($("emTest"), false); }
+});
 function updateCardPrev(){
   $("cardPrev").textContent = (($("cardTitle").value.trim() || DC.DEFAULTS.cardTitle) + " " + ($("year").value.trim() || DC.DEFAULTS.year)).toUpperCase();
 }

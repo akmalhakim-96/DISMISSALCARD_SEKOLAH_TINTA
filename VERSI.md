@@ -6,7 +6,15 @@
 | **v3** | `ce0d915` | v2 + **Kad Digital**: "Kad Saya" dalam phone, "+ Tambah anak", kad langsung (jam berjalan, cop bergerak, warna ikut hari), boleh dipasang di skrin utama |
 | **v4** | `f67213d` | v3 + **satu phone untuk satu murid**: phone lain auto log keluar, butang Log masuk semula, kad perlu disahkan dalam 24 jam |
 | **v5** | `2d773b6` | v4 + **kod keluarga**: Kod Khas sama untuk adik-beradik, semua kad sekali gus, menu satukan & semak kod |
-| **v6** | (commit selepas v5) | v5 + **app PWA** dengan logo baharu, butang Pasang app, panduan iPhone, pintasan Tunjuk Kad |
+| **v6** | `70f972c` | v5 + **app PWA** dengan logo baharu, butang Pasang app, panduan iPhone, pintasan Tunjuk Kad |
+| **v7** | (commit selepas v6) | v6 + logo bulat di portal + **emel Kod Khas kepada ibu bapa** (lajur EMAIL, templat di admin, menu hantar emel di Sheet) |
+
+## Kembali ke v6
+
+```
+git checkout 70f972c -- index.html admin.html sw.js apps-script/Code.gs README.md
+git commit -m "Kembali ke v6" && git push
+```
 
 ## Kembali ke v4
 
