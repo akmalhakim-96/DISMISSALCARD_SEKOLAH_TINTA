@@ -672,17 +672,18 @@ const cardTitle = () => (CFG.cardTitle + " " + CFG.year).trim();
 
 /* ---------- logo ---------- */
 let logoBytesP = null;   // Promise<Uint8Array> logo untuk PDF
-function showLogo(src, round){
+function showLogo(src, round, mockSrc, mockRound){
   const box = $("logo"), im = new Image();
   im.onload = () => {
     box.textContent = ""; im.alt = "Logo Sekolah Tinta"; box.appendChild(im);
     box.classList.add("has"); box.classList.toggle("round", !!round);
   };
   im.src = src;
-  $("mockLogo").src = src; $("mockLogo").classList.toggle("round", !!round);
+  $("mockLogo").src = mockSrc || src; $("mockLogo").classList.toggle("round", mockSrc ? !!mockRound : !!round);
 }
 function useDefaultLogo(){
-  showLogo("assets/logo.png", false);
+  // Portal & Kad Digital: logo bulat (sama dengan ikon PWA). PDF cetak: logo asal.
+  showLogo("assets/icon-512.png", true, "assets/logo.png", false);
   logoBytesP = fetch("assets/logo.png").then(r => r.arrayBuffer()).then(b => new Uint8Array(b));
 }
 function useCustomLogo(b64){

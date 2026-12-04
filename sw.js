@@ -1,9 +1,9 @@
 /* Service worker: membolehkan portal & Kad Digital dibuka walaupun tiada internet.
    Strategi: rangkaian dahulu, jika gagal guna salinan simpanan.
    Panggilan ke Apps Script (domain lain) tidak disentuh. */
-const CACHE = "dc-v4";
+const CACHE = "dc-v5";
 const CORE = ["./", "index.html", "assets/i18n.js", "assets/logo.png", "assets/hero-bg.webp",
-              "assets/icon-192.png", "assets/apple-touch-icon.png", "assets/favicon.png",
+              "assets/icon-192.png", "assets/icon-512.png", "assets/apple-touch-icon.png", "assets/favicon.png",
               "assets/OpenSans-Bold.woff", "manifest.webmanifest"];
 
 self.addEventListener("install", e => {
