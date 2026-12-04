@@ -160,7 +160,8 @@ const EMEL_ASAL = {
        'Cara mendapatkan kad:\n' +
        '1. Layari {LINK}\n' +
        '2. Masukkan No. IC anak dan Kod Khas di atas.\n' +
-       '3. Cetak kad (kertas A4, landskap, berwarna) atau tekan **Simpan ke Kad Saya** untuk ditunjukkan di phone.\n\n' +
+       '3. Tekan **Simpan ke Kad Saya**, kemudian **Muat Turun / Cetak** (kertas A4, landskap, berwarna).\n\n' +
+       'Kad bercetak **WAJIB diletakkan di dashboard kereta** semasa mengambil anak. Jika anak menggunakan **transporter**, sila berikan kad bercetak kepada transporter.\n\n' +
        'Kod ini adalah **sulit dan untuk kegunaan keluarga anda sahaja**. Jangan kongsi dengan orang lain. ' +
        'Jika kad hilang atau dicuri, sila maklumkan kepada pihak sekolah dengan segera.\n\n' +
        'Terima kasih.\n\n**Student Affairs, Admin & Operations Department**\nSekolah Tinta'
