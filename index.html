@@ -472,7 +472,7 @@ html[dir="rtl"] input#ic,html[dir="rtl"] input#kod{text-align:right}
     </div>
 
     <!-- Print & Download disorok: ibu bapa simpan ke Kad Saya, kemudian muat turun PDF dari situ -->
-    <div class="btnrow" hidden>
+    <div class="btnrow" id="fBtnRow" hidden>
       <button class="btn" id="btnPrint" type="button" disabled>
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>
         <span data-t="btnPrint"></span>
@@ -498,7 +498,7 @@ html[dir="rtl"] input#ic,html[dir="rtl"] input#kod{text-align:right}
     </div>
 
     <button class="link" id="btnAgain" type="button">
-      <span data-t="again"></span>
+      <span id="againText"></span>
       <svg class="flip" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
     </button>
   </main>
@@ -517,6 +517,10 @@ html[dir="rtl"] input#ic,html[dir="rtl"] input#kod{text-align:right}
       <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>
       <div><strong class="mt" data-t="mustPrintT"></strong><span class="mustTxt" id="mustW"></span></div>
     </div>
+    <button class="btn ghost" id="wDlAll" type="button">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+      <span id="wDlAllText"></span>
+    </button>
     <button class="btn" id="wShowAll" type="button">
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h6M7 14h10"/></svg>
       <span id="wShowAllText"></span>
@@ -675,6 +679,7 @@ function applyConfig(){
   $("noticeForm").innerHTML = DC.rich(tx("noticeForm"));
   $("noticePrint").innerHTML = DC.rich(tx("noticePrint"));
   $("mustF").innerHTML = $("mustW").innerHTML = DC.rich(t("mustPrint"));
+  $("againText").textContent = fromWallet ? t("wBackCards") : t("again");
   $("tncTitle").textContent = tx("tncTitle");
   $("warn").innerHTML = DC.rich(tx("warn"));
   $("tncList").innerHTML = (CFG.terms || []).map(tm => `<li>${DC.rich(DC.pick(tm, lang))}</li>`).join("");
@@ -1115,7 +1120,9 @@ $("btnPrint").addEventListener("click", printCard);
 $("vPrint").addEventListener("click", printCard);
 
 /* ---------- papar kad ---------- */
-async function showFound(ic, d){
+var fromWallet = false;
+async function showFound(ic, d, wmode){
+  fromWallet = !!wmode;
   const seq = ++foundSeq;
   const bytes = await kadKeluarga(d);
   if (seq !== foundSeq) return;
@@ -1134,10 +1141,14 @@ async function showFound(ic, d){
   $("vTitle").textContent = cardTitle() + " · " + (d.namaKad || d.nama);
   const safe = (d.namaKad || d.nama).replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toUpperCase();
   const fn = cardTitle().replace(/[^A-Za-z0-9]+/g, "-").toUpperCase();
-  const dl = $("btnDownload"); dl.href = objectUrl; dl.download = fn + "-" + (safe || ic.slice(-4)) + ".pdf";
+  const dl = $("btnDownload"); dl.href = objectUrl; dl.download = fn + "-" + (adik.length ? (adik.length + 1) + "-KAD-" : "") + (safe || ic.slice(-4)) + ".pdf";
   dl.removeAttribute("aria-disabled");
   $("btnPrint").disabled = false;
   renderSaveBtn();
+  // Dari Kad Saya: Cetak & Muat turun. Selepas isi IC + kod: Simpan ke Kad Saya sahaja.
+  $("fBtnRow").hidden = !fromWallet;
+  $("btnSaveW").hidden = fromWallet;
+  $("againText").textContent = fromWallet ? t("wBackCards") : t("again");
   state = "found"; $("heroText").textContent = t("foundHero");
   show(vFound);
   renderPreview(seq);
@@ -1153,7 +1164,7 @@ function resetForm(add){
   state = "form"; $("heroText").textContent = tx("heroText");
   renderTries(); show(vForm); input.focus();
 }
-$("btnAgain").addEventListener("click", () => resetForm(false));
+$("btnAgain").addEventListener("click", () => fromWallet ? showWallet() : resetForm(false));
 
 
 /* =========================================================
@@ -1226,6 +1237,8 @@ function renderWallet(){
     </div>`;
   }).join("");
   $("wShowAll").disabled = !valid.length;
+  $("wDlAll").disabled = !valid.length;
+  $("wDlAllText").textContent = valid.length > 1 ? t("wDlAll", { n: valid.length }) : t("wDlOne");
   $("wShowAllText").textContent = valid.length > 1 ? t("wShowAll", { n: valid.length }) : t("wShowOne");
   const last = Math.max(0, ...wallet.map(k => k.checked || 0));
   $("wChecked").textContent = t("wChecked", { t: fmtWhen(last) });
@@ -1260,6 +1273,42 @@ $("wList").addEventListener("keydown", e => {
 });
 $("wAdd").addEventListener("click", () => resetForm(true));
 $("wShowAll").addEventListener("click", () => openLive(-1));
+$("wDlAll").addEventListener("click", () => cetakSemua($("wDlAll")));
+
+/** Muat turun / cetak semua kad dalam Kad Saya dalam satu PDF (satu halaman setiap murid). */
+async function cetakSemua(btn){
+  if (API_URL.indexOf("http") !== 0) return;
+  const valid = wallet.filter(k => k.ok !== false);
+  if (!valid.length) return;
+  btn.disabled = true; const label = $("wDlAllText").textContent; $("wDlAllText").textContent = "…";
+  const ada = {}, list = []; let kodUtama = valid[0].kod, gagal = false;
+  try {
+    for (const k of valid){
+      if (ada[k.ic]) continue;
+      const d = await (await fetch(API_URL + "?ic=" + encodeURIComponent(k.ic) + "&kod=" + encodeURIComponent(k.kod) + "&dev=" + encodeURIComponent(DEV_ID))).json();
+      if (!d.ok){
+        if (d.error === "notfound"){ k.ok = false; k.why = "code"; }
+        else if (d.error === "moved"){ k.ok = false; k.why = "moved"; }
+        else gagal = true;
+        continue;
+      }
+      if (d.chop) store.set("dc_wchop", d.chop);
+      Object.assign(k, { ok: true, why: "", checked: Date.now() });
+      d.ic = k.ic;
+      const semua = [d].concat((d.adik || []).filter(a => a.nama).map(a => Object.assign({}, a, { chop: a.chop || d.chop, tarikh: a.tarikh || d.tarikh })));
+      semua.forEach(x => {
+        if (!x.ic || ada[x.ic] || !valid.some(v => v.ic === x.ic)) return;
+        ada[x.ic] = 1; list.push(x);
+      });
+    }
+    saveWallet();
+    if (!list.length){ renderWallet(); if (gagal) alert(t("errBusy")); return; }
+    const utama = Object.assign({}, list[0], { adik: list.slice(1).map(x => Object.assign({}, x, { adik: [] })) });
+    lastFound = { ic: utama.ic, kod: kodUtama, d: utama };
+    await showFound(utama.ic, utama, true);
+  } catch (e){ alert(t("errNet")); }
+  finally { btn.disabled = false; $("wDlAllText").textContent = label; }
+}
 $("btnBackW").addEventListener("click", showWallet);
 $("btnOpenW").addEventListener("click", showWallet);
 
@@ -1281,7 +1330,7 @@ async function cetakDariWallet(k, btn){
       Object.assign(k, { ok: true, why: "", checked: Date.now() }); saveWallet();
       d.adik = [];   // dari Kad Saya: cetak kad murid ini sahaja
       lastFound = { ic: k.ic, kod: k.kod, d };
-      await showFound(k.ic, d);
+      await showFound(k.ic, d, true);
     } else if (d.error === "notfound"){ k.ok = false; k.why = "code"; saveWallet(); renderWallet(); }
     else alert(t("errBusy"));
   } catch (e){ alert(t("errNet")); }
