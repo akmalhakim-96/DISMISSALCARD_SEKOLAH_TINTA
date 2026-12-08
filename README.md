@@ -139,6 +139,38 @@ Warna kad ikut hari (boleh dimaklumkan kepada guard):
 6. **Kod berubah?** Emel TIDAK dihantar automatik. Lajur **STATUS EMEL** menunjukkan `⚠ KOD BERUBAH – PERLU HANTAR` dan baris jadi **oren**; mesej amaran muncul bila kod diubah, bila menu jana kod digunakan, dan bila Sheet dibuka. Hantar melalui menu *yang belum dihantar / kod berubah*.
 7. Kuota Google: ±100 penerima sehari (Gmail biasa) atau ±1500 (Google Workspace). Baki dihantar esok dengan menu *yang belum dihantar*.
 
+## App Dismissal guru (`/guru/`)
+
+Ganti cara lama "taip nama dalam group WhatsApp". Cikgu snap atau taip **nombor plat kereta**, nama murid
+keluar sendiri, kemudian app susun **Group 1, Group 2, …** (saiz group ditetapkan di laman admin) dan
+membuka WhatsApp dengan mesej siap. Cikgu pilih group WhatsApp dan tekan Send.
+
+**Dari mana nama murid datang?**
+1. **Ibu bapa**: semasa ambil kad di portal, ibu bapa **wajib** isi sekurang-kurangnya satu nombor plat
+   (maksimum 5). Mereka boleh tambah atau buang plat bila-bila masa dalam **Kad Saya → 🚗**,
+   contohnya kereta mak saudara untuk hari ini. Plat disimpan dalam lajur **PLAT** (tab MURID) dan
+   dikongsi oleh adik-beradik yang berkongsi Kod Khas.
+2. **Cikgu**: plat yang tiada dalam data boleh diisi terus semasa imbas (nama + kelas, boleh tambah
+   adik-beradik), atau dalam tab **Data** (tambah satu-satu / import banyak sekaligus / CSV dari app lama).
+   Disimpan dalam tab **PLAT GURU**. Jika ibu bapa mengisi plat yang sama, data ibu bapa digunakan.
+3. Plat tak jelas? Taip **nama murid** (3 huruf ke atas) dan pilih daripada senarai.
+
+**Setup (sekali sahaja)**
+1. Tampal `apps-script/Code.gs` terkini → **Deploy → Manage deployments → Edit → New version**.
+2. Muat semula Sheet. Menu **🚗 Dismissal Card → 🔑 Jana link guru baru…** dan salin link
+   (`https://dismissal.sekolahtinta.my/guru/#k=…`) ke butang Dismissal dalam **OSC**.
+   Tiada PIN: link itulah kuncinya. Jangan kongsi kepada ibu bapa/umum. Jika bocor, jana link baru
+   (link lama terus mati) dan tampal semula dalam OSC.
+3. Baca gambar plat (pilihan tetapi disyorkan): buka **aistudio.google.com → Get API key → Create API key**,
+   kemudian menu **🤖 Tetapkan kunci Gemini…**. Tanpa kunci, cikgu masih boleh taip plat.
+   Gambar kereta dihantar ke Google (Gemini) untuk dibaca dan tidak disimpan oleh app.
+4. Laman admin → **Maklumat kad → kereta setiap group** (lalai 10).
+5. Maklumkan ibu bapa untuk buka portal semula dan isi nombor plat. Menu **🚗 Semak plat** menunjukkan
+   berapa murid belum ada plat.
+
+Setiap group yang dihantar direkod dalam tab **LOG DISMISSAL** (disimpan 30 hari). Tab **Sejarah** dalam
+app menunjukkan group hari ini daripada semua cikgu, dan nombor group dikongsi antara cikgu.
+
 ## Bahasa portal
 
 Portal guna **English** sebagai bahasa utama. Parent boleh tukar ke **BM** atau **عربي** (susun atur kanan-ke-kiri) di penjuru atas. Pilihan bahasa diingat dalam pelayar. Teks antara muka tetap ada dalam `assets/i18n.js`.

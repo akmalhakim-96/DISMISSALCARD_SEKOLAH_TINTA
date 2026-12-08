@@ -1,7 +1,7 @@
 /* Service worker: membolehkan portal & Kad Digital dibuka walaupun tiada internet.
    Strategi: rangkaian dahulu, jika gagal guna salinan simpanan.
    Panggilan ke Apps Script (domain lain) tidak disentuh. */
-const CACHE = "dc-v10";
+const CACHE = "dc-v11";
 const CORE = ["./", "index.html", "assets/i18n.js", "assets/logo.png", "assets/hero-bg.webp",
               "assets/icon-192.png", "assets/icon-512.png", "assets/apple-touch-icon.png", "assets/favicon.png",
               "assets/OpenSans-Bold.woff", "manifest.webmanifest"];
@@ -21,6 +21,6 @@ self.addEventListener("fetch", e => {
     fetch(req).then(res => {
       if (res.ok && res.type === "basic"){ const cp = res.clone(); caches.open(CACHE).then(c => c.put(req, cp)); }
       return res;
-    }).catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || (req.mode === "navigate" ? caches.match("index.html") : undefined)))
+    }).catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || (req.mode === "navigate" ? caches.match(url.pathname.indexOf("/guru/") >= 0 ? "guru/index.html" : "index.html") : undefined)))
   );
 });

@@ -131,6 +131,10 @@ input:focus,textarea:focus,select:focus{outline:3px solid var(--cyan);outline-of
       <div><label for="year">Tahun</label><input type="text" id="year" maxlength="12" placeholder="2027"></div>
     </div>
     <div class="msg info">Pada kad: <b id="cardPrev">DISMISSAL CARD 2027</b></div>
+    <div class="row">
+      <div><label for="groupSize">🚗 App Dismissal guru: kereta setiap group</label>
+        <select id="groupSize"><option>5</option><option>6</option><option>8</option><option selected>10</option><option>12</option><option>15</option><option>20</option></select></div>
+    </div>
   </section>
 
   <!-- 2. Logo -->
@@ -383,6 +387,7 @@ function openEditor(cfg){
   const m = DC.merge(CFG);
   buildForm();
   $("year").value = m.year; $("cardTitle").value = m.cardTitle;
+  $("groupSize").value = String([5, 6, 8, 10, 12, 15, 20].indexOf(Number(CFG.groupSize)) >= 0 ? Number(CFG.groupSize) : 10);
   TEXTS.forEach(f => setMl(document, f.k, m.text[f.k]));
   setMl($("tncTitleFld"), "tncTitle", m.text.tncTitle);
   setMl($("returnFld"), "returnLabel", m.text.returnLabel);
@@ -406,6 +411,7 @@ function readForm(){
   text.warn = getMl($("warnFld"), "warn");
   return {
     year: $("year").value.trim(), cardTitle: $("cardTitle").value.trim(),
+    groupSize: Number($("groupSize").value) || 10,
     logoShape: document.querySelector("input[name=shape]:checked").value,
     text, terms: readTerms().filter(t => t.en || t.ms || t.ar).map(t => ({ en: t.en, ms: t.ms, ar: t.ar })),
     address: $("address").value.trim(),

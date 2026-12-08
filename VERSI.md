@@ -7,7 +7,18 @@
 | **v4** | `f67213d` | v3 + **satu phone untuk satu murid**: phone lain auto log keluar, butang Log masuk semula, kad perlu disahkan dalam 24 jam |
 | **v5** | `2d773b6` | v4 + **kod keluarga**: Kod Khas sama untuk adik-beradik, semua kad sekali gus, menu satukan & semak kod |
 | **v6** | `70f972c` | v5 + **app PWA** dengan logo baharu, butang Pasang app, panduan iPhone, pintasan Tunjuk Kad |
-| **v7** | (commit selepas v6) | v6 + logo bulat di portal + **emel Kod Khas kepada ibu bapa** (lajur EMAIL, templat di admin, menu hantar emel di Sheet, amaran bila kod berubah, lajur STATUS EMEL) + halaman keputusan hanya butang Simpan ke Kad Saya |
+| **v7** | `903da89` | v6 + logo bulat di portal + **emel Kod Khas kepada ibu bapa** (lajur EMAIL, templat di admin, menu hantar emel di Sheet, amaran bila kod berubah, lajur STATUS EMEL) + halaman keputusan hanya butang Simpan ke Kad Saya |
+| **v8** | (commit selepas v7) | v7 + **app Dismissal guru** (`/guru/`: snap/taip plat → Group → WhatsApp) + ibu bapa isi **nombor plat kereta** dalam portal & Kad Saya (lajur PLAT) + tab PLAT GURU & LOG DISMISSAL + Gemini baca gambar plat |
+
+## Kembali ke v7
+
+```
+git checkout 903da89 -- index.html admin.html sw.js assets/i18n.js apps-script/Code.gs README.md
+git rm -r -q guru
+git commit -m "Kembali ke v7" && git push
+```
+
+Selepas itu tampal Code.gs v7 ke Apps Script dan Deploy → New version.
 
 ## Kembali ke v6
 
