@@ -167,7 +167,10 @@ input:focus,textarea:focus,select:focus{outline:3px solid var(--cyan);outline-of
     <p class="d">Dipaparkan di portal untuk ibu bapa baca (kad PDF hanya 1 halaman). Maksimum 10 perkara. Gunakan <b>**teks**</b> untuk huruf tebal.</p>
     <div class="fld" id="tncTitleFld"></div>
     <div id="termList" style="display:flex;flex-direction:column;gap:12px"></div>
-    <button class="btn ghost sm" id="btnAddTerm" type="button" style="align-self:flex-start">+ Tambah perkara</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn ghost sm" id="btnAddTerm" type="button">+ Tambah perkara</button>
+      <button class="btn ghost sm" id="btnTermAsal" type="button">↺ Guna T&amp;C asal (terkini)</button>
+    </div>
     <div class="fld" id="returnFld"></div>
     <div class="fld"><label for="address">Alamat pemulangan</label><small>Satu baris setiap baris alamat. Baris pertama boleh ditebalkan dengan **…**.</small><textarea id="address" maxlength="500" rows="6"></textarea></div>
     <div class="fld" id="warnFld"></div>
@@ -363,6 +366,10 @@ $("termList").addEventListener("click", e => {
   if (b.dataset.act === "up" && i > 0) [list[i - 1], list[i]] = [list[i], list[i - 1]];
   if (b.dataset.act === "down" && i < list.length - 1) [list[i + 1], list[i]] = [list[i], list[i + 1]];
   renderTerms(list); markDirty();
+});
+$("btnTermAsal").addEventListener("click", () => {
+  if (!confirm("Ganti semua Terma & Syarat dengan versi asal terkini (8 perkara)? Tekan Simpan selepas itu.")) return;
+  renderTerms(DC.DEFAULTS.terms.map(t => Object.assign({}, t))); markDirty();
 });
 $("btnAddTerm").addEventListener("click", () => {
   const list = readTerms(); if (list.length >= MAX_TERMS) return;
