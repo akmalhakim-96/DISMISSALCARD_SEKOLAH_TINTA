@@ -46,7 +46,7 @@ const KOD_PANJANG = 6;
 const KOD_HURUF = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // tiada O/0/I/1/L supaya tak keliru
 const TZ = 'Asia/Kuala_Lumpur';
 // Link portal (digunakan dalam emel kepada ibu bapa)
-const PORTAL_URL = 'https://dismissal.kokurikulumsekolahtinta.com/';
+const PORTAL_URL = 'https://dismissal.sekolahtinta.my/';
 // Kod keluarga: adik-beradik yang berkongsi KOD KHAS yang sama dapat semua kad sekali gus
 const KELUARGA_MIN_KOD = 1;   // admin bebas guna kod apa-apa panjang (naikkan nombor ini jika mahu had)
 const KELUARGA_MAKS = 6;      // lebih daripada ini = dianggap kesilapan, beri kad murid itu sahaja

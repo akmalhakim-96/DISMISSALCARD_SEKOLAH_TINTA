@@ -65,13 +65,13 @@ Templat: `_templat/templat-google-sheet.csv` (File → Import dalam Google Sheet
 1. Dalam `index.html`, tukar `TAMPAL_LINK_APPS_SCRIPT_DI_SINI` kepada URL `/exec` tadi.
 2. Tukar `TAHUN_KAD` jika perlu (tajuk kad: "DISMISSAL CARD 2027").
 3. **Settings → Pages → Branch: main / root → Save**.
-4. Link portal: `https://dismissal.kokurikulumsekolahtinta.com/` (fail `CNAME`). DNS Hostinger: rekod CNAME `dismissal` → `akmalhakim-96.github.io`.
+4. Link portal: `https://dismissal.sekolahtinta.my/` (fail `CNAME`). DNS (pembekal domain sekolahtinta.my): rekod CNAME `dismissal` → `akmalhakim-96.github.io`.
 
 > Repo ini **private**. GitHub Pages untuk repo private perlukan pelan GitHub Pro/Team. Jika tiada, jadikan repo public. Itu selamat kerana tiada data murid atau chop dalam laman web (folder `_chop`, `_templat` dan `apps-script` tidak diterbitkan oleh Pages).
 
 ## Laman admin (`/admin.html`)
 
-Buka `https://dismissal.kokurikulumsekolahtinta.com/admin.html`. Admin boleh ubah:
+Buka `https://dismissal.sekolahtinta.my/admin.html`. Admin boleh ubah:
 
 - **Maklumat kad:** tajuk kad (contoh `DISMISSAL CARD`) dan tahun.
 - **Logo:** muat naik logo baharu. Pilih **Bulat** untuk logo bulat: logo dipotong jadi bulatan tanpa latar petak, di portal dan pada kad.
