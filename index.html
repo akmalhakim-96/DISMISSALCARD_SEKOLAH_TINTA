@@ -117,11 +117,18 @@ form{display:flex;flex-direction:column;gap:16px}
 .prow input{flex:1;min-width:0;height:46px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font:inherit;font-size:17px;font-weight:800;letter-spacing:1px;text-transform:uppercase;direction:ltr;background:#fff;color:var(--ink)}
 .prow input::placeholder{font-weight:600;letter-spacing:0;text-transform:none;color:#98a2bd}
 .prow .btn{width:auto!important;flex:none;padding:0 18px;height:46px;min-height:46px;margin:0}
-#pdEd .pb-head strong{display:none}
 .pmsg{font-size:12.5px;font-weight:700;min-height:1em;line-height:1.45}
 .pmsg:empty{display:none}
 .pmsg.ok{color:#1a6a2a}.pmsg.err{color:var(--red-ink)}.pmsg.info{color:var(--muted)}
-.ptemp{font-size:12.5px;line-height:1.5;color:#5b4400;background:#fff4cf;border-radius:10px;padding:8px 10px}
+.ptemp{font-size:13px;line-height:1.55;color:#5b4400;background:#fff4cf;border-radius:10px;padding:10px 12px}
+.pinfo{font-size:13.5px;line-height:1.55;color:#14306e;background:#eaf1ff;border-radius:10px;padding:10px 12px}
+.pinfo b,.pinfo strong{color:var(--navy)}
+.pd-in .pwj{display:inline-block;align-self:flex-start;background:var(--red-bg);color:var(--red-ink);font-size:11.5px;font-weight:800;letter-spacing:.5px;border-radius:999px;padding:3px 10px;text-transform:uppercase}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.psum{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1.5px solid #b9cdf5;background:#f4f8ff;border-radius:12px;padding:10px 12px}
+.psum .pl-l{font-size:12.5px;font-weight:700;color:var(--muted);flex-basis:100%}
+.psum .pchips{flex:1;min-width:0}
+.psum .link{min-height:36px}
 dialog.pdlg{border:none;border-radius:18px;padding:0;width:min(460px,calc(100% - 24px));max-height:calc(100dvh - 24px);box-shadow:0 20px 60px rgba(7,26,92,.35)}
 dialog.pdlg::backdrop{background:rgba(7,26,92,.55)}
 .pd-in{padding:18px;display:flex;flex-direction:column;gap:12px}
@@ -511,7 +518,11 @@ html[dir="rtl"] input#ic,html[dir="rtl"] input#kod{text-align:right}
     </div>
 
     <!-- Nombor plat kereta pengambil (dibaca oleh app Dismissal guru) -->
-    <section class="platbox" id="platBox" hidden></section>
+    <div class="psum" id="platBox" hidden>
+      <span class="pl-l">🚗 <span data-t="platTitle"></span></span>
+      <span class="pchips" id="pSumChips"></span>
+      <button class="link" id="pSumEdit" type="button" data-t="platEdit"></button>
+    </div>
 
     <div class="alert red must">
       <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>
@@ -535,11 +546,13 @@ html[dir="rtl"] input#ic,html[dir="rtl"] input#kod{text-align:right}
 
   <dialog class="pdlg" id="platDlg">
     <div class="pd-in">
-      <h3 data-t="platDlgTitle"></h3>
+      <span class="pwj" id="pdWajib" data-t="platWajib"></span>
+      <h3 id="pdTitle"></h3>
       <p class="pdn" id="pdNames"></p>
-      <div class="ptemp" data-t="platTemp"></div>
+      <div class="pinfo" id="pdInfo"></div>
+      <div class="ptemp" id="pdTemp"></div>
       <div class="platbox" id="pdEd"></div>
-      <button class="btn" id="pdDone" type="button" data-t="platDone"></button>
+      <button class="btn" id="pdDone" type="button"></button>
     </div>
   </dialog>
 
@@ -719,7 +732,7 @@ function applyConfig(){
   $("noticeForm").innerHTML = DC.rich(tx("noticeForm"));
   $("noticePrint").innerHTML = DC.rich(tx("noticePrint"));
   $("mustF").innerHTML = $("mustW").innerHTML = DC.rich(t("mustPrint"));
-  try { pedFound.render(); pedDlg.render(); } catch (e) {}   // belum wujud semasa permulaan
+  try { pedDlg.render(); renderPlatSum(); renderPlatDlg(); } catch (e) {}   // belum wujud semasa permulaan
   $("againText").textContent = fromWallet ? t("wBackCards") : t("again");
   $("tncTitle").textContent = tx("tncTitle");
   $("warn").innerHTML = DC.rich(tx("warn"));
@@ -1192,7 +1205,7 @@ async function showFound(ic, d, wmode){
   // Plat: hanya bila enjin sekolah sudah menyokongnya (medan "plat" ada dalam jawapan)
   const adaPlat = !fromWallet && Array.isArray(d.plat) && lastFound && lastFound.ic === ic;
   $("platBox").hidden = !adaPlat;
-  if (adaPlat) pedFound.set({ ic, kod: lastFound.kod, plat: d.plat });
+  if (adaPlat){ renderPlatSum(); bukaPlatWajib(); }
   $("againText").textContent = fromWallet ? t("wBackCards") : t("again");
   state = "found"; $("heroText").textContent = t("foundHero");
   show(vFound);
@@ -1393,8 +1406,7 @@ const cantikPlat = k => { const m = normPlat(k).match(/^([A-Z]+)(\d+)([A-Z]*)$/)
 const PLAT_MAKS = 5;
 /** Editor plat (cip + input). Dipakai dalam paparan kad dan dialog Kad Saya. */
 function platEditor(root, onSaved){
-  root.innerHTML = `<div class="pb-head"><span class="pb-ico" aria-hidden="true">🚗</span><div><strong data-t="platTitle"></strong><small data-t="platHint"></small></div></div>
-    <div class="pchips"></div>
+  root.innerHTML = `<div class="pchips"></div>
     <form class="prow" novalidate><input autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14" enterkeyhint="done">
       <button class="btn" type="submit" data-t="platAdd"></button></form>
     <div class="pmsg" aria-live="polite"></div>`;
@@ -1440,19 +1452,58 @@ function platEditor(root, onSaved){
   });
   return { set(c){ ctx = { ic: c.ic, kod: c.kod, plat: (c.plat || []).slice() }; lastMsg = null; inp.value = ""; render(); }, render };
 }
-const pedFound = platEditor($("platBox"), () => renderSaveBtn());
-const pedDlg = platEditor($("pdEd"), () => renderWallet());
-let dlgKad = null;
-function bukaPlatDlg(k){
-  dlgKad = k;
-  const nama = wallet.filter(x => x.kod === k.kod && x.ok !== false).map(x => x.namaKad || x.nama);
-  $("pdNames").textContent = t("platFamily", { names: nama.join(", ") });
-  $("platDlg").querySelectorAll(":scope > .pd-in > [data-t]").forEach(el => { el.textContent = t(el.dataset.t); });
-  pedDlg.set({ ic: k.ic, kod: k.kod, plat: k.plat || [] });
-  const dl = $("platDlg");
-  if (dl.showModal) dl.showModal(); else dl.setAttribute("open", "");
+/* Satu dialog untuk dua keadaan:
+   - "wajib": terus muncul selepas IC + Kod Khas betul. Mesti ada sekurang-kurangnya 1 plat sebelum Teruskan.
+   - "wallet": dari Kad Saya (🚗), untuk tambah/buang plat bila-bila masa. */
+let dlgMode = "wallet", dlgKad = null;
+const pedDlg = platEditor($("pdEd"), () => { renderPlatDlg(); renderPlatSum(); renderSaveBtn(); if (state === "wallet") renderWallet(); });
+function dlgPlat(){ return dlgMode === "wajib" ? ((lastFound && lastFound.d.plat) || []) : ((dlgKad && wallet.find(x => x.kod === dlgKad.kod) || dlgKad || {}).plat || []); }
+function renderPlatDlg(){
+  const wj = dlgMode === "wajib";
+  $("pdWajib").hidden = !wj; $("pdWajib").textContent = t("platWajib");
+  $("pdTitle").textContent = t(wj ? "platWajibTitle" : "platDlgTitle");
+  $("pdInfo").innerHTML = DC.rich(t("platInfo"));
+  $("pdTemp").hidden = wj; $("pdTemp").textContent = t("platTemp");
+  const n = dlgPlat().length;
+  $("pdDone").textContent = t(wj ? "platNext" : "platDone");
+  $("pdDone").disabled = wj && !n;
+  let nama = [];
+  if (wj && lastFound) nama = [lastFound.d.namaKad || lastFound.d.nama].concat((lastFound.d.adik || []).filter(a => a.nama).map(a => a.namaKad || a.nama));
+  else if (dlgKad) nama = wallet.filter(x => x.kod === dlgKad.kod && x.ok !== false).map(x => x.namaKad || x.nama);
+  $("pdNames").textContent = nama.length ? t("platFamily", { names: nama.join(", ") }) : "";
 }
-$("pdDone").addEventListener("click", () => { const dl = $("platDlg"); if (dl.close) dl.close(); else dl.removeAttribute("open"); renderWallet(); });
+function bukaDlg(){
+  renderPlatDlg();
+  const dl = $("platDlg");
+  if (!dl.open){ if (dl.showModal) dl.showModal(); else dl.setAttribute("open", ""); }
+  setTimeout(() => { const i = $("pdEd").querySelector("input"); if (i) i.focus(); }, 50);
+}
+function tutupDlg(){ const dl = $("platDlg"); if (dl.close) dl.close(); else dl.removeAttribute("open"); }
+function bukaPlatWajib(){
+  if (!lastFound) return;
+  dlgMode = "wajib"; dlgKad = null;
+  pedDlg.set({ ic: lastFound.ic, kod: lastFound.kod, plat: lastFound.d.plat || [] });
+  bukaDlg();
+}
+function bukaPlatDlg(k){
+  dlgMode = "wallet"; dlgKad = k;
+  pedDlg.set({ ic: k.ic, kod: k.kod, plat: k.plat || [] });
+  bukaDlg();
+}
+function renderPlatSum(){
+  const pl = (lastFound && lastFound.d.plat) || [];
+  $("pSumChips").innerHTML = pl.map(p => `<span class="pchip" style="padding-inline-end:10px">${esc(p)}</span>`).join("");
+  $("platBox").querySelectorAll("[data-t]").forEach(el => { el.textContent = t(el.dataset.t); });
+}
+$("pSumEdit").addEventListener("click", bukaPlatWajib);
+// Wajib: tidak boleh ditutup (Esc) selagi tiada plat
+$("platDlg").addEventListener("cancel", e => { if (dlgMode === "wajib" && !dlgPlat().length) e.preventDefault(); });
+$("pdDone").addEventListener("click", () => {
+  if (dlgMode === "wajib" && !dlgPlat().length) return;
+  tutupDlg(); renderSaveBtn(); renderPlatSum();
+  if (state === "wallet") renderWallet();
+  else if (dlgMode === "wajib") $("btnSaveW").scrollIntoView({ block: "center", behavior: "smooth" });
+});
 
 /** Semak semula setiap kad dengan sekolah (kod mungkin telah ditukar). */
 let semakP = null;
