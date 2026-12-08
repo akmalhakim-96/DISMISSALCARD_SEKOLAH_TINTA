@@ -30,7 +30,7 @@ daripada ibu bapa.
 
 **Matlamat**
 - Halaman guru `dismissal.sekolahtinta.my/guru/` yang meniru aliran prototaip:
-  - Tab Imbas dan Sejarah.
+  - Tab Imbas, Sejarah dan Data.
   - Taip plat, ambil satu gambar, pilih banyak gambar.
   - Slot group (saiz ditetapkan admin) dan baris giliran untuk group seterusnya.
   - Pratonton mesej, butang hijau WhatsApp (`wa.me/?text=`), salin mesej, kosongkan group.
@@ -45,8 +45,8 @@ daripada ibu bapa.
 - Bukan pengganti WhatsApp. Tiada skrin penerima, tiada notifikasi dalam app.
 - Plat tidak dicetak pada kad, kerana plat boleh berubah dan kad tidak perlu dicetak semula.
 - Tiada scan QR pada kad (cadangan lama ditangguhkan).
-- Tab Admin prototaip (tambah pelajar, import, urus admin) tidak dibawa. Data murid diurus
-  dalam Sheet/admin.html seperti sekarang.
+- "Urus admin" (lulus permintaan admin) prototaip tidak dibawa, kerana akses dikawal oleh link
+  rahsia. Tetapan sekolah/saiz group dipindah ke admin.html.
 
 **Anti-matlamat** (gagal walaupun "berfungsi")
 - Kunci Gemini atau data murid masuk ke repo awam.
@@ -119,7 +119,7 @@ cth `dismissal.sekolahtinta.my/guru/#k=8f3K…` (≥ 24 aksara rawak).
 - Rupa dan aliran disalin daripada prototaip (header biru, tab pil, slot kuning, plat hitam,
   bar WhatsApp hijau, dok input di atas papan kekunci).
 - Logo = logo PWA bulat sedia ada.
-- Tab: **Imbas**, **Sejarah**. Tiada tab Admin.
+- Tab: **Imbas**, **Sejarah**, **Data**.
 - Semasa dibuka:
   - `GET ?action=guruData&k=…` mengembalikan `{size, students:[{plat:[...], nama, kelas}]}`
     (tiada IC, tiada kod).
@@ -127,13 +127,30 @@ cth `dismissal.sekolahtinta.my/guru/#k=8f3K…` (≥ 24 aksara rawak).
     tab kembali aktif, supaya plat baru ibu bapa cepat sampai.
 - Padanan plat dibuat dalam phone (pantas, tanpa tunggu rangkaian).
 - Nama murid dalam mesej menggunakan NAMA KAD (nama pendek) jika ada, jika tidak NAMA.
-- **Plat tiada dalam data:**
-  - Dari gambar: input diisi untuk disemak, seperti prototaip.
-  - Dari taip: helaian "Plat baru" untuk isi nama + kelas.
-    - Disimpan ke tab Sheet baru **PLAT GURU** (plat, nama, kelas, guru-tarikh).
-    - Data ini digabung dalam `guruData` supaya cikgu lain juga nampak.
-    - Admin boleh semak/padam di Sheet.
-  - Butang "Tambah tanpa nama" dikekalkan.
+- **Plat tiada dalam data (masukkan manual, sama seperti sistem lama):**
+  - **Taip plat yang tiada**: helaian "Plat baru" terus terbuka.
+    - Isi Nama pelajar + Kelas.
+    - "+ Tambah adik-beradik" untuk lebih seorang.
+    - Tekan **Simpan & tambah**. Murid masuk ke group dan disimpan ke tab Sheet **PLAT GURU**
+      (plat, nama, kelas, tarikh), supaya kali seterusnya plat itu terus dikenali oleh semua cikgu.
+    - "Tambah tanpa nama" dan "Batal" dikekalkan.
+  - **Dari gambar**: plat yang dibaca diisi ke kotak input untuk disemak, seperti sistem lama.
+    - Jika AI tersalah baca, cikgu betulkan.
+    - Jika plat memang tiada, tekan Tambah, dan helaian "Plat baru" terbuka.
+  - **Pilih banyak gambar**: plat yang tiada ditanda oren dalam senarai, dengan butang
+    "Isi nama & kelas".
+  - **Cari nama**: kotak input juga menerima nama murid (≥ 3 huruf), dan cadangan nama keluar.
+    Berguna bila kereta tiada plat berdaftar atau plat tidak jelas.
+    *(tambahan saya)*
+- **Tab Data** (ganti tab Admin lama; semua cikgu dengan link boleh guna):
+  - **Tambah pelajar**: plat + nama + kelas, seperti borang lama.
+  - **Import banyak sekaligus**: format sama seperti sistem lama, iaitu baris plat diikuti baris
+    nama + kelas, atau Excel (Plat, Nama, Kelas), dengan pratonton sebelum import.
+  - **Senarai data**: semua plat dengan carian.
+    - Plat daripada ibu bapa (Sheet MURID) ditanda "Ibu bapa" dan hanya boleh dilihat.
+    - Plat yang dimasukkan cikgu (PLAT GURU) boleh diubah/dipadam.
+  - Muat turun CSV.
+  - Jika plat yang sama kemudian diisi oleh ibu bapa, data ibu bapa diutamakan.
 - **Gambar:**
   - Phone kecilkan ke ≤ 1400 px JPEG 0.85, kemudian
     `POST {action:'bacaPlat', k, images:[base64…]}` (≤ 5 per panggilan).
@@ -158,7 +175,7 @@ Tindakan baru:
 |---|---|---|
 | `plat` (POST) | IC + Kod | Baca/tulis lajur PLAT untuk keluarga |
 | `guruData` (GET) | `GURU_KEY` | Senarai plat→nama/kelas + saiz group |
-| `guruPlat` (POST) | `GURU_KEY` | Tambah baris PLAT GURU |
+| `guruPlat` (POST) | `GURU_KEY` | Tambah / ubah / padam / import baris PLAT GURU |
 | `bacaPlat` (POST) | `GURU_KEY` | Hantar gambar ke Gemini |
 | `groupSave` / `groupHariIni` | `GURU_KEY` | Log dan sejarah hari ini |
 
