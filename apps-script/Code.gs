@@ -91,7 +91,7 @@ function doGet(e) {
       if (!o) tuntutPeranti(ic, dev);
     }
     return json({ ok: true, nama: murid.nama, namaKad: murid.namaKad || murid.nama, kelas: murid.kelas,
-                  adik: murid.adik.map(ringkas_) });
+                  plat: murid.plat.map(cantikPlat), adik: murid.adik.map(ringkas_) });
   }
 
   let chop;
@@ -106,6 +106,7 @@ function doGet(e) {
     nama: murid.nama,
     namaKad: murid.namaKad || murid.nama,
     kelas: murid.kelas,
+    plat: murid.plat.map(cantikPlat),
     tarikh: Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm'),
     chop: chop
   };
@@ -484,13 +485,18 @@ const LAJUR = {
   cetak:  /^(TARIKH CETAK|TARIKH MUAT TURUN|DICETAK|LAST DOWNLOAD)$/,
   emel:   /^(E-?MEL|EMAIL|E-MAIL|EMEL IBU ?BAPA|EMAIL IBU ?BAPA|EMAIL PARENTS?|PARENT EMAIL|EMEL PENJAGA)$/,
   emelTarikh: /^(TARIKH EMEL|EMEL DIHANTAR|TARIKH E-?MAIL|EMAIL SENT)$/,
-  emelStatus: /^STATUS EMEL$/
+  emelStatus: /^STATUS EMEL$/,
+  plat:   /^(PLAT|NO\.? ?PLAT|NOMBOR PLAT|NO\.? PLAT KERETA|PLATE|CAR PLATE|PLATE NO\.?)$/
 };
 
-function getSheet() {
+function getSS_() {
   const id = extractId(SHEET_ID);
   const ss = (id && id.indexOf('TAMPAL') !== 0) ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
   if (!ss) throw new Error('SHEET_ID belum diisi dalam Code.gs');
+  return ss;
+}
+function getSheet() {
+  const ss = getSS_();
   const sh = SHEET_TAB ? ss.getSheetByName(SHEET_TAB) : ss.getSheets()[0];
   if (!sh) throw new Error('Tab "' + SHEET_TAB + '" tidak dijumpai dalam Sheet');
   return sh;
@@ -524,6 +530,7 @@ function cariMurid(ic, kod) {
       nama: String(row[c.nama]).trim(),
       namaKad: c.namaKad >= 0 ? String(row[c.namaKad]).trim() : '',
       kelas: String(row[c.kelas]).trim(),
+      plat: c.plat >= 0 ? platDariSel_(row[c.plat]) : [],
       sh: d.sh,
       lajurCetak: c.cetak
     };
@@ -552,7 +559,7 @@ function cariMurid(ic, kod) {
   }
   return m;
 }
-const ringkas_ = m => ({ ic: m.ic, nama: m.nama, namaKad: m.namaKad || m.nama, kelas: m.kelas });
+const ringkas_ = m => ({ ic: m.ic, nama: m.nama, namaKad: m.namaKad || m.nama, kelas: m.kelas, plat: (m.plat || []).map(cantikPlat) });
 
 function catatCetak(m) {
   if (m.lajurCetak < 0) return;
@@ -685,6 +692,10 @@ function onOpen() {
     .addItem('📧 Hantar emel ujian kepada saya', 'hantarEmelUjian')
     .addItem('📧 Semak status emel (siapa perlu dihantar)', 'semakStatusEmel')
     .addSeparator()
+    .addItem('🔑 Jana link guru baru (app Dismissal)…', 'janaLinkGuru')
+    .addItem('🤖 Tetapkan kunci Gemini (baca gambar plat)…', 'tetapkanKunciGemini')
+    .addItem('🚗 Semak plat (murid belum ada plat)', 'semakPlat')
+    .addSeparator()
     .addItem('Jana semula SEMUA kod…', 'janaSemulaSemuaKod')
     .addItem('Log keluar semua phone parent…', 'resetSemuaPeranti')
     .addToUi();
@@ -715,6 +726,14 @@ const TEKS_KUNCI = ['heroTitle', 'heroText', 'noticeFormTitle', 'noticeForm', 'n
 function doPost(e) {
   let body = {};
   try { body = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (err) { return json({ ok: false, error: 'format' }); }
+
+  // Tindakan ibu bapa (IC + Kod Khas) dan guru (kunci link) — tidak perlu kata laluan admin
+  try {
+    if (body.action === 'plat') return json(simpanPlat_(body));
+    if (GURU_TINDAKAN.indexOf(body.action) >= 0) return json(guru_(body));
+  } catch (err) {
+    return json({ ok: false, error: 'server', mesej: String(err.message || err) });
+  }
 
   const props = PropertiesService.getScriptProperties();
   const pass = props.getProperty('ADMIN_PASSWORD');
@@ -793,6 +812,7 @@ function simpanConfig(c) {
     logoVer: old.logoVer || 0,
     printBack: c.printBack !== false,
     address: teks_(c.address, 500).trim(),
+    groupSize: Math.min(20, Math.max(5, Number(c.groupSize) || 10)),
     text: {},
     terms: []
   };
@@ -1078,4 +1098,306 @@ function ujiSistem() {
   L.forEach(s => Logger.log(s));
   const ui = uiOrNull_();
   if (ui) { try { ui.alert('Semak sistem', L.join('\n'), ui.ButtonSet.OK); } catch (e) {} }
+}
+
+/* =========================================================
+   NOMBOR PLAT & APP DISMISSAL GURU (dismissal.sekolahtinta.my/guru/)
+   - Ibu bapa isi plat kereta dalam portal (lajur PLAT, tab MURID).
+   - Cikgu buka /guru/#k=KUNCI (link dalam OSC). Kunci dalam Script Properties GURU_KEY.
+   - Gambar plat dibaca oleh Gemini. Kunci dalam Script Properties GEMINI_KEY.
+   ========================================================= */
+const PLAT_MAKS = 5;
+const TAB_PLAT_GURU = 'PLAT GURU';
+const TAB_LOG = 'LOG DISMISSAL';
+const LOG_SIMPAN_HARI = 30;
+const GURU_MAX_SALAH = 30;   // kunci salah dalam 10 minit sebelum dikunci
+const GURU_TINDAKAN = ['guruData', 'guruPlat', 'bacaPlat', 'groupSave', 'groupHariIni'];
+const GEMINI_MODEL_ASAL = 'gemini-2.5-flash';
+
+/** Plat → huruf besar & nombor sahaja (VLH522). '' jika tidak sah. */
+function normPlat(raw) {
+  const s = String(raw == null ? '' : raw).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return s.length >= 2 && s.length <= 12 && /\d/.test(s) ? s : '';
+}
+/** VLH522 → "VLH 522", WXY1234A → "WXY 1234 A" */
+function cantikPlat(key) {
+  const k = normPlat(key) || String(key || '');
+  const m = k.match(/^([A-Z]+)(\d+)([A-Z]*)$/);
+  return m ? [m[1], m[2], m[3]].filter(Boolean).join(' ') : k;
+}
+function platDariSel_(v) {
+  const out = [];
+  String(v == null ? '' : v).split(/[,;\/\n]+/).forEach(p => { const k = normPlat(p); if (k && out.indexOf(k) < 0) out.push(k); });
+  return out;
+}
+const bersih_ = (v, max) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().toUpperCase().slice(0, max || 80);
+const teksSel_ = v => String(v == null ? '' : v).replace(/^'/, '');
+
+/** Pastikan lajur bertajuk wujud dalam baris 1. Pulangkan indeks (0-based). */
+function pastikanLajur_(sh, tajuk, re) {
+  const lc = Math.max(1, sh.getLastColumn());
+  const head = sh.getRange(1, 1, 1, lc).getDisplayValues()[0].map(h => String(h).trim().toUpperCase().replace(/\s+/g, ' '));
+  const i = head.findIndex(h => re.test(h));
+  if (i >= 0) return i;
+  let n = head.length;
+  while (n > 0 && !head[n - 1]) n--;
+  sh.getRange(1, n + 1).setValue(tajuk);
+  try { sh.getRange(1, n + 1).setFontWeight('bold'); } catch (e) {}
+  return n;
+}
+/** Tab tambahan (dicipta jika tiada). */
+function tab_(nama, tajuk) {
+  const ss = getSS_();
+  let sh = ss.getSheetByName(nama);
+  if (!sh) {
+    sh = ss.insertSheet(nama);
+    sh.getRange(1, 1, 1, tajuk.length).setValues([tajuk]);
+    try { sh.getRange(1, 1, 1, tajuk.length).setFontWeight('bold'); sh.setFrozenRows(1); } catch (e) {}
+  }
+  return sh;
+}
+
+/* ---------- Ibu bapa: baca / simpan plat (IC + Kod Khas) ---------- */
+function simpanPlat_(body) {
+  const cache = CacheService.getScriptCache();
+  const misses = Number(cache.get('misses') || 0);
+  if (misses >= MAX_MISSES_PER_10MIN) return { ok: false, error: 'busy' };
+  const ic = normKey(String(body.ic || '')), kod = normKod(String(body.kod || ''));
+  if (!ic || !kod) return { ok: false, error: 'format' };
+  const m = cariMurid(ic, kod);
+  if (!m) {
+    cache.put('misses', String(misses + 1), 600);
+    Utilities.sleep(700);
+    return { ok: false, error: 'notfound' };
+  }
+  if (!Array.isArray(body.plat)) return { ok: true, plat: m.plat.map(cantikPlat) };
+
+  const baru = [];
+  for (let i = 0; i < body.plat.length; i++) {
+    if (!String(body.plat[i] || '').trim()) continue;
+    const k = normPlat(body.plat[i]);
+    if (!k) return { ok: false, error: 'bad' };
+    if (baru.indexOf(k) < 0) baru.push(k);
+  }
+  if (baru.length > PLAT_MAKS) return { ok: false, error: 'max' };
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const col = pastikanLajur_(m.sh, 'PLAT', LAJUR.plat);
+    const teks = baru.map(cantikPlat).join(', ');
+    [m].concat(m.adik).forEach(x => m.sh.getRange(x.baris, col + 1).setNumberFormat('@').setValue(teks));
+  } finally { lock.releaseLock(); }
+  return { ok: true, plat: baru.map(cantikPlat) };
+}
+
+/* ---------- Guru ---------- */
+function guru_(body) {
+  const props = PropertiesService.getScriptProperties();
+  const cache = CacheService.getScriptCache();
+  const salah = Number(cache.get('guruSalah') || 0);
+  if (salah >= GURU_MAX_SALAH) return { ok: false, error: 'locked' };
+  const kunci = props.getProperty('GURU_KEY');
+  if (!kunci || String(body.k || '') !== kunci) {
+    cache.put('guruSalah', String(salah + 1), 600);
+    Utilities.sleep(500);
+    return { ok: false, error: 'nokey' };
+  }
+  switch (body.action) {
+    case 'guruData': return guruData_();
+    case 'guruPlat': return guruPlat_(body);
+    case 'bacaPlat': return bacaPlat_(body.images);
+    case 'groupSave': return groupSave_(body.group);
+    case 'groupHariIni': return { ok: true, groups: groupHariIni_() };
+  }
+  return { ok: false, error: 'action' };
+}
+
+function guruData_() {
+  const d = bacaSheet(), c = d.col, murid = [];
+  for (let r = 1; r < d.values.length; r++) {
+    const row = d.values[r];
+    const nama = String(row[c.nama]).trim();
+    if (!nama) continue;
+    const kad = c.namaKad >= 0 ? String(row[c.namaKad]).trim() : '';
+    murid.push({ id: 'm' + (r + 1), plat: c.plat >= 0 ? platDariSel_(row[c.plat]) : [], nama: kad || nama, kelas: String(row[c.kelas]).trim() });
+  }
+  return { ok: true, size: Number(getConfig().groupSize) || 10, murid: murid, guru: bacaPlatGuru_() };
+}
+
+const TAJUK_PLAT_GURU = ['PLAT', 'NAMA', 'KELAS', 'DITAMBAH', 'ID'];
+function bacaPlatGuru_() {
+  const sh = tab_(TAB_PLAT_GURU, TAJUK_PLAT_GURU);
+  const v = sh.getDataRange().getDisplayValues(), out = [];
+  for (let r = 1; r < v.length; r++) {
+    const k = normPlat(v[r][0]), nama = bersih_(v[r][1]);
+    if (!k || !nama || !v[r][4]) continue;
+    out.push({ id: String(v[r][4]), plat: k, nama: nama, kelas: bersih_(v[r][2], 40), tarikh: teksSel_(v[r][3]) });
+  }
+  return out;
+}
+function guruPlat_(b) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sh = tab_(TAB_PLAT_GURU, TAJUK_PLAT_GURU);
+    const kini = "'" + Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm');
+    if (b.op === 'add') {
+      (Array.isArray(b.rows) ? b.rows : []).slice(0, 300).forEach(x => {
+        const k = normPlat(x && x.plat), nama = bersih_(x && x.nama);
+        if (!k || !nama) return;
+        sh.appendRow([cantikPlat(k), nama, bersih_(x.kelas, 40), kini, Utilities.getUuid().replace(/-/g, '').slice(0, 10)]);
+      });
+    } else if (b.op === 'update' || b.op === 'del') {
+      const v = sh.getDataRange().getDisplayValues();
+      const r = v.findIndex((row, i) => i > 0 && String(row[4]) === String(b.id || ''));
+      if (r < 1) return { ok: false, error: 'notfound', guru: bacaPlatGuru_() };
+      if (b.op === 'del') sh.deleteRow(r + 1);
+      else {
+        const k = normPlat(b.plat), nama = bersih_(b.nama);
+        if (!k || !nama) return { ok: false, error: 'bad', guru: bacaPlatGuru_() };
+        sh.getRange(r + 1, 1, 1, 4).setValues([[cantikPlat(k), nama, bersih_(b.kelas, 40), kini]]);
+      }
+    } else return { ok: false, error: 'action' };
+  } finally { lock.releaseLock(); }
+  return { ok: true, guru: bacaPlatGuru_() };
+}
+
+/** Hantar gambar (base64 JPEG) ke Gemini dan pulangkan plat mengikut urutan gambar. */
+function bacaPlat_(images) {
+  const props = PropertiesService.getScriptProperties();
+  const key = props.getProperty('GEMINI_KEY');
+  if (!key) return { ok: false, error: 'nokeyai' };
+  const imgs = (Array.isArray(images) ? images : []).slice(0, 5)
+    .map(s => String(s || '').replace(/^data:image\/\w+;base64,/, '')).filter(s => s && s.length < 3000000);
+  if (!imgs.length) return { ok: false, error: 'format' };
+  const model = props.getProperty('GEMINI_MODEL') || GEMINI_MODEL_ASAL;
+  const prompt = 'Ada ' + imgs.length + ' gambar kereta di kawasan menunggu sekolah di Malaysia, mengikut urutan. ' +
+    'Untuk SETIAP gambar, baca nombor plat kenderaan Malaysia yang paling jelas. ' +
+    'Balas JSON sahaja: {"plates":["ABC1234", ...]} dengan tepat ' + imgs.length + ' item mengikut urutan gambar — huruf besar, tanpa ruang; "" jika plat tidak boleh dibaca.';
+  const parts = [{ text: prompt }].concat(imgs.map(b => ({ inline_data: { mime_type: 'image/jpeg', data: b } })));
+  let res;
+  try {
+    res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { 'x-goog-api-key': key },
+      payload: JSON.stringify({ contents: [{ parts: parts }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } })
+    });
+  } catch (e) { return { ok: false, error: 'ai' }; }
+  const code = res.getResponseCode();
+  if (code === 429) return { ok: false, error: 'rate' };
+  if (code !== 200) { Logger.log('Gemini ' + code + ': ' + String(res.getContentText()).slice(0, 300)); return { ok: false, error: 'ai' }; }
+  try {
+    const j = JSON.parse(res.getContentText());
+    const t = j.candidates[0].content.parts.map(p => p.text || '').join('');
+    const o = JSON.parse(t.replace(/^```(json)?|```$/g, '').trim());
+    const arr = Array.isArray(o.plates) ? o.plates : (o.plate != null ? [o.plate] : []);
+    return { ok: true, plates: imgs.map((_, i) => normPlat(arr[i])) };
+  } catch (e) { return { ok: false, error: 'ai' }; }
+}
+
+/* ---------- Log group dismissal ---------- */
+const TAJUK_LOG = ['TARIKH', 'MASA', 'GROUP', 'KERETA', 'PLAT', 'MESEJ', 'ID'];
+const hariIni_ = () => Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+function groupHariIni_() {
+  const cache = CacheService.getScriptCache(), ck = 'grp_' + hariIni_();
+  const c = cache.get(ck);
+  if (c) return JSON.parse(c);
+  const sh = tab_(TAB_LOG, TAJUK_LOG);
+  const v = sh.getDataRange().getDisplayValues(), hari = hariIni_(), out = [];
+  for (let r = 1; r < v.length; r++) {
+    if (teksSel_(v[r][0]) !== hari) continue;
+    out.push({ id: String(v[r][6]), number: Number(v[r][2]) || 0, masa: teksSel_(v[r][1]), text: String(v[r][5]),
+               plat: String(v[r][4]).split(/\s*,\s*/).filter(Boolean) });
+  }
+  out.sort((a, b) => a.number - b.number);
+  try { cache.put(ck, JSON.stringify(out), 60); } catch (e) {}
+  return out;
+}
+function groupSave_(g) {
+  g = g || {};
+  const id = String(g.id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+  const text = String(g.text || '').slice(0, 4000);
+  if (!id || !text) return { ok: false, error: 'format' };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sh = tab_(TAB_LOG, TAJUK_LOG);
+    const v = sh.getDataRange().getDisplayValues();
+    if (!v.some((row, i) => i > 0 && String(row[6]) === id)) {
+      const plat = (Array.isArray(g.plat) ? g.plat : []).slice(0, 40).map(p => String(p).slice(0, 20));
+      sh.appendRow(["'" + hariIni_(), "'" + Utilities.formatDate(new Date(), TZ, 'HH:mm'),
+                    Math.max(1, Math.min(999, Number(g.number) || 1)), plat.length, plat.join(', '),
+                    /^[=+\-@]/.test(text) ? "'" + text : text, id]);
+    }
+    CacheService.getScriptCache().remove('grp_' + hariIni_());
+    buangLogLama_(sh);
+  } finally { lock.releaseLock(); }
+  return { ok: true, groups: groupHariIni_() };
+}
+function buangLogLama_(sh) {
+  const cache = CacheService.getScriptCache(), ck = 'logPurge_' + hariIni_();
+  if (cache.get(ck)) return;
+  cache.put(ck, '1', 21600);
+  const had = Utilities.formatDate(new Date(Date.now() - LOG_SIMPAN_HARI * 86400000), TZ, 'yyyy-MM-dd');
+  const v = sh.getDataRange().getDisplayValues();
+  for (let r = v.length - 1; r >= 1; r--) {
+    const t = teksSel_(v[r][0]);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(t) && t < had) sh.deleteRow(r + 1);
+  }
+}
+
+/* ---------- Menu ---------- */
+function janaLinkGuru() {
+  const ui = SpreadsheetApp.getUi();
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty('GURU_KEY')) {
+    const a = ui.alert('Jana link guru baru?', 'Link lama dalam OSC akan TERUS tidak boleh digunakan. Tampal link baru ke OSC selepas ini. Teruskan?', ui.ButtonSet.YES_NO);
+    if (a !== ui.Button.YES) return;
+  }
+  const huruf = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+  let k = '';
+  for (let i = 0; i < 28; i++) k += huruf.charAt(Math.floor(Math.random() * huruf.length));
+  props.setProperty('GURU_KEY', k);
+  const url = PORTAL_URL + 'guru/#k=' + k;
+  const html = HtmlService.createHtmlOutput(
+    '<div style="font-family:Arial,sans-serif;line-height:1.5">' +
+    '<p style="margin:0 0 8px">Salin link ini dan tampal dalam <b>OSC</b> (butang Dismissal untuk cikgu):</p>' +
+    '<textarea id="t" readonly style="width:100%;height:64px;font-size:13px" onclick="this.select()">' + url + '</textarea>' +
+    '<button onclick="var t=document.getElementById(\'t\');t.select();document.execCommand(\'copy\');this.textContent=\'✓ Disalin\'" ' +
+    'style="margin-top:8px;background:#0a3fd0;color:#fff;border:0;border-radius:8px;padding:9px 16px;font-weight:bold">Salin link</button>' +
+    '<p style="font-size:12px;color:#555;margin:12px 0 0">Jangan kongsi link ini kepada ibu bapa / umum: ia memaparkan nama murid. ' +
+    'Jika link bocor, jana link baru (link lama terus mati).</p></div>').setWidth(460).setHeight(250);
+  ui.showModalDialog(html, '🔑 Link app Dismissal guru');
+}
+function tetapkanKunciGemini() {
+  const ui = SpreadsheetApp.getUi();
+  const r = ui.prompt('🤖 Kunci Gemini (baca gambar plat)',
+    'Buka aistudio.google.com → Get API key → Create API key, kemudian tampal di sini.\n' +
+    '(Kosongkan dan tekan OK untuk buang kunci.)', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  const k = r.getResponseText().trim();
+  const props = PropertiesService.getScriptProperties();
+  if (!k) { props.deleteProperty('GEMINI_KEY'); ui.alert('Kunci Gemini dibuang. Cikgu perlu taip plat.'); return; }
+  props.setProperty('GEMINI_KEY', k);
+  const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + (props.getProperty('GEMINI_MODEL') || GEMINI_MODEL_ASAL),
+    { muteHttpExceptions: true, headers: { 'x-goog-api-key': k } });
+  ui.alert(res.getResponseCode() === 200 ? '✓ Kunci Gemini disimpan dan berfungsi.'
+    : '⚠ Kunci disimpan, tetapi Gemini membalas ralat ' + res.getResponseCode() + '. Semak kunci di aistudio.google.com.');
+}
+function semakPlat() {
+  const d = bacaSheet(), c = d.col;
+  let ada = 0, tiada = 0;
+  const contoh = [];
+  for (let r = 1; r < d.values.length; r++) {
+    if (!String(d.values[r][c.nama]).trim()) continue;
+    if (c.plat >= 0 && platDariSel_(d.values[r][c.plat]).length) ada++;
+    else { tiada++; if (contoh.length < 15) contoh.push('• ' + d.values[r][c.nama] + ' (' + d.values[r][c.kelas] + ')'); }
+  }
+  let guru = 0; try { guru = bacaPlatGuru_().length; } catch (e) {}
+  SpreadsheetApp.getUi().alert('🚗 Semak plat',
+    '✓ ' + ada + ' murid sudah ada plat (diisi ibu bapa)\n✗ ' + tiada + ' murid belum ada plat\n' +
+    '📝 ' + guru + ' entri ditambah oleh cikgu (tab ' + TAB_PLAT_GURU + ')\n\n' +
+    (contoh.length ? 'Belum ada plat:\n' + contoh.join('\n') + (tiada > contoh.length ? '\n…' : '') : ''),
+    SpreadsheetApp.getUi().ButtonSet.OK);
 }
