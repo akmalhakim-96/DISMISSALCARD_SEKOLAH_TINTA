@@ -102,6 +102,33 @@ form{display:flex;flex-direction:column;gap:16px}
 .alert.must strong{display:inline;font-size:inherit;margin:0;color:var(--red-ink)}
 .alert.must strong.mt{display:block;font-size:15px;margin-bottom:4px;text-transform:uppercase;letter-spacing:.3px}
 .alert.must .mustTxt{font-size:13.5px}
+/* Nombor plat kereta pengambil */
+.platbox{border:2px solid #b9cdf5;background:#f4f8ff;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.pb-head{display:flex;gap:10px;align-items:flex-start}
+.pb-ico{font-size:22px;line-height:1}
+.pb-head strong{display:block;font-size:15px;color:var(--navy)}
+.pb-head small{display:block;font-size:12.5px;line-height:1.45;color:var(--muted);margin-top:2px}
+.pchips{display:flex;flex-wrap:wrap;gap:8px}
+.pchips:empty{display:none}
+.pchip{display:inline-flex;align-items:center;gap:2px;background:#0c0c0e;color:#f7f7f2;border-radius:6px;padding:3px 4px 3px 10px;font-weight:800;font-size:16px;letter-spacing:1px;direction:ltr}
+.pchip button{border:none;background:none;color:#f7f7f2;font-size:18px;line-height:1;min-width:32px;min-height:32px;cursor:pointer;border-radius:6px}
+.pchip button:focus-visible{outline:3px solid var(--cyan)}
+.prow{display:flex!important;flex-direction:row!important;flex-wrap:nowrap;gap:8px;align-items:stretch}
+.prow input{flex:1;min-width:0;height:46px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font:inherit;font-size:17px;font-weight:800;letter-spacing:1px;text-transform:uppercase;direction:ltr;background:#fff;color:var(--ink)}
+.prow input::placeholder{font-weight:600;letter-spacing:0;text-transform:none;color:#98a2bd}
+.prow .btn{width:auto!important;flex:none;padding:0 18px;height:46px;min-height:46px;margin:0}
+#pdEd .pb-head strong{display:none}
+.pmsg{font-size:12.5px;font-weight:700;min-height:1em;line-height:1.45}
+.pmsg:empty{display:none}
+.pmsg.ok{color:#1a6a2a}.pmsg.err{color:var(--red-ink)}.pmsg.info{color:var(--muted)}
+.ptemp{font-size:12.5px;line-height:1.5;color:#5b4400;background:#fff4cf;border-radius:10px;padding:8px 10px}
+dialog.pdlg{border:none;border-radius:18px;padding:0;width:min(460px,calc(100% - 24px));max-height:calc(100dvh - 24px);box-shadow:0 20px 60px rgba(7,26,92,.35)}
+dialog.pdlg::backdrop{background:rgba(7,26,92,.55)}
+.pd-in{padding:18px;display:flex;flex-direction:column;gap:12px}
+.pd-in h3{margin:0;font-size:18px;color:var(--navy)}
+.pd-in .pdn{margin:0;font-size:13px;color:var(--muted)}
+.kid .mini.pl{white-space:nowrap}
+.kid .ke.pw{color:#8a5a00}
 .alert.amber{background:var(--amber-bg);color:var(--amber-ink)}
 .alert.amber svg{color:#8a6200}
 .alert.blue{background:#eaf1ff;color:#1b2d6b}
@@ -483,6 +510,9 @@ html[dir="rtl"] input#ic,html[dir="rtl"] input#kod{text-align:right}
       </a>
     </div>
 
+    <!-- Nombor plat kereta pengambil (dibaca oleh app Dismissal guru) -->
+    <section class="platbox" id="platBox" hidden></section>
+
     <div class="alert red must">
       <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>
       <div><strong class="mt" data-t="mustPrintT"></strong><span class="mustTxt" id="mustF"></span></div>
@@ -502,6 +532,16 @@ html[dir="rtl"] input#ic,html[dir="rtl"] input#kod{text-align:right}
       <svg class="flip" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
     </button>
   </main>
+
+  <dialog class="pdlg" id="platDlg">
+    <div class="pd-in">
+      <h3 data-t="platDlgTitle"></h3>
+      <p class="pdn" id="pdNames"></p>
+      <div class="ptemp" data-t="platTemp"></div>
+      <div class="platbox" id="pdEd"></div>
+      <button class="btn" id="pdDone" type="button" data-t="platDone"></button>
+    </div>
+  </dialog>
 
   <!-- ===== SKRIN KAD SAYA ===== -->
   <main class="card" id="vWallet" hidden>
@@ -679,6 +719,7 @@ function applyConfig(){
   $("noticeForm").innerHTML = DC.rich(tx("noticeForm"));
   $("noticePrint").innerHTML = DC.rich(tx("noticePrint"));
   $("mustF").innerHTML = $("mustW").innerHTML = DC.rich(t("mustPrint"));
+  try { pedFound.render(); pedDlg.render(); } catch (e) {}   // belum wujud semasa permulaan
   $("againText").textContent = fromWallet ? t("wBackCards") : t("again");
   $("tncTitle").textContent = tx("tncTitle");
   $("warn").innerHTML = DC.rich(tx("warn"));
@@ -1148,6 +1189,10 @@ async function showFound(ic, d, wmode){
   // Dari Kad Saya: Cetak & Muat turun. Selepas isi IC + kod: Simpan ke Kad Saya sahaja.
   $("fBtnRow").hidden = !fromWallet;
   $("btnSaveW").hidden = fromWallet;
+  // Plat: hanya bila enjin sekolah sudah menyokongnya (medan "plat" ada dalam jawapan)
+  const adaPlat = !fromWallet && Array.isArray(d.plat) && lastFound && lastFound.ic === ic;
+  $("platBox").hidden = !adaPlat;
+  if (adaPlat) pedFound.set({ ic, kod: lastFound.kod, plat: d.plat });
   $("againText").textContent = fromWallet ? t("wBackCards") : t("again");
   state = "found"; $("heroText").textContent = t("foundHero");
   show(vFound);
@@ -1192,6 +1237,7 @@ const locale = () => lang === "ms" ? "ms-MY" : lang === "ar" ? "ar-u-nu-latn" : 
 
 function simpanKad(ic, kod, d){
   const k = { ic, kod, nama: d.nama, namaKad: d.namaKad || d.nama, kelas: d.kelas || "", ok: true, checked: Date.now() };
+  if (Array.isArray(d.plat)) k.plat = d.plat.slice();
   const i = wallet.findIndex(x => x.ic === ic);
   if (i >= 0) wallet[i] = k; else wallet.push(k);
   saveWallet();
@@ -1199,7 +1245,8 @@ function simpanKad(ic, kod, d){
 function renderSaveBtn(){
   const saved = lastFound && [lastFound.ic].concat((lastFound.d.adik || []).map(a => a.ic))
     .every(ic => wallet.some(k => k.ic === ic && k.kod === lastFound.kod && k.ok !== false));
-  $("btnSaveW").disabled = !!saved;
+  const perluPlat = lastFound && Array.isArray(lastFound.d.plat) && !lastFound.d.plat.length;
+  $("btnSaveW").disabled = !!saved || !!perluPlat;
   $("btnSaveWText").textContent = saved ? t("wSaved") : t("wSave");
 }
 $("btnSaveW").addEventListener("click", () => {
@@ -1229,8 +1276,10 @@ function renderWallet(){
       <div class="mid"><div class="kn">${esc(k.namaKad || k.nama)}</div>
         <div class="kk">${esc(k.kelas)} ${pill}</div>
         ${why ? `<div class="ke">${esc(why)}</div>` : ""}
+        ${!bad && Array.isArray(k.plat) && !k.plat.length ? `<div class="ke pw">${esc(t("wPlatNone"))}</div>` : ""}
         ${bad ? `<button class="mini" type="button" data-act="relog" style="margin-top:8px;color:var(--blue)">${esc(t("wRelog"))}</button>` : ""}</div>
       <div class="acts">
+        ${bad || !Array.isArray(k.plat) ? "" : `<button class="mini pl" type="button" data-act="plat" aria-label="${esc(t("platDlgTitle"))}">🚗 ${k.plat.length}</button>`}
         ${bad ? "" : `<button class="mini" type="button" data-act="pdf">${esc(t("wPdf"))}</button>`}
         <button class="mini del" type="button" data-act="del" aria-label="${esc(t("wRemove"))}">✕</button>
       </div>
@@ -1264,6 +1313,7 @@ $("wList").addEventListener("click", e => {
     return;
   }
   if (b && b.dataset.act === "pdf"){ cetakDariWallet(k, b); return; }
+  if (b && b.dataset.act === "plat"){ bukaPlatDlg(k); return; }
   if (b && b.dataset.act === "relog"){ relog(k); return; }
   if (usable(k)) openLive(i);
   else if (k.ok !== false) semakSemua(true);
@@ -1337,6 +1387,73 @@ async function cetakDariWallet(k, btn){
   finally { btn.disabled = false; btn.textContent = old; }
 }
 
+/* ---------- Nombor plat kereta pengambil ---------- */
+const normPlat = s => { const k = String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); return k.length >= 2 && k.length <= 12 && /\d/.test(k) ? k : ""; };
+const cantikPlat = k => { const m = normPlat(k).match(/^([A-Z]+)(\d+)([A-Z]*)$/); return m ? [m[1], m[2], m[3]].filter(Boolean).join(" ") : normPlat(k); };
+const PLAT_MAKS = 5;
+/** Editor plat (cip + input). Dipakai dalam paparan kad dan dialog Kad Saya. */
+function platEditor(root, onSaved){
+  root.innerHTML = `<div class="pb-head"><span class="pb-ico" aria-hidden="true">🚗</span><div><strong data-t="platTitle"></strong><small data-t="platHint"></small></div></div>
+    <div class="pchips"></div>
+    <form class="prow" novalidate><input autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14" enterkeyhint="done">
+      <button class="btn" type="submit" data-t="platAdd"></button></form>
+    <div class="pmsg" aria-live="polite"></div>`;
+  const chips = root.querySelector(".pchips"), inp = root.querySelector("input"), msg = root.querySelector(".pmsg"), form = root.querySelector("form");
+  let ctx = null, busy = false, lastMsg = null;
+  const say = (cls, key) => { lastMsg = key ? [cls, key] : null; msg.className = "pmsg " + (cls || ""); msg.textContent = key ? t(key) : ""; };
+  const render = () => {
+    root.querySelectorAll("[data-t]").forEach(el => { el.textContent = t(el.dataset.t); });
+    inp.placeholder = t("platPh");
+    chips.innerHTML = (ctx ? ctx.plat : []).map(p => `<span class="pchip">${esc(p)}<button type="button" data-p="${esc(p)}" aria-label="${esc(t("platRemove", { p }))}">×</button></span>`).join("");
+    if (lastMsg) say(lastMsg[0], lastMsg[1]);
+    else if (ctx && !ctx.plat.length) say("info", "platNeed");
+  };
+  async function simpan(list){
+    if (busy || !ctx) return false;
+    busy = true; say("info", "platSaving");
+    try {
+      const r = await (await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "plat", ic: ctx.ic, kod: ctx.kod, plat: list }) })).json();
+      if (!r.ok){ say("err", r.error === "bad" ? "platBad" : r.error === "max" ? "platMax" : "platErr"); return false; }
+      ctx.plat = r.plat || [];
+      // kemas kini semua kad sekod (adik-beradik berkongsi plat)
+      wallet.forEach(k => { if (k.kod === ctx.kod) k.plat = ctx.plat.slice(); }); saveWallet();
+      if (lastFound && lastFound.kod === ctx.kod){ lastFound.d.plat = ctx.plat.slice(); (lastFound.d.adik || []).forEach(a => { a.plat = ctx.plat.slice(); }); }
+      lastMsg = null; render(); say("ok", "platSaved");
+      if (onSaved) onSaved(ctx);
+      return true;
+    } catch (e){ say("err", "platErr"); return false; }
+    finally { busy = false; }
+  }
+  form.addEventListener("submit", async e => {
+    e.preventDefault(); if (!ctx) return;
+    const raw = inp.value.trim(); if (!raw){ inp.focus(); return; }
+    const k = normPlat(raw);
+    if (!k){ say("err", "platBad"); inp.focus(); return; }
+    if (ctx.plat.some(p => normPlat(p) === k)){ say("err", "platDup"); inp.select(); return; }
+    if (ctx.plat.length >= PLAT_MAKS){ say("err", "platMax"); return; }
+    if (await simpan(ctx.plat.concat(cantikPlat(k)))){ inp.value = ""; }
+    inp.focus();
+  });
+  chips.addEventListener("click", e => {
+    const b = e.target.closest("button[data-p]"); if (!b || !ctx) return;
+    simpan(ctx.plat.filter(p => p !== b.dataset.p));
+  });
+  return { set(c){ ctx = { ic: c.ic, kod: c.kod, plat: (c.plat || []).slice() }; lastMsg = null; inp.value = ""; render(); }, render };
+}
+const pedFound = platEditor($("platBox"), () => renderSaveBtn());
+const pedDlg = platEditor($("pdEd"), () => renderWallet());
+let dlgKad = null;
+function bukaPlatDlg(k){
+  dlgKad = k;
+  const nama = wallet.filter(x => x.kod === k.kod && x.ok !== false).map(x => x.namaKad || x.nama);
+  $("pdNames").textContent = t("platFamily", { names: nama.join(", ") });
+  $("platDlg").querySelectorAll(":scope > .pd-in > [data-t]").forEach(el => { el.textContent = t(el.dataset.t); });
+  pedDlg.set({ ic: k.ic, kod: k.kod, plat: k.plat || [] });
+  const dl = $("platDlg");
+  if (dl.showModal) dl.showModal(); else dl.setAttribute("open", "");
+}
+$("pdDone").addEventListener("click", () => { const dl = $("platDlg"); if (dl.close) dl.close(); else dl.removeAttribute("open"); renderWallet(); });
+
 /** Semak semula setiap kad dengan sekolah (kod mungkin telah ditukar). */
 let semakP = null;
 function semakSemua(force){
@@ -1348,10 +1465,12 @@ function semakSemua(force){
       .then(r => r.json()).then(d => {
         if (d.ok){
           Object.assign(k, { nama: d.nama, namaKad: d.namaKad || d.nama, kelas: d.kelas || "", ok: true, why: "", checked: Date.now() });
+          if (Array.isArray(d.plat)) k.plat = d.plat.slice();
           if (d.chop) store.set("dc_wchop", d.chop);
           (d.adik || []).forEach(a => {      // anak baharu dengan kod keluarga yang sama
             if (a.ic && !wallet.some(x => x.ic === a.ic))
-              wallet.push({ ic: a.ic, kod: k.kod, nama: a.nama, namaKad: a.namaKad || a.nama, kelas: a.kelas || "", ok: true, checked: 0 });
+              wallet.push(Object.assign({ ic: a.ic, kod: k.kod, nama: a.nama, namaKad: a.namaKad || a.nama, kelas: a.kelas || "", ok: true, checked: 0 },
+                Array.isArray(a.plat) ? { plat: a.plat.slice() } : {}));
           });
         } else if (d.error === "moved"){ Object.assign(k, { ok: false, why: "moved", movedAt: d.masa || "" }); }
         else if (d.error === "notfound"){ Object.assign(k, { ok: false, why: "code" }); }
