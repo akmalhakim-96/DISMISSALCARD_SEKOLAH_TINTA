@@ -147,7 +147,7 @@ membuka WhatsApp dengan mesej siap. Cikgu pilih group WhatsApp dan tekan Send.
 
 **Dari mana nama murid datang?**
 1. **Ibu bapa**: semasa ambil kad di portal, ibu bapa **wajib** isi sekurang-kurangnya satu nombor plat
-   (maksimum 5). Mereka boleh tambah atau buang plat bila-bila masa dalam **Kad Saya → 🚗**,
+   (maksimum 5). Mereka boleh tambah atau buang plat bila-bila masa dalam **Kad Saya → bahagian 🚗 Kereta pengambil** (sekurang-kurangnya satu plat mesti kekal),
    contohnya kereta mak saudara untuk hari ini. Plat disimpan dalam lajur **PLAT** (tab MURID) dan
    dikongsi oleh adik-beradik yang berkongsi Kod Khas.
 2. **Cikgu**: plat yang tiada dalam data boleh diisi terus semasa imbas (nama + kelas, boleh tambah

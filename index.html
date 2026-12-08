@@ -129,6 +129,13 @@ form{display:flex;flex-direction:column;gap:16px}
 .psum .pl-l{font-size:12.5px;font-weight:700;color:var(--muted);flex-basis:100%}
 .psum .pchips{flex:1;min-width:0}
 .psum .link{min-height:36px}
+.wplat{border:2px solid #b9cdf5;background:#f4f8ff;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.wplat h3{margin:0;font-size:16px;color:var(--navy);display:flex;align-items:center;gap:8px}
+.wplat .wps{margin:0;font-size:12.5px;line-height:1.45;color:var(--muted)}
+.wplat .wpn{font-size:12.5px;font-weight:700;color:var(--blue)}
+.wplat .platbox{border:none;background:none;padding:0}
+.wplat .ptemp{font-size:12.5px}
+.wplat+.wplat{margin-top:-4px}
 dialog.pdlg{border:none;border-radius:18px;padding:0;width:min(460px,calc(100% - 24px));max-height:calc(100dvh - 24px);box-shadow:0 20px 60px rgba(7,26,92,.35)}
 dialog.pdlg::backdrop{background:rgba(7,26,92,.55)}
 .pd-in{padding:18px;display:flex;flex-direction:column;gap:12px}
@@ -564,6 +571,8 @@ html[dir="rtl"] input#ic,html[dir="rtl"] input#kod{text-align:right}
     </div>
     <div class="w-warn" id="wOld" hidden></div>
     <div class="w-list" id="wList"></div>
+    <!-- Kereta pengambil: tambah / buang plat terus di sini (dikongsi adik-beradik sekod) -->
+    <div id="wPlat"></div>
     <!-- "+ Tambah anak" dibuang: adik-beradik diurus admin melalui kod keluarga -->
     <button class="w-add" id="wAdd" type="button" data-t="wAdd" hidden></button>
     <div class="alert red must">
@@ -1292,12 +1301,12 @@ function renderWallet(){
         ${!bad && Array.isArray(k.plat) && !k.plat.length ? `<div class="ke pw">${esc(t("wPlatNone"))}</div>` : ""}
         ${bad ? `<button class="mini" type="button" data-act="relog" style="margin-top:8px;color:var(--blue)">${esc(t("wRelog"))}</button>` : ""}</div>
       <div class="acts">
-        ${bad || !Array.isArray(k.plat) ? "" : `<button class="mini pl" type="button" data-act="plat" aria-label="${esc(t("platDlgTitle"))}">🚗 ${k.plat.length}</button>`}
         ${bad ? "" : `<button class="mini" type="button" data-act="pdf">${esc(t("wPdf"))}</button>`}
         <button class="mini del" type="button" data-act="del" aria-label="${esc(t("wRemove"))}">✕</button>
       </div>
     </div>`;
   }).join("");
+  renderWPlat();
   $("wShowAll").disabled = !valid.length;
   $("wDlAll").disabled = !valid.length;
   $("wDlAllText").textContent = valid.length > 1 ? t("wDlAll", { n: valid.length }) : t("wDlOne");
@@ -1448,9 +1457,15 @@ function platEditor(root, onSaved){
   });
   chips.addEventListener("click", e => {
     const b = e.target.closest("button[data-p]"); if (!b || !ctx) return;
+    if (ctx.plat.length <= 1){ say("err", "platLast"); return; }   // wajib sekurang-kurangnya 1
     simpan(ctx.plat.filter(p => p !== b.dataset.p));
   });
-  return { set(c){ ctx = { ic: c.ic, kod: c.kod, plat: (c.plat || []).slice() }; lastMsg = null; inp.value = ""; render(); }, render };
+  return {
+    set(c){ ctx = { ic: c.ic, kod: c.kod, plat: (c.plat || []).slice() }; lastMsg = null; inp.value = ""; render(); },
+    /** kemas kini senarai plat tanpa padam input / mesej */
+    sync(plat){ if (!ctx || busy) return; ctx.plat = (plat || []).slice(); render(); },
+    render, root
+  };
 }
 /* Satu dialog untuk dua keadaan:
    - "wajib": terus muncul selepas IC + Kod Khas betul. Mesti ada sekurang-kurangnya 1 plat sebelum Teruskan.
@@ -1496,6 +1511,36 @@ function renderPlatSum(){
   $("platBox").querySelectorAll("[data-t]").forEach(el => { el.textContent = t(el.dataset.t); });
 }
 $("pSumEdit").addEventListener("click", bukaPlatWajib);
+
+/* Kad Saya: satu kotak "Kereta pengambil" bagi setiap keluarga (Kod Khas). */
+const wPlatEd = {};
+function renderWPlat(){
+  const box = $("wPlat");
+  const fam = [];
+  wallet.forEach(k => {
+    if (k.ok === false || !Array.isArray(k.plat)) return;
+    let f = fam.find(x => x.kod === k.kod);
+    if (!f){ f = { kod: k.kod, ic: k.ic, plat: k.plat, nama: [] }; fam.push(f); }
+    f.nama.push(k.namaKad || k.nama);
+  });
+  // buang kotak keluarga yang sudah tiada
+  Object.keys(wPlatEd).forEach(kod => { if (!fam.some(f => f.kod === kod)){ wPlatEd[kod].wrap.remove(); delete wPlatEd[kod]; } });
+  fam.forEach(f => {
+    let e = wPlatEd[f.kod];
+    if (!e){
+      const wrap = document.createElement("section"); wrap.className = "wplat";
+      wrap.innerHTML = `<h3>🚗 <span class="wpt"></span></h3><p class="wps"></p><span class="wpn"></span><div class="ptemp"></div><div class="platbox"></div>`;
+      box.appendChild(wrap);
+      const ed = platEditor(wrap.querySelector(".platbox"), () => { renderWallet(); });
+      ed.set({ ic: f.ic, kod: f.kod, plat: f.plat });
+      e = wPlatEd[f.kod] = { wrap, ed };
+    } else e.ed.sync(f.plat);
+    e.wrap.querySelector(".wpt").textContent = t("wPlatTitle");
+    e.wrap.querySelector(".wps").textContent = t("wPlatSub");
+    e.wrap.querySelector(".wpn").textContent = t("platFamily", { names: f.nama.join(", ") });
+    e.wrap.querySelector(".ptemp").textContent = t("platTemp");
+  });
+}
 // Wajib: tidak boleh ditutup (Esc) selagi tiada plat
 $("platDlg").addEventListener("cancel", e => { if (dlgMode === "wajib" && !dlgPlat().length) e.preventDefault(); });
 $("pdDone").addEventListener("click", () => {
