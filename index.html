@@ -1271,13 +1271,14 @@ function renderSaveBtn(){
   $("btnSaveW").disabled = !!saved || !!perluPlat;
   $("btnSaveWText").textContent = saved ? t("wSaved") : t("wSave");
 }
-$("btnSaveW").addEventListener("click", () => {
+$("btnSaveW").addEventListener("click", simpanKeWallet);
+function simpanKeWallet(){
   if (!lastFound) return;
   simpanKad(lastFound.ic, lastFound.kod, lastFound.d);
   (lastFound.d.adik || []).forEach(a => { if (a.ic) simpanKad(a.ic, lastFound.kod, a); });
   renderSaveBtn();
   showWallet();
-});
+}
 
 function fmtWhen(ts){
   if (!ts) return t("wNever");
@@ -1480,7 +1481,7 @@ function renderPlatDlg(){
   $("pdInfo").innerHTML = DC.rich(t("platInfo"));
   $("pdTemp").hidden = wj; $("pdTemp").textContent = t("platTemp");
   const n = dlgPlat().length;
-  $("pdDone").textContent = t(wj ? "platNext" : "platDone");
+  $("pdDone").textContent = t(wj ? "wSave" : "platDone");
   $("pdDone").disabled = wj && !n;
   let nama = [];
   if (wj && lastFound) nama = [lastFound.d.namaKad || lastFound.d.nama].concat((lastFound.d.adik || []).filter(a => a.nama).map(a => a.namaKad || a.nama));
@@ -1547,7 +1548,7 @@ $("pdDone").addEventListener("click", () => {
   if (dlgMode === "wajib" && !dlgPlat().length) return;
   tutupDlg(); renderSaveBtn(); renderPlatSum();
   if (state === "wallet") renderWallet();
-  else if (dlgMode === "wajib") $("btnSaveW").scrollIntoView({ block: "center", behavior: "smooth" });
+  else if (dlgMode === "wajib") simpanKeWallet();   // plat sudah diisi: terus simpan ke Kad Saya
 });
 
 /** Semak semula setiap kad dengan sekolah (kod mungkin telah ditukar). */
