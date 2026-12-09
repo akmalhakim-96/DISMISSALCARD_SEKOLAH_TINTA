@@ -362,6 +362,20 @@ html.pv #instCard{display:none!important}
 .lv-dots{display:flex;justify-content:center;gap:6px;margin-bottom:8px}
 .lv-dots i{width:8px;height:8px;border-radius:9px;background:rgba(255,255,255,.45);transition:width .2s}
 .lv-dots i.on{width:22px;background:#fff}
+.lv-save{margin:12px auto 0;max-width:420px;display:flex;flex-direction:column;gap:6px}
+.lv-save .btn{width:100%;box-shadow:0 8px 22px rgba(0,0,0,.25)}
+.lv-save small{font-size:12px;opacity:.92;line-height:1.4}
+.plock,.pnew{display:flex;flex-direction:column;gap:8px}
+.plock .pl-n{margin:0;font-size:13px;line-height:1.5;font-weight:700;color:var(--navy);background:#eef3ff;border-radius:10px;padding:10px 12px}
+.plock small,.pnew small{font-size:12px;color:var(--muted);line-height:1.45}
+.pnew{background:#fff8e1;border:1.5px solid #f3dc8a;border-radius:12px;padding:10px 12px}
+.pnew label{font-size:13px;font-weight:800;color:#5b4400;margin:0}
+.pnew input,.plock input{letter-spacing:6px!important;text-transform:none!important}
+.pnew input:placeholder-shown,.plock input:placeholder-shown{letter-spacing:0!important;font-weight:600}
+.pnew input{height:46px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font:inherit;font-size:18px;font-weight:800;background:#fff;color:var(--ink);direction:ltr;max-width:180px}
+.popen{font-size:12.5px;color:#1a6a2a;font-weight:700}
+.popen .link{font-size:12.5px;display:inline-flex;min-height:0}
+.prow[hidden]{display:none!important}
 .lv-hint{font-size:12.5px;opacity:.92;line-height:1.45}
 @media (prefers-reduced-motion:reduce){.lv-paper::after{animation-duration:6s}}
 
@@ -646,7 +660,15 @@ html.pv #instCard{display:none!important}
   </div>
   <div class="lv-clock"><div class="lv-date" id="lvDate"></div><div class="lv-time" id="lvTime"></div></div>
   <div class="lv-track" id="lvTrack"></div>
-  <div class="lv-foot"><div class="lv-dots" id="lvDots"></div><div class="lv-hint" id="lvHint"></div></div>
+  <div class="lv-foot"><div class="lv-dots" id="lvDots"></div><div class="lv-hint" id="lvHint"></div>
+    <div class="lv-save" id="lvSaveBox" hidden>
+      <button class="btn green" id="lvSave" type="button">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
+        <span id="lvSaveText"></span>
+      </button>
+      <small id="lvSaveHint"></small>
+    </div>
+  </div>
 </div>
 
 <!-- ===== PAPARAN PENUH ===== -->
@@ -738,6 +760,7 @@ function applyLang(){
   $("lvClose").setAttribute("aria-label", t("liveClose"));
   if (state === "wallet") renderWallet();
   if (state === "found") renderSaveBtn();
+  if (!$("live").hidden) renderLvSave();
   if (!$("live").hidden){ renderLive(true); tickLive(); }
 }
 
@@ -1223,7 +1246,12 @@ async function showFound(ic, d, wmode){
   // Plat: hanya bila enjin sekolah sudah menyokongnya (medan "plat" ada dalam jawapan)
   const adaPlat = !fromWallet && Array.isArray(d.plat) && lastFound && lastFound.ic === ic;
   $("platBox").hidden = !adaPlat;
-  if (adaPlat){ renderPlatSum(); bukaPlatWajib(); }
+  if (adaPlat){
+    renderPlatSum();
+    // Kali pertama (tiada plat): popup wajib. Sudah ada plat: terus tunjuk Kad Digital + Simpan ke Kad Saya.
+    if (!d.plat.length && !d.pinAda) bukaPlatWajib();
+    else if (seq === foundSeq) setTimeout(() => { if (state === "found" && seq === foundSeq) openLive(-1, kadSementara()); }, 0);
+  }
   $("againText").textContent = fromWallet ? t("wBackCards") : t("again");
   state = "found"; $("heroText").textContent = t("foundHero");
   show(vFound);
@@ -1269,6 +1297,7 @@ const locale = () => lang === "ms" ? "ms-MY" : lang === "ar" ? "ar-u-nu-latn" : 
 function simpanKad(ic, kod, d){
   const k = { ic, kod, nama: d.nama, namaKad: d.namaKad || d.nama, kelas: d.kelas || "", ok: true, checked: Date.now() };
   if (Array.isArray(d.plat)) k.plat = d.plat.slice();
+  if (typeof d.pinAda === "boolean") k.pinAda = d.pinAda;
   const i = wallet.findIndex(x => x.ic === ic);
   if (i >= 0) wallet[i] = k; else wallet.push(k);
   saveWallet();
@@ -1424,28 +1453,67 @@ const normPlat = s => { const k = String(s || "").toUpperCase().replace(/[^A-Z0-
 const cantikPlat = k => { const m = normPlat(k).match(/^([A-Z]+)(\d+)([A-Z]*)$/); return m ? [m[1], m[2], m[3]].filter(Boolean).join(" ") : normPlat(k); };
 const PLAT_MAKS = 5;
 /** Editor plat (cip + input). Dipakai dalam paparan kad dan dialog Kad Saya. */
+/* PIN plat: hanya ibu bapa utama boleh tambah / buang plat. PIN yang betul diingat sehingga tab ditutup. */
+const PINS = (() => { try { return JSON.parse(sessionStorage.getItem("dc_pin")) || {}; } catch (e){ return {}; } })();
+const simpanPins = () => { try { sessionStorage.setItem("dc_pin", JSON.stringify(PINS)); } catch (e){} };
+function tandaPin(kod, ada){
+  wallet.forEach(k => { if (k.kod === kod) k.pinAda = ada; }); saveWallet();
+  if (lastFound && lastFound.kod === kod) lastFound.d.pinAda = ada;
+}
 function platEditor(root, onSaved){
   root.innerHTML = `<div class="pchips"></div>
-    <form class="prow" novalidate><input autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14" enterkeyhint="done">
+    <div class="plock" hidden><p class="pl-n"></p>
+      <form class="prow pin-f" novalidate><input class="pin-i" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">
+        <button class="btn" type="submit" data-t="pinUnlock"></button></form>
+      <small class="pl-f"></small></div>
+    <div class="pnew" hidden><label class="pn-l"></label>
+      <input class="pin-n" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password">
+      <small class="pn-h"></small></div>
+    <form class="prow pl-add" novalidate><input class="pl-i" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14" enterkeyhint="done">
       <button class="btn" type="submit" data-t="platAdd"></button></form>
+    <div class="popen" hidden><span class="po-t"></span> <button class="link" type="button"></button></div>
     <div class="pmsg" aria-live="polite"></div>`;
-  const chips = root.querySelector(".pchips"), inp = root.querySelector("input"), msg = root.querySelector(".pmsg"), form = root.querySelector("form");
+  const q = c => root.querySelector(c);
+  const chips = q(".pchips"), inp = q(".pl-i"), msg = q(".pmsg"), form = q(".pl-add");
+  const lockBox = q(".plock"), pinIn = q(".pin-i"), newBox = q(".pnew"), pinNew = q(".pin-n"), openBox = q(".popen");
   let ctx = null, busy = false, lastMsg = null;
   const say = (cls, key) => { lastMsg = key ? [cls, key] : null; msg.className = "pmsg " + (cls || ""); msg.textContent = key ? t(key) : ""; };
+  const mode = () => !ctx ? "new" : !ctx.pinAda ? "new" : PINS[ctx.kod] ? "open" : "locked";
   const render = () => {
     root.querySelectorAll("[data-t]").forEach(el => { el.textContent = t(el.dataset.t); });
-    inp.placeholder = t("platPh");
-    chips.innerHTML = (ctx ? ctx.plat : []).map(p => `<span class="pchip">${esc(p)}<button type="button" data-p="${esc(p)}" aria-label="${esc(t("platRemove", { p }))}">×</button></span>`).join("");
+    inp.placeholder = t("platPh"); pinIn.placeholder = pinNew.placeholder = t("pinPh");
+    const m = mode(), boleh = m !== "locked";
+    chips.innerHTML = (ctx ? ctx.plat : []).map(p => `<span class="pchip"${boleh ? "" : ' style="padding-inline-end:10px"'}>${esc(p)}${boleh ? `<button type="button" data-p="${esc(p)}" aria-label="${esc(t("platRemove", { p }))}">×</button>` : ""}</span>`).join("");
+    lockBox.hidden = m !== "locked"; newBox.hidden = m !== "new"; openBox.hidden = m !== "open"; form.hidden = m === "locked";
+    q(".pl-n").textContent = t("pinLocked"); q(".pl-f").textContent = t("pinForgot");
+    q(".pn-l").textContent = t("pinNewLabel"); q(".pn-h").innerHTML = DC.rich(t("pinNewHint"));
+    q(".po-t").textContent = t("pinOpen"); openBox.querySelector("button").textContent = t("pinRelock");
     if (lastMsg) say(lastMsg[0], lastMsg[1]);
-    else if (ctx && !ctx.plat.length) say("info", "platNeed");
+    else if (ctx && !ctx.plat.length && m !== "locked") say("info", "platNeed");
   };
+  async function hantar(extra){
+    return (await fetch(API_URL, { method: "POST", body: JSON.stringify(Object.assign({ action: "plat", ic: ctx.ic, kod: ctx.kod }, extra)) })).json();
+  }
+  function salahPin(r){
+    if (r.error === "pin" || r.error === "pinlock"){
+      delete PINS[ctx.kod]; simpanPins(); ctx.pinAda = true; tandaPin(ctx.kod, true);
+      lastMsg = null; render(); say("err", r.error === "pin" ? "pinWrong" : "pinLock"); pinIn.value = ""; pinIn.focus(); return true;
+    }
+    if (r.error === "pinperlu"){ ctx.pinAda = false; tandaPin(ctx.kod, false); lastMsg = null; render(); say("err", "pinNeed"); pinNew.focus(); return true; }
+    return false;
+  }
   async function simpan(list){
     if (busy || !ctx) return false;
+    const m = mode();
+    if (m === "locked") return false;
+    const pin = m === "open" ? PINS[ctx.kod] : pinNew.value.trim();
+    if (!/^\d{4}$/.test(pin)){ say("err", "pinNeed"); pinNew.focus(); return false; }
     busy = true; say("info", "platSaving");
     try {
-      const r = await (await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "plat", ic: ctx.ic, kod: ctx.kod, plat: list }) })).json();
-      if (!r.ok){ say("err", r.error === "bad" ? "platBad" : r.error === "max" ? "platMax" : "platErr"); return false; }
-      ctx.plat = r.plat || [];
+      const r = await hantar({ plat: list, pin });
+      if (!r.ok){ if (!salahPin(r)) say("err", r.error === "bad" ? "platBad" : r.error === "max" ? "platMax" : "platErr"); return false; }
+      ctx.plat = r.plat || []; ctx.pinAda = true; PINS[ctx.kod] = pin; simpanPins(); pinNew.value = "";
+      tandaPin(ctx.kod, true);
       // kemas kini semua kad sekod (adik-beradik berkongsi plat)
       wallet.forEach(k => { if (k.kod === ctx.kod) k.plat = ctx.plat.slice(); }); saveWallet();
       if (lastFound && lastFound.kod === ctx.kod){ lastFound.d.plat = ctx.plat.slice(); (lastFound.d.adik || []).forEach(a => { a.plat = ctx.plat.slice(); }); }
@@ -1455,8 +1523,25 @@ function platEditor(root, onSaved){
     } catch (e){ say("err", "platErr"); return false; }
     finally { busy = false; }
   }
+  q(".pin-f").addEventListener("submit", async e => {
+    e.preventDefault(); if (busy || !ctx) return;
+    const pin = pinIn.value.trim();
+    if (!/^\d{4}$/.test(pin)){ say("err", "pinNeed"); pinIn.focus(); return; }
+    busy = true; say("info", "platSaving");
+    try {
+      const r = await hantar({ semakPin: true, pin });
+      if (!r.ok){ if (!salahPin(r)) say("err", "platErr"); return; }
+      PINS[ctx.kod] = pin; simpanPins(); pinIn.value = "";
+      if (Array.isArray(r.plat)) ctx.plat = r.plat;
+      lastMsg = null; render(); say("ok", "pinOpen");
+      setTimeout(() => inp.focus(), 30);
+    } catch (e){ say("err", "platErr"); }
+    finally { busy = false; }
+  });
+  openBox.querySelector("button").addEventListener("click", () => { if (!ctx) return; delete PINS[ctx.kod]; simpanPins(); lastMsg = null; render(); });
   form.addEventListener("submit", async e => {
     e.preventDefault(); if (!ctx) return;
+    if (mode() === "new" && !/^\d{4}$/.test(pinNew.value.trim())){ say("err", "pinNeed"); pinNew.focus(); return; }
     const raw = inp.value.trim(); if (!raw){ inp.focus(); return; }
     const k = normPlat(raw);
     if (!k){ say("err", "platBad"); inp.focus(); return; }
@@ -1471,9 +1556,10 @@ function platEditor(root, onSaved){
     simpan(ctx.plat.filter(p => p !== b.dataset.p));
   });
   return {
-    set(c){ ctx = { ic: c.ic, kod: c.kod, plat: (c.plat || []).slice() }; lastMsg = null; inp.value = ""; render(); },
+    set(c){ ctx = { ic: c.ic, kod: c.kod, plat: (c.plat || []).slice(), pinAda: !!c.pinAda }; lastMsg = null; inp.value = ""; pinIn.value = ""; pinNew.value = ""; render(); },
     /** kemas kini senarai plat tanpa padam input / mesej */
-    sync(plat){ if (!ctx || busy) return; ctx.plat = (plat || []).slice(); render(); },
+    sync(plat, pinAda){ if (!ctx || busy) return; ctx.plat = (plat || []).slice(); if (typeof pinAda === "boolean") ctx.pinAda = pinAda; render(); },
+    focus(){ const m = mode(); (m === "locked" ? pinIn : m === "new" ? pinNew : inp).focus(); },
     render, root
   };
 }
@@ -1501,18 +1587,18 @@ function bukaDlg(){
   renderPlatDlg();
   const dl = $("platDlg");
   if (!dl.open){ if (dl.showModal) dl.showModal(); else dl.setAttribute("open", ""); }
-  setTimeout(() => { const i = $("pdEd").querySelector("input"); if (i) i.focus(); }, 50);
+  setTimeout(() => pedDlg.focus(), 50);
 }
 function tutupDlg(){ const dl = $("platDlg"); if (dl.close) dl.close(); else dl.removeAttribute("open"); }
 function bukaPlatWajib(){
   if (!lastFound) return;
   dlgMode = "wajib"; dlgKad = null;
-  pedDlg.set({ ic: lastFound.ic, kod: lastFound.kod, plat: lastFound.d.plat || [] });
+  pedDlg.set({ ic: lastFound.ic, kod: lastFound.kod, plat: lastFound.d.plat || [], pinAda: lastFound.d.pinAda });
   bukaDlg();
 }
 function bukaPlatDlg(k){
   dlgMode = "wallet"; dlgKad = k;
-  pedDlg.set({ ic: k.ic, kod: k.kod, plat: k.plat || [] });
+  pedDlg.set({ ic: k.ic, kod: k.kod, plat: k.plat || [], pinAda: k.pinAda });
   bukaDlg();
 }
 function renderPlatSum(){
@@ -1530,7 +1616,7 @@ function renderWPlat(){
   wallet.forEach(k => {
     if (k.ok === false || !Array.isArray(k.plat)) return;
     let f = fam.find(x => x.kod === k.kod);
-    if (!f){ f = { kod: k.kod, ic: k.ic, plat: k.plat, nama: [] }; fam.push(f); }
+    if (!f){ f = { kod: k.kod, ic: k.ic, plat: k.plat, pinAda: !!k.pinAda, nama: [] }; fam.push(f); }
     f.nama.push(k.namaKad || k.nama);
   });
   // buang kotak keluarga yang sudah tiada
@@ -1542,9 +1628,9 @@ function renderWPlat(){
       wrap.innerHTML = `<h3>🚗 <span class="wpt"></span></h3><p class="wps"></p><span class="wpn"></span><div class="ptemp"></div><div class="platbox"></div>`;
       box.appendChild(wrap);
       const ed = platEditor(wrap.querySelector(".platbox"), () => { renderWallet(); });
-      ed.set({ ic: f.ic, kod: f.kod, plat: f.plat });
+      ed.set({ ic: f.ic, kod: f.kod, plat: f.plat, pinAda: f.pinAda });
       e = wPlatEd[f.kod] = { wrap, ed };
-    } else e.ed.sync(f.plat);
+    } else e.ed.sync(f.plat, f.pinAda);
     e.wrap.querySelector(".wpt").textContent = t("wPlatTitle");
     e.wrap.querySelector(".wps").textContent = t("wPlatSub");
     e.wrap.querySelector(".wpn").textContent = t("platFamily", { names: f.nama.join(", ") });
@@ -1572,11 +1658,12 @@ function semakSemua(force){
         if (d.ok){
           Object.assign(k, { nama: d.nama, namaKad: d.namaKad || d.nama, kelas: d.kelas || "", ok: true, why: "", checked: Date.now() });
           if (Array.isArray(d.plat)) k.plat = d.plat.slice();
+          if (typeof d.pinAda === "boolean") k.pinAda = d.pinAda;
           if (d.chop) store.set("dc_wchop", d.chop);
           (d.adik || []).forEach(a => {      // anak baharu dengan kod keluarga yang sama
             if (a.ic && !wallet.some(x => x.ic === a.ic))
               wallet.push(Object.assign({ ic: a.ic, kod: k.kod, nama: a.nama, namaKad: a.namaKad || a.nama, kelas: a.kelas || "", ok: true, checked: 0 },
-                Array.isArray(a.plat) ? { plat: a.plat.slice() } : {}));
+                Array.isArray(a.plat) ? { plat: a.plat.slice() } : {}, typeof d.pinAda === "boolean" ? { pinAda: d.pinAda } : {}));
           });
         } else if (d.error === "moved"){ Object.assign(k, { ok: false, why: "moved", movedAt: d.masa || "" }); }
         else if (d.error === "notfound"){ Object.assign(k, { ok: false, why: "code" }); }
@@ -1605,8 +1692,25 @@ function paperHtml(list, all){
     ${chop ? `<img class="lv-chop" src="data:image/png;base64,${chop}" alt="">` : ""}
   </div>`;
 }
+let liveTemp = null;   // kad keluarga yang belum disimpan (selepas IC + Kod Khas)
+function kadSementara(){
+  if (!lastFound) return [];
+  const d = lastFound.d;
+  return [{ ic: lastFound.ic, kod: lastFound.kod, nama: d.nama, namaKad: d.namaKad || d.nama, kelas: d.kelas || "" }]
+    .concat((d.adik || []).filter(a => a.ic && a.nama).map(a => ({ ic: a.ic, kod: lastFound.kod, nama: a.nama, namaKad: a.namaKad || a.nama, kelas: a.kelas || "" })));
+}
+function renderLvSave(){
+  const b = $("lvSave"), on = !!liveTemp;
+  $("lvSaveBox").hidden = !on; if (!on) return;
+  const saved = liveTemp.every(k => wallet.some(x => x.ic === k.ic && x.kod === k.kod && x.ok !== false));
+  b.disabled = saved;
+  $("lvSaveText").textContent = saved ? t("wSaved") : t("wSave");
+  $("lvSaveHint").textContent = saved ? "" : t("lvSaveHint");
+}
+$("lvSave").addEventListener("click", () => { closeLive(false); simpanKeWallet(); });
 function renderLive(keepPos){
-  const valid = wallet.filter(usable);
+  renderLvSave();
+  const valid = liveTemp || wallet.filter(usable);
   if (!valid.length){ closeLive(false); if (state === "wallet") renderWallet(); return; }
   const slides = [];
   if (valid.length > 1) slides.push(paperHtml(valid, true));
@@ -1635,7 +1739,7 @@ function updDots(){
 lvTrack.addEventListener("scroll", () => requestAnimationFrame(updDots), { passive: true });
 let liveTicks = 0;
 function tickLive(){
-  if (++liveTicks % 60 === 0) semakSemua(true);   // semak setiap minit semasa kad ditunjuk
+  if (++liveTicks % 60 === 0 && !liveTemp) semakSemua(true);   // semak setiap minit semasa kad ditunjuk
   const now = new Date(), c = DAY_COLORS[now.getDay()];
   live.style.setProperty("--c1", c[0]); live.style.setProperty("--c2", c[1]);
   $("lvToday").textContent = t("liveToday", { c: t("colors")[now.getDay()] || "" });
@@ -1643,20 +1747,20 @@ function tickLive(){
   $("lvTime").textContent = now.toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit", second: "2-digit", hour12: true });
   document.querySelector('meta[name="theme-color"]').content = c[0];
 }
-async function openLive(i){
-  liveStart = i;
+async function openLive(i, temp){
+  liveStart = i; liveTemp = temp && temp.length ? temp : null;
   live.hidden = false; document.body.classList.add("noscroll");
   history.pushState({ live: 1 }, "");
   renderLive(false);
   tickLive(); clearInterval(liveTimer); liveTimer = setInterval(tickLive, 1000);
   $("lvClose").focus();
   try { if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); } catch (e){}
-  semakSemua(true);
+  if (!liveTemp) semakSemua(true);
 }
 function closeLive(fromHistory){
   if (live.hidden) return;
   live.hidden = true; document.body.classList.remove("noscroll");
-  clearInterval(liveTimer); lvTrack.innerHTML = "";
+  clearInterval(liveTimer); lvTrack.innerHTML = ""; liveTemp = null;
   document.querySelector('meta[name="theme-color"]').content = "#071a5c";
   try { if (wakeLock) wakeLock.release(); } catch (e){}
   wakeLock = null;

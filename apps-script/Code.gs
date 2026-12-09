@@ -91,7 +91,7 @@ function doGet(e) {
       if (!o) tuntutPeranti(ic, dev);
     }
     return json({ ok: true, nama: murid.nama, namaKad: murid.namaKad || murid.nama, kelas: murid.kelas,
-                  plat: murid.plat.map(cantikPlat), adik: murid.adik.map(ringkas_) });
+                  plat: murid.plat.map(cantikPlat), pinAda: pinAda_(murid), adik: murid.adik.map(ringkas_) });
   }
 
   let chop;
@@ -107,6 +107,7 @@ function doGet(e) {
     namaKad: murid.namaKad || murid.nama,
     kelas: murid.kelas,
     plat: murid.plat.map(cantikPlat),
+    pinAda: pinAda_(murid),
     tarikh: Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm'),
     chop: chop
   };
@@ -486,7 +487,8 @@ const LAJUR = {
   emel:   /^(E-?MEL|EMAIL|E-MAIL|EMEL IBU ?BAPA|EMAIL IBU ?BAPA|EMAIL PARENTS?|PARENT EMAIL|EMEL PENJAGA)$/,
   emelTarikh: /^(TARIKH EMEL|EMEL DIHANTAR|TARIKH E-?MAIL|EMAIL SENT)$/,
   emelStatus: /^STATUS EMEL$/,
-  plat:   /^(PLAT|NO\.? ?PLAT|NOMBOR PLAT|NO\.? PLAT KERETA|PLATE|CAR PLATE|PLATE NO\.?)$/
+  plat:   /^(PLAT|NO\.? ?PLAT|NOMBOR PLAT|NO\.? PLAT KERETA|PLATE|CAR PLATE|PLATE NO\.?)$/,
+  pinPlat:/^(PIN PLAT|PLATE PIN)$/
 };
 
 function getSS_() {
@@ -531,6 +533,7 @@ function cariMurid(ic, kod) {
       namaKad: c.namaKad >= 0 ? String(row[c.namaKad]).trim() : '',
       kelas: String(row[c.kelas]).trim(),
       plat: c.plat >= 0 ? platDariSel_(row[c.plat]) : [],
+      pin: c.pinPlat >= 0 ? String(row[c.pinPlat] || '').trim() : '',
       sh: d.sh,
       lajurCetak: c.cetak
     };
@@ -695,6 +698,7 @@ function onOpen() {
     .addItem('🔑 Jana link guru baru (app Dismissal)…', 'janaLinkGuru')
     .addItem('🤖 Tetapkan kunci Gemini (baca gambar plat)…', 'tetapkanKunciGemini')
     .addItem('🚗 Semak plat (murid belum ada plat)', 'semakPlat')
+    .addItem('🔓 Reset PIN plat (baris dipilih)', 'resetPinPlat')
     .addSeparator()
     .addItem('Jana semula SEMUA kod…', 'janaSemulaSemuaKod')
     .addItem('Log keluar semua phone parent…', 'resetSemuaPeranti')
@@ -1158,6 +1162,16 @@ function tab_(nama, tajuk) {
 }
 
 /* ---------- Ibu bapa: baca / simpan plat (IC + Kod Khas) ---------- */
+/* ---------- PIN plat: hanya ibu bapa utama boleh tambah / buang plat ----------
+   Disimpan sebagai cincang (bukan PIN asal) dalam lajur PIN PLAT, sama bagi adik-beradik.
+   Lupa PIN: pilih baris murid → menu 🔓 Reset PIN plat. */
+const PIN_MAX_SALAH = 5;            // cubaan salah sebelum dikunci 15 minit
+function pinAda_(m) { return [m].concat(m.adik || []).some(x => x.pin); }
+function cincangPin_(kod, pin) {
+  const b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'dcpin:' + kod + ':' + pin, Utilities.Charset.UTF_8);
+  return 'h1:' + b.map(x => ('0' + (x & 255).toString(16)).slice(-2)).join('').slice(0, 32);
+}
+
 function simpanPlat_(body) {
   const cache = CacheService.getScriptCache();
   const misses = Number(cache.get('misses') || 0);
@@ -1170,25 +1184,75 @@ function simpanPlat_(body) {
     Utilities.sleep(700);
     return { ok: false, error: 'notfound' };
   }
-  if (!Array.isArray(body.plat)) return { ok: true, plat: m.plat.map(cantikPlat) };
+  const ahli = [m].concat(m.adik);
+  const pinSimpan = (ahli.find(x => x.pin) || {}).pin || '';
+  const ubah = Array.isArray(body.plat);
+  if (!ubah && !body.semakPin) return { ok: true, plat: m.plat.map(cantikPlat), pinAda: !!pinSimpan };
 
-  const baru = [];
-  for (let i = 0; i < body.plat.length; i++) {
-    if (!String(body.plat[i] || '').trim()) continue;
-    const k = normPlat(body.plat[i]);
-    if (!k) return { ok: false, error: 'bad' };
-    if (baru.indexOf(k) < 0) baru.push(k);
+  // --- sahkan / cipta PIN ---
+  let pinBaru = '';
+  if (pinSimpan) {
+    const kunciSalah = 'pinSalah_' + kod;
+    const salah = Number(cache.get(kunciSalah) || 0);
+    if (salah >= PIN_MAX_SALAH) return { ok: false, error: 'pinlock' };
+    if (!/^\d{4}$/.test(String(body.pin || '')) || cincangPin_(kod, String(body.pin)) !== pinSimpan) {
+      cache.put(kunciSalah, String(salah + 1), 900);
+      Utilities.sleep(500);
+      return { ok: false, error: salah + 1 >= PIN_MAX_SALAH ? 'pinlock' : 'pin', pinAda: true };
+    }
+    cache.remove(kunciSalah);
+  } else {
+    const p = String(body.pinBaru || body.pin || '');
+    if (!/^\d{4}$/.test(p)) return { ok: false, error: 'pinperlu', pinAda: false };
+    pinBaru = cincangPin_(kod, p);
   }
-  if (baru.length > PLAT_MAKS) return { ok: false, error: 'max' };
+
+  let baru = null;
+  if (ubah) {
+    baru = [];
+    for (let i = 0; i < body.plat.length; i++) {
+      if (!String(body.plat[i] || '').trim()) continue;
+      const k = normPlat(body.plat[i]);
+      if (!k) return { ok: false, error: 'bad' };
+      if (baru.indexOf(k) < 0) baru.push(k);
+    }
+    if (baru.length > PLAT_MAKS) return { ok: false, error: 'max' };
+  }
 
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    const col = pastikanLajur_(m.sh, 'PLAT', LAJUR.plat);
-    const teks = baru.map(cantikPlat).join(', ');
-    [m].concat(m.adik).forEach(x => m.sh.getRange(x.baris, col + 1).setNumberFormat('@').setValue(teks));
+    if (pinBaru) {
+      const cp = pastikanLajur_(m.sh, 'PIN PLAT', LAJUR.pinPlat);
+      ahli.forEach(x => m.sh.getRange(x.baris, cp + 1).setNumberFormat('@').setValue(pinBaru));
+    }
+    if (baru) {
+      const col = pastikanLajur_(m.sh, 'PLAT', LAJUR.plat);
+      const teks = baru.map(cantikPlat).join(', ');
+      ahli.forEach(x => m.sh.getRange(x.baris, col + 1).setNumberFormat('@').setValue(teks));
+    }
   } finally { lock.releaseLock(); }
-  return { ok: true, plat: baru.map(cantikPlat) };
+  return { ok: true, plat: (baru || m.plat).map(cantikPlat), pinAda: true };
+}
+
+/** Menu: lupa PIN plat → kosongkan PIN bagi keluarga baris dipilih (ibu bapa cipta PIN baharu). */
+function resetPinPlat() {
+  const ui = SpreadsheetApp.getUi();
+  const d = bacaSheet(), c = d.col;
+  const sh = SpreadsheetApp.getActiveSheet();
+  if (sh.getName() !== d.sh.getName()) { ui.alert('Pilih baris murid dalam tab ' + d.sh.getName() + ' dahulu.'); return; }
+  const r = sh.getActiveRange().getRow() - 1;
+  if (r < 1 || r >= d.values.length) { ui.alert('Pilih baris murid dahulu.'); return; }
+  const kod = normKod(d.values[r][c.kod]);
+  if (!kod) { ui.alert('Baris ini tiada Kod Khas.'); return; }
+  if (c.pinPlat < 0) { ui.alert('Belum ada PIN plat untuk sesiapa.'); return; }
+  const baris = [];
+  for (let i = 1; i < d.values.length; i++) if (normKod(d.values[i][c.kod]) === kod) baris.push(i);
+  const nama = baris.map(i => String(d.values[i][c.nama]).trim()).join(', ');
+  if (ui.alert('Reset PIN plat', 'Kosongkan PIN plat bagi: ' + nama + '?\n\nIbu bapa akan diminta cipta PIN baharu bila buka tetapan plat.', ui.ButtonSet.OK_CANCEL) !== ui.Button.OK) return;
+  baris.forEach(i => d.sh.getRange(i + 1, c.pinPlat + 1).setValue(''));
+  CacheService.getScriptCache().remove('pinSalah_' + kod);
+  ui.alert('✓ PIN plat dikosongkan bagi: ' + nama);
 }
 
 /* ---------- Guru ---------- */

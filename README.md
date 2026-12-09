@@ -150,6 +150,12 @@ membuka WhatsApp dengan mesej siap. Cikgu pilih group WhatsApp dan tekan Send.
    (maksimum 5). Mereka boleh tambah atau buang plat bila-bila masa dalam **Kad Saya → bahagian 🚗 Kereta pengambil** (sekurang-kurangnya satu plat mesti kekal),
    contohnya kereta mak saudara untuk hari ini. Plat disimpan dalam lajur **PLAT** (tab MURID) dan
    dikongsi oleh adik-beradik yang berkongsi Kod Khas.
+   - **PIN plat (ibu bapa utama):** kali pertama isi plat, ibu bapa cipta **PIN 4 digit**. Hanya pemegang PIN
+     boleh tambah / buang plat; orang lain yang tahu IC + Kod Khas hanya boleh lihat. PIN disimpan dalam lajur
+     **PIN PLAT** sebagai kod cincang (bukan PIN asal). 5 kali salah → dikunci 15 minit.
+     Lupa PIN: pilih baris murid → menu **🚗 Dismissal Card → 🔓 Reset PIN plat (baris dipilih)**.
+   - **Log masuk kali kedua** (keluarga sudah ada plat, contohnya di telefon lain): tiada popup plat,
+     terus papar **Kad Digital** dengan butang **Simpan ke Kad Saya** di bawahnya.
 2. **Cikgu**: plat yang tiada dalam data boleh diisi terus semasa imbas (nama + kelas, boleh tambah
    adik-beradik), atau dalam tab **Data** (tambah satu-satu / import banyak sekaligus / CSV dari app lama).
    Disimpan dalam tab **PLAT GURU**. Jika ibu bapa mengisi plat yang sama, data ibu bapa digunakan.
