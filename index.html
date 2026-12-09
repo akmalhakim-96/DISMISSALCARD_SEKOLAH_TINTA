@@ -279,6 +279,7 @@ html[dir="rtl"] .flip{transform:scaleX(-1)}
 html[dir="rtl"] .hero::after{left:0;right:auto}
 input#ic,input#kod{direction:ltr;text-align:start}
 html[dir="rtl"] input#ic,html[dir="rtl"] input#kod{text-align:right}
+html.pv #instCard{display:none!important}
 /* Logo bulat (tetapan admin) */
 .logo.has.round{width:60px;height:60px;padding:0;border-radius:50%;background:#fff}
 .logo.has.round img{width:100%;height:100%;object-fit:cover}
@@ -679,8 +680,16 @@ const BLOCK_MINUTES = 10;       // tempoh disekat
 // Kedudukan chop pada PDF dari Drive (nisbah lebar/tinggi halaman, dari kiri-bawah)
 const CHOP_PDF_DRIVE = { x: 0.83, y: 0.27, saiz: 0.19 };
 
+// Mod pratonton admin (admin.html memuatkan halaman ini dalam iframe)
+const PREVIEW = /[?&]preview=1/.test(location.search) && window.parent !== window;
+
 /* ---------- storan selamat ---------- */
-const store = {
+const PV_MEM = {};
+const store = PREVIEW ? {
+  // Pratonton: jangan baca/tulis data ibu bapa sebenar dalam pelayar admin
+  get(k){ return k === "dc_logo" ? (function(){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } })() : (k in PV_MEM ? PV_MEM[k] : null); },
+  set(k,v){ PV_MEM[k] = v; }
+} : {
   get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
   set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
 };
@@ -1701,16 +1710,42 @@ $("instCard").addEventListener("click", async e => {
 });
 
 /* ---------- app di skrin utama (offline) ---------- */
-if ("serviceWorker" in navigator && location.protocol === "https:"){
+if (!PREVIEW && "serviceWorker" in navigator && location.protocol === "https:"){
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 }
+
+/* ---------- pratonton admin ---------- */
+if (PREVIEW){
+  document.documentElement.classList.add("pv");
+  lang = "ms";
+  HTMLElement.prototype.focus = function(){};   // jangan curi fokus daripada borang admin
+  // Pratonton tidak menghantar apa-apa ke pelayan
+  document.addEventListener("submit", e => { e.preventDefault(); e.stopImmediatePropagation(); }, true);
+  window.addEventListener("message", e => {
+    if (e.origin !== location.origin || !e.data || e.data.type !== "dcPreview") return;
+    const d = e.data;
+    if (d.lang && DC.UI[d.lang]) lang = d.lang;
+    if (d.config){
+      const oldVer = Number(CFG.logoVer) || 0, oldShape = CFG.logoShape;
+      CFG = DC.merge(d.config);
+      if (d.logo) showLogo(d.logo, CFG.logoShape === "round");
+      else if (pvLogo || (Number(CFG.logoVer) || 0) !== oldVer || CFG.logoShape !== oldShape) initLogo();
+      pvLogo = !!d.logo;
+    }
+    applyLang();
+  });
+}
+let pvLogo = false;
 
 /* ---------- mula ---------- */
 applyLang();
 initLogo();
-loadLibs();       // muat awal di latar
-loadConfig();     // tetapan terkini dari admin
-if (!checkBlocked()){
+if (!PREVIEW){
+  loadLibs();       // muat awal di latar
+  loadConfig();     // tetapan terkini dari admin
+}
+if (PREVIEW){ resetForm(false); try { parent.postMessage({ type: "dcPreviewReady" }, location.origin); } catch (e){} }
+else if (!checkBlocked()){
   if (wallet.length) showWallet(); else resetForm(false);
   if (/[?&]show=1/.test(location.search) && wallet.some(usable)) openLive(-1);
 }

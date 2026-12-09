@@ -90,6 +90,22 @@ input:focus,textarea:focus,select:focus{outline:3px solid var(--cyan);outline-of
 .tr span{flex:1;min-width:200px;font-size:13px;color:#4d3a00;line-height:1.45}
 .tr label{margin:0;font-weight:600;font-size:13px;display:flex;gap:6px;align-items:center}
 @media (max-width:600px){.row{grid-template-columns:1fr}.ml .l{grid-template-columns:1fr}.ml .l span{margin:0;width:44px}}
+/* ---------- pratonton langsung portal ---------- */
+#pv{position:fixed;z-index:20;background:#fff;display:flex;flex-direction:column}
+#pv .ph{display:flex;align-items:center;gap:6px;padding:8px 10px;font-size:12px;font-weight:800;color:var(--navy)}
+#pv .ph .t{margin-inline-end:auto;display:flex;align-items:center;gap:6px}
+#pv .ph .dot{width:8px;height:8px;border-radius:50%;background:#2fbf4a;box-shadow:0 0 0 3px rgba(47,191,74,.2)}
+#pv .hint{font-size:10px;font-weight:600;color:var(--muted)}
+#pv.side .ph{flex-direction:column;align-items:flex-start;gap:1px}
+#pv .x{font:inherit;font-size:20px;line-height:1;border:none;background:none;color:var(--navy);cursor:pointer;padding:2px 6px}
+#pv .fr{flex:1;overflow:hidden;position:relative;background:#e9eef9}
+#pv iframe{border:0;display:block;background:#fff;transform-origin:0 0}
+#pv.side{border-radius:18px;box-shadow:0 10px 30px rgba(7,26,92,.16);overflow:hidden}
+#pv.side .x{display:none}
+#pv.full{inset:0;border-radius:0}
+#pv.full .fr iframe{width:100%!important;height:100%!important;transform:none!important}
+#pvBtn{position:fixed;z-index:15;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));font:inherit;font-size:14px;font-weight:800;color:#fff;background:var(--blue);border:none;border-radius:999px;padding:12px 16px;box-shadow:0 8px 22px rgba(10,63,208,.35);cursor:pointer}
+body.pvOpen{overflow:hidden}
 </style>
 </head>
 <body>
@@ -213,6 +229,17 @@ input:focus,textarea:focus,select:focus{outline:3px solid var(--cyan);outline-of
   </section>
 </div>
 
+<!-- ===== PRATONTON LANGSUNG ===== -->
+<aside id="pv" hidden aria-label="Pratonton portal">
+  <div class="ph">
+    <span class="t"><span class="dot"></span>Pratonton portal</span>
+    <span class="hint">Langsung · tekan EN/BM/عربي di dalam</span>
+    <button class="x" id="pvClose" type="button" aria-label="Tutup pratonton">✕</button>
+  </div>
+  <div class="fr"><iframe id="pvFrame" title="Pratonton portal ibu bapa" tabindex="-1"></iframe></div>
+</aside>
+<button id="pvBtn" type="button" hidden>👁 Pratonton</button>
+
 <div class="bar" id="bar" hidden>
   <div class="in">
     <span class="st" id="saveSt">Perubahan belum disimpan akan hilang jika halaman ditutup.</span>
@@ -273,6 +300,7 @@ $("fLogin").addEventListener("submit", async e => {
 function logout(){
   PASS = ""; sessionStorage.removeItem("dc_admin");
   $("vEdit").hidden = true; $("bar").hidden = true; $("btnOut").hidden = true; $("vLogin").hidden = false;
+  pvOpen = false; pvLayout();
 }
 $("btnOut").addEventListener("click", () => { if (!dirty || confirm("Perubahan belum disimpan. Log keluar juga?")) logout(); });
 
@@ -402,6 +430,7 @@ function openEditor(cfg){
   if (typeof CFG.emailKuota === "number") $("emKuota").innerHTML = "Baki kuota emel hari ini: <b>" + CFG.emailKuota + "</b>. (Gmail biasa ±100 penerima sehari; Google Workspace ±1500.) Jika murid ramai, hantar berperingkat; menu \"yang belum dihantar\" akan sambung esok.";
   $("vLogin").hidden = true; $("vEdit").hidden = false; $("bar").hidden = false; $("btnOut").hidden = false;
   dirty = false; $("saveSt").textContent = "Semua perubahan disimpan.";
+  pvStart();
 }
 function readForm(){
   const text = {};
@@ -494,7 +523,7 @@ $("btnSave").addEventListener("click", async () => {
     await autoTerjemah();
     $("btnSave").innerHTML = '<span class="spin"></span>Menyimpan…';
     const d = await api("save", { config: readForm() });
-    CFG = d.config; dirty = false;
+    CFG = d.config; dirty = false; pvSend();
     $("saveSt").textContent = "✓ Disimpan. Portal dikemas kini dalam masa ±1 minit.";
   } catch (err){ $("saveSt").textContent = "✕ " + err.message; }
   finally { busy($("btnSave"), false); }
@@ -568,6 +597,7 @@ async function refreshLogoPreview(){
     $("logoPrev").src = logoData; $("logoPrev").classList.toggle("round", shape === "round");
     $("btnLogo").disabled = false;
     logoMsg("Pratonton logo baharu. Tekan \"Muat naik logo\" untuk guna.", "info");
+    pvSend();
   } catch (e){ logoMsg(e.message, "err"); }
 }
 $("logoFile").addEventListener("change", refreshLogoPreview);
@@ -584,7 +614,7 @@ $("btnLogo").addEventListener("click", async () => {
     logoMsg("✓ Logo dikemas kini. Portal guna logo baharu dalam masa ±1 minit.", "ok");
     $("logoFile").value = ""; logoData = null;
   } catch (err){ logoMsg(err.message, "err"); }
-  finally { busy($("btnLogo"), false); $("btnLogo").disabled = true; }
+  finally { busy($("btnLogo"), false); $("btnLogo").disabled = true; pvSend(); }
 });
 $("btnLogoReset").addEventListener("click", async () => {
   if (!confirm("Kembali kepada logo asal Sekolah Tinta?")) return;
@@ -596,8 +626,61 @@ $("btnLogoReset").addEventListener("click", async () => {
     $("logoPrev").src = "assets/logo.png"; $("logoPrev").classList.remove("round");
     logoMsg("✓ Logo asal digunakan semula.", "ok");
   } catch (err){ logoMsg(err.message, "err"); }
-  finally { busy($("btnLogoReset"), false); }
+  finally { busy($("btnLogoReset"), false); pvSend(); }
 });
+
+/* ---------- pratonton langsung portal ---------- */
+const PV_W = 390;                 // lebar telefon yang dipratonton
+const pv = $("pv"), pvFrame = $("pvFrame");
+let pvTimer = null, pvOpen = false, pvMode = "";
+function pvSend(){
+  if (!pvFrame.contentWindow || $("vEdit").hidden) return;
+  let config;
+  try { config = Object.assign({}, CFG || {}, readForm()); } catch (e){ return; }
+  try { pvFrame.contentWindow.postMessage({ type: "dcPreview", config, logo: logoData || null }, location.origin); } catch (e){}
+}
+function pvUpdate(){ clearTimeout(pvTimer); pvTimer = setTimeout(pvSend, 250); }
+window.addEventListener("message", e => { if (e.origin === location.origin && e.data && e.data.type === "dcPreviewReady") pvSend(); });
+function pvLayout(){
+  if ($("vEdit").hidden){ pv.hidden = true; $("pvBtn").hidden = true; return; }
+  const W = window.innerWidth, H = window.innerHeight;
+  const side = W >= 1100 && H >= 560;
+  pvMode = side ? "side" : "full";
+  pv.className = pvMode;
+  if (side){
+    pvOpen = false; document.body.classList.remove("pvOpen");
+    const w = Math.max(230, Math.min(330, Math.floor((W - 860) / 2) - 28));
+    const ve = $("vEdit").style;
+    if ((W - 860) / 2 < w + 32){ ve.marginRight = (w + 32) + "px"; ve.marginLeft = Math.max(0, Math.floor((W - w - 32 - 860) / 2)) + "px"; }
+    else ve.marginLeft = ve.marginRight = "";
+    const hb = document.querySelector("header").getBoundingClientRect().bottom;
+    const top = Math.max(16, hb + 16), barH = $("bar").hidden ? 0 : $("bar").offsetHeight;
+    const h = H - top - barH - 16;
+    const sc = w / PV_W;
+    Object.assign(pv.style, { right: "16px", top: top + "px", width: w + "px", height: h + "px", left: "", bottom: "" });
+    pvFrame.style.width = PV_W + "px";
+    pvFrame.style.height = Math.ceil((h - 46) / sc) + "px";
+    pvFrame.style.transform = "scale(" + sc + ")";
+    pv.hidden = false; $("pvBtn").hidden = true;
+  } else {
+    $("vEdit").style.marginLeft = $("vEdit").style.marginRight = "";
+    pv.removeAttribute("style");
+    pv.hidden = !pvOpen; $("pvBtn").hidden = pvOpen;
+    document.body.classList.toggle("pvOpen", pvOpen);
+  }
+}
+function pvStart(){
+  if (!pvFrame.src) pvFrame.src = "./?preview=1";
+  else pvSend();
+  pvLayout();
+}
+window.addEventListener("resize", pvLayout);
+window.addEventListener("scroll", () => { if (pvMode === "side" && !pv.hidden) pvLayout(); }, { passive: true });
+$("pvBtn").addEventListener("click", () => { pvOpen = true; pvLayout(); pvSend(); });
+$("pvClose").addEventListener("click", () => { pvOpen = false; pvLayout(); });
+$("vEdit").addEventListener("input", pvUpdate);
+$("vEdit").addEventListener("change", pvUpdate);
+$("vEdit").addEventListener("click", e => { if (e.target.closest("button")) pvUpdate(); });
 
 /* ---------- mula ---------- */
 if (PASS){
