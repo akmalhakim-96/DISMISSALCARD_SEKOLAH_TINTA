@@ -362,9 +362,12 @@ html.pv #instCard{display:none!important}
 .lv-dots{display:flex;justify-content:center;gap:6px;margin-bottom:8px}
 .lv-dots i{width:8px;height:8px;border-radius:9px;background:rgba(255,255,255,.45);transition:width .2s}
 .lv-dots i.on{width:22px;background:#fff}
-.lv-save{margin:12px auto 0;max-width:420px;display:flex;flex-direction:column;gap:6px}
-.lv-save .btn{width:100%;box-shadow:0 8px 22px rgba(0,0,0,.25)}
-.lv-save small{font-size:12px;opacity:.92;line-height:1.4}
+.lv-save{margin:10px auto 0;max-width:460px;display:flex;flex-direction:row;gap:8px}
+.lv-save .btn{flex:1.5;min-width:0;padding-inline:10px;white-space:nowrap}
+.lv-save .btn.ghost{flex:1}
+.lv-save .btn{flex-basis:0;box-shadow:0 8px 22px rgba(0,0,0,.25)}
+.lv-save .btn.ghost{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.7);color:#fff;box-shadow:none}
+.lv-save small{display:none}
 .plock,.pnew{display:flex;flex-direction:column;gap:8px}
 .plock .pl-n{margin:0;font-size:13px;line-height:1.5;font-weight:700;color:var(--navy);background:#eef3ff;border-radius:10px;padding:10px 12px}
 .plock small,.pnew small{font-size:12px;color:var(--muted);line-height:1.45}
@@ -586,14 +589,6 @@ html.pv #instCard{display:none!important}
     </div>
     <div class="w-warn" id="wOld" hidden></div>
     <div class="w-list" id="wList"></div>
-    <!-- Kereta pengambil: tambah / buang plat terus di sini (dikongsi adik-beradik sekod) -->
-    <div id="wPlat"></div>
-    <!-- "+ Tambah anak" dibuang: adik-beradik diurus admin melalui kod keluarga -->
-    <button class="w-add" id="wAdd" type="button" data-t="wAdd" hidden></button>
-    <div class="alert red must">
-      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>
-      <div><strong class="mt" data-t="mustPrintT"></strong><span class="mustTxt" id="mustW"></span></div>
-    </div>
     <button class="btn ghost" id="wDlAll" type="button">
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
       <span id="wDlAllText"></span>
@@ -602,6 +597,14 @@ html.pv #instCard{display:none!important}
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h6M7 14h10"/></svg>
       <span id="wShowAllText"></span>
     </button>
+    <!-- Kereta pengambil: tambah / buang plat terus di sini (dikongsi adik-beradik sekod) -->
+    <div id="wPlat"></div>
+    <!-- "+ Tambah anak" dibuang: adik-beradik diurus admin melalui kod keluarga -->
+    <button class="w-add" id="wAdd" type="button" data-t="wAdd" hidden></button>
+    <div class="alert red must">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>
+      <div><strong class="mt" data-t="mustPrintT"></strong><span class="mustTxt" id="mustW"></span></div>
+    </div>
     <div class="inst" id="instCard" hidden>
       <img src="assets/icon-192.png" alt="">
       <div class="tx"><b data-t="instTitle"></b><p data-t="instText"></p></div>
@@ -667,6 +670,10 @@ html.pv #instCard{display:none!important}
         <span id="lvSaveText"></span>
       </button>
       <small id="lvSaveHint"></small>
+      <button class="btn ghost" id="lvPrint" type="button">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+        <span id="lvPrintText"></span>
+      </button>
     </div>
   </div>
 </div>
@@ -1241,7 +1248,8 @@ async function showFound(ic, d, wmode){
   $("btnPrint").disabled = false;
   renderSaveBtn();
   // Dari Kad Saya: Cetak & Muat turun. Selepas isi IC + kod: Simpan ke Kad Saya sahaja.
-  $("fBtnRow").hidden = !fromWallet;
+  // Keluarga yang sudah ada plat (log masuk kali kedua): Cetak & Muat turun juga dipaparkan
+  $("fBtnRow").hidden = !fromWallet && !(Array.isArray(d.plat) && d.plat.length);
   $("btnSaveW").hidden = fromWallet;
   // Plat: hanya bila enjin sekolah sudah menyokongnya (medan "plat" ada dalam jawapan)
   const adaPlat = !fromWallet && Array.isArray(d.plat) && lastFound && lastFound.ic === ic;
@@ -1706,8 +1714,11 @@ function renderLvSave(){
   b.disabled = saved;
   $("lvSaveText").textContent = saved ? t("wSaved") : t("wSave");
   $("lvSaveHint").textContent = saved ? "" : t("lvSaveHint");
+  $("lvPrintText").textContent = t("btnPrint");
 }
 $("lvSave").addEventListener("click", () => { closeLive(false); simpanKeWallet(); });
+// Muat turun / cetak terus dari Kad Digital (contoh: saudara yang diberi IC + Kod Khas)
+$("lvPrint").addEventListener("click", () => { closeLive(false); printCard(); setTimeout(() => $("fBtnRow").scrollIntoView({ block: "center" }), 60); });
 function renderLive(keepPos){
   renderLvSave();
   const valid = liveTemp || wallet.filter(usable);
