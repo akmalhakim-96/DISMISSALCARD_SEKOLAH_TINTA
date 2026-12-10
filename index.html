@@ -1862,8 +1862,22 @@ if (!PREVIEW){
 if (PREVIEW){ resetForm(false); try { parent.postMessage({ type: "dcPreviewReady" }, location.origin); } catch (e){} }
 else if (!checkBlocked()){
   if (wallet.length) showWallet(); else resetForm(false);
-  if (/[?&]show=1/.test(location.search) && wallet.some(usable)) openLive(-1);
+  // Phone ini sudah ada kad (kali kedua dan seterusnya): terus buka Kad Digital. Tekan ✕ untuk ke Kad Saya.
+  if (wallet.some(usable)) openLive(-1);
+  else if (wallet.some(k => k.ok !== false)){
+    // kad lama (> 24 jam belum disahkan): sahkan dahulu, kemudian buka Kad Digital
+    const p = semakSemua(true);
+    if (p) p.then(() => { if (state === "wallet" && live.hidden && wallet.some(usable)) openLive(-1); });
+  }
 }
+// App dibuka semula selepas lama di latar (≥ 5 minit): terus ke Kad Digital
+let hiddenAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if (PREVIEW) return;
+  if (document.visibilityState === "hidden"){ hiddenAt = Date.now(); return; }
+  if (hiddenAt && Date.now() - hiddenAt >= 5 * 60000 && state === "wallet" && live.hidden && !$("platDlg").open && wallet.some(usable)) openLive(-1);
+  hiddenAt = 0;
+});
 </script>
 </body>
 </html>
