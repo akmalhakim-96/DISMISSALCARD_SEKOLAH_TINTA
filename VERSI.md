@@ -10,6 +10,7 @@
 | **v7** | `903da89` | v6 + logo bulat di portal + **emel Kod Khas kepada ibu bapa** (lajur EMAIL, templat di admin, menu hantar emel di Sheet, amaran bila kod berubah, lajur STATUS EMEL) + halaman keputusan hanya butang Simpan ke Kad Saya |
 | **v8** | (commit selepas v7) | v7 + **app Dismissal guru** (`/guru/`: snap/taip plat → Group → WhatsApp) + ibu bapa isi **nombor plat kereta** dalam portal & Kad Saya (lajur PLAT) + tab PLAT GURU & LOG DISMISSAL + Gemini baca gambar plat |
 | **v9** | (commit selepas v8) | v8 + pratonton langsung di laman admin + **PIN plat** (hanya ibu bapa utama boleh ubah plat, lajur PIN PLAT, menu Reset PIN plat) + log masuk kali kedua terus ke Kad Digital |
+| **v10** | (commit selepas v9) | v9 + **QR keluarga harian** pada Kad Digital + app guru imbas QR bila plat tiada (plat tidak disimpan, log rekod `PLAT (QR)`) |
 
 ## Kembali ke v7
 

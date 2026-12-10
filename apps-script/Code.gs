@@ -91,7 +91,7 @@ function doGet(e) {
       if (!o) tuntutPeranti(ic, dev);
     }
     return json({ ok: true, nama: murid.nama, namaKad: murid.namaKad || murid.nama, kelas: murid.kelas,
-                  plat: murid.plat.map(cantikPlat), pinAda: pinAda_(murid), adik: murid.adik.map(ringkas_) });
+                  plat: murid.plat.map(cantikPlat), pinAda: pinAda_(murid), qr: qrHariIni_(kod, ic), adik: murid.adik.map(ringkas_) });
   }
 
   let chop;
@@ -108,6 +108,7 @@ function doGet(e) {
     kelas: murid.kelas,
     plat: murid.plat.map(cantikPlat),
     pinAda: pinAda_(murid),
+    qr: qrHariIni_(kod, ic),
     tarikh: Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm'),
     chop: chop
   };
@@ -1277,16 +1278,37 @@ function guru_(body) {
   return { ok: false, error: 'action' };
 }
 
+/* ---------- QR keluarga (Kad Digital → app guru) ----------
+   Kod rawak yang bertukar setiap hari; tidak mengandungi IC atau Kod Khas.
+   Adik-beradik (Kod Khas keluarga) berkongsi QR yang sama. */
+function qrRahsia_() {
+  const props = PropertiesService.getScriptProperties();
+  let k = props.getProperty('QR_SECRET');
+  if (!k) { k = Utilities.getUuid() + Utilities.getUuid(); props.setProperty('QR_SECRET', k); }
+  return k;
+}
+const _qrCache = {};
+function qrToken_(kod, ic, hari) {
+  const ahli = kod.length >= KELUARGA_MIN_KOD ? kod : kod + '|' + ic;
+  const k = ahli + '@' + hari;
+  if (_qrCache[k]) return _qrCache[k];
+  const sig = Utilities.computeHmacSha256Signature(k, qrRahsia_());
+  const hex = sig.map(x => ('0' + (x & 255).toString(16)).slice(-2)).join('').slice(0, 12).toUpperCase();
+  return (_qrCache[k] = 'DC1-' + hex);
+}
+function qrHariIni_(kod, ic) { const h = hariIni_(); return { t: qrToken_(kod, ic, h), d: h }; }
+
 function guruData_() {
-  const d = bacaSheet(), c = d.col, murid = [];
+  const d = bacaSheet(), c = d.col, murid = [], hari = hariIni_();
   for (let r = 1; r < d.values.length; r++) {
     const row = d.values[r];
     const nama = String(row[c.nama]).trim();
     if (!nama) continue;
     const kad = c.namaKad >= 0 ? String(row[c.namaKad]).trim() : '';
-    murid.push({ id: 'm' + (r + 1), plat: c.plat >= 0 ? platDariSel_(row[c.plat]) : [], nama: kad || nama, kelas: String(row[c.kelas]).trim() });
+    const kod = normKod(row[c.kod]), q = kod ? qrToken_(kod, normKey(row[c.ic]), hari) : '';
+    murid.push({ id: 'm' + (r + 1), plat: c.plat >= 0 ? platDariSel_(row[c.plat]) : [], nama: kad || nama, kelas: String(row[c.kelas]).trim(), q: q });
   }
-  return { ok: true, size: Number(getConfig().groupSize) || 10, murid: murid, guru: bacaPlatGuru_() };
+  return { ok: true, hari: hari, size: Number(getConfig().groupSize) || 10, murid: murid, guru: bacaPlatGuru_() };
 }
 
 const TAJUK_PLAT_GURU = ['PLAT', 'NAMA', 'KELAS', 'DITAMBAH', 'ID'];

@@ -357,6 +357,10 @@ html.pv #instCard{display:none!important}
 .lv-all{padding-bottom:84px}
 .lv-chop{position:absolute;right:12px;bottom:10px;width:92px;height:92px;opacity:.93;animation:spin 18s linear infinite}
 .lv-all .lv-chop{width:78px;height:78px}
+.lv-paper.has-qr{padding-bottom:132px}
+.lv-qr{position:absolute;left:12px;bottom:8px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.lv-qr img{width:104px;height:104px;image-rendering:pixelated;display:block}
+.lv-qr small{font-size:9.5px;font-weight:700;color:#5a6480;letter-spacing:.2px}
 @keyframes spin{to{transform:rotate(360deg)}}
 .lv-foot{text-align:center;padding:10px 16px 16px}
 .lv-dots{display:flex;justify-content:center;gap:6px;margin-bottom:8px}
@@ -696,6 +700,7 @@ html.pv #instCard{display:none!important}
 <iframe id="printFrame" title="Print" style="position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden"></iframe>
 
 <script src="assets/i18n.js"></script>
+<script src="assets/qrcode.js"></script>
 <script>
 /* =========================================================
    TETAPAN
@@ -1306,6 +1311,8 @@ function simpanKad(ic, kod, d){
   const k = { ic, kod, nama: d.nama, namaKad: d.namaKad || d.nama, kelas: d.kelas || "", ok: true, checked: Date.now() };
   if (Array.isArray(d.plat)) k.plat = d.plat.slice();
   if (typeof d.pinAda === "boolean") k.pinAda = d.pinAda;
+  const qr = (d.qr && d.qr.t) ? d.qr : (lastFound && lastFound.kod === kod && lastFound.d.qr) || null;
+  if (qr) k.qr = qr;
   const i = wallet.findIndex(x => x.ic === ic);
   if (i >= 0) wallet[i] = k; else wallet.push(k);
   saveWallet();
@@ -1667,11 +1674,12 @@ function semakSemua(force){
           Object.assign(k, { nama: d.nama, namaKad: d.namaKad || d.nama, kelas: d.kelas || "", ok: true, why: "", checked: Date.now() });
           if (Array.isArray(d.plat)) k.plat = d.plat.slice();
           if (typeof d.pinAda === "boolean") k.pinAda = d.pinAda;
+          if (d.qr && d.qr.t) wallet.forEach(x => { if (x.kod === k.kod) x.qr = d.qr; });
           if (d.chop) store.set("dc_wchop", d.chop);
           (d.adik || []).forEach(a => {      // anak baharu dengan kod keluarga yang sama
             if (a.ic && !wallet.some(x => x.ic === a.ic))
               wallet.push(Object.assign({ ic: a.ic, kod: k.kod, nama: a.nama, namaKad: a.namaKad || a.nama, kelas: a.kelas || "", ok: true, checked: 0 },
-                Array.isArray(a.plat) ? { plat: a.plat.slice() } : {}, typeof d.pinAda === "boolean" ? { pinAda: d.pinAda } : {}));
+                Array.isArray(a.plat) ? { plat: a.plat.slice() } : {}, typeof d.pinAda === "boolean" ? { pinAda: d.pinAda } : {}, d.qr ? { qr: d.qr } : {}));
           });
         } else if (d.error === "moved"){ Object.assign(k, { ok: false, why: "moved", movedAt: d.masa || "" }); }
         else if (d.error === "notfound"){ Object.assign(k, { ok: false, why: "code" }); }
@@ -1689,23 +1697,36 @@ function semakSemua(force){
 const live = $("live"), lvTrack = $("lvTrack");
 let liveTimer = null, wakeLock = null, liveStart = -1;
 function logoSrc(){ const im = $("logo").querySelector("img"); return im ? im.src : "assets/logo.png"; }
+/* QR keluarga untuk app guru (bertukar setiap hari; hanya dipapar jika QR hari ini) */
+const hariMY = () => { try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur" }).format(new Date()); } catch (e){ return new Date().toISOString().slice(0, 10); } };
+const qrImgCache = {};
+function qrImg(tok){
+  if (qrImgCache[tok]) return qrImgCache[tok];
+  try { const q = qrcode(0, "M"); q.addData(tok); q.make(); return (qrImgCache[tok] = q.createDataURL(6, 2)); } catch (e){ return ""; }
+}
+function qrUntuk(list){
+  const h = hariMY(), t = list.map(k => k.qr && k.qr.d === h ? k.qr.t : "");
+  return t[0] && t.every(x => x === t[0]) ? t[0] : "";
+}
 function paperHtml(list, all){
   const chop = store.get("dc_wchop");
+  const qt = qrUntuk(list), qi = qt ? qrImg(qt) : "";
   const round = $("logo").classList.contains("round");
   const body = list.map((k, i) => `${i ? "<hr>" : ""}<div class="lv-nm">${esc(k.namaKad || k.nama)}</div><div class="lv-kl">${esc(k.kelas)}</div>`).join("");
-  return `<div class="lv-paper ${all ? "lv-all" : "lv-one"}" dir="ltr">
+  return `<div class="lv-paper ${all ? "lv-all" : "lv-one"}${qi ? " has-qr" : ""}" dir="ltr">
     <span class="lv-tt">${esc(cardTitle().toUpperCase())}</span>
     <img class="lv-logo${round ? " round" : ""}" src="${logoSrc()}" alt="">
     ${body}
     ${chop ? `<img class="lv-chop" src="data:image/png;base64,${chop}" alt="">` : ""}
+    ${qi ? `<div class="lv-qr"><img src="${qi}" alt="QR"><small>${esc(t("qrCikgu"))}</small></div>` : ""}
   </div>`;
 }
 let liveTemp = null;   // kad keluarga yang belum disimpan (selepas IC + Kod Khas)
 function kadSementara(){
   if (!lastFound) return [];
   const d = lastFound.d;
-  return [{ ic: lastFound.ic, kod: lastFound.kod, nama: d.nama, namaKad: d.namaKad || d.nama, kelas: d.kelas || "" }]
-    .concat((d.adik || []).filter(a => a.ic && a.nama).map(a => ({ ic: a.ic, kod: lastFound.kod, nama: a.nama, namaKad: a.namaKad || a.nama, kelas: a.kelas || "" })));
+  return [{ ic: lastFound.ic, kod: lastFound.kod, nama: d.nama, namaKad: d.namaKad || d.nama, kelas: d.kelas || "", qr: d.qr }]
+    .concat((d.adik || []).filter(a => a.ic && a.nama).map(a => ({ ic: a.ic, kod: lastFound.kod, nama: a.nama, namaKad: a.namaKad || a.nama, kelas: a.kelas || "", qr: d.qr })));
 }
 function renderLvSave(){
   const b = $("lvSave"), on = !!liveTemp;

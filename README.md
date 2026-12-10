@@ -160,6 +160,13 @@ membuka WhatsApp dengan mesej siap. Cikgu pilih group WhatsApp dan tekan Send.
    adik-beradik), atau dalam tab **Data** (tambah satu-satu / import banyak sekaligus / CSV dari app lama).
    Disimpan dalam tab **PLAT GURU**. Jika ibu bapa mengisi plat yang sama, data ibu bapa digunakan.
 3. Plat tak jelas? Taip **nama murid** (3 huruf ke atas) dan pilih daripada senarai.
+4. **QR ibu bapa:** Kad Digital ibu bapa ada QR keluarga di bawah nama anak. QR **bertukar setiap hari**
+   (screenshot semalam tidak sah) dan tidak mengandungi IC atau Kod Khas. Bila plat tiada dalam data, app guru
+   beri dua pilihan: **Imbas QR ibu bapa** atau **Taip nama murid**. Selepas imbas, semua anak keluarga itu terus
+   masuk group. Plat **tidak disimpan**, tetapi log hari itu merekod `PLAT (QR)`. Butang **Imbas QR ibu bapa**
+   juga ada di skrin Imbas (contoh: ibu bapa datang tanpa kereta). Rahsia QR disimpan automatik dalam Script
+   Properties (`QR_SECRET`). Pustaka: [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT),
+   [jsQR](https://github.com/cozmo/jsQR) (Apache-2.0).
 
 **Setup (sekali sahaja)**
 1. Tampal `apps-script/Code.gs` terkini → **Deploy → Manage deployments → Edit → New version**.
