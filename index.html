@@ -357,9 +357,11 @@ html.pv #instCard{display:none!important}
 .lv-all{padding-bottom:84px}
 .lv-chop{position:absolute;right:12px;bottom:10px;width:92px;height:92px;opacity:.93;animation:spin 18s linear infinite}
 .lv-all .lv-chop{width:78px;height:78px}
-.lv-paper.has-qr{padding-bottom:132px}
-.lv-qr{position:absolute;left:12px;bottom:8px;display:flex;flex-direction:column;align-items:center;gap:2px}
-.lv-qr img{width:104px;height:104px;image-rendering:pixelated;display:block}
+.lv-paper.has-qr{padding-bottom:16px}
+.has-qr .lv-chop{width:80px;height:80px}
+@media (max-width:380px){.has-qr .lv-chop{width:62px;height:62px;right:8px;bottom:8px}}
+.lv-qr{position:relative;margin:14px auto 0;width:max-content;display:flex;flex-direction:column;align-items:center;gap:2px}
+.lv-qr img{width:108px;height:108px;image-rendering:pixelated;display:block}
 .lv-qr small{font-size:9.5px;font-weight:700;color:#5a6480;letter-spacing:.2px}
 @keyframes spin{to{transform:rotate(360deg)}}
 .lv-foot{text-align:center;padding:10px 16px 16px}
