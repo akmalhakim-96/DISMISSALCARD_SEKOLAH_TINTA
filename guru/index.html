@@ -219,13 +219,13 @@ body.typing .wrap{padding-bottom:60vh}
       <div id="dockSpacer" hidden></div>
       <form class="manual" id="manualForm" autocomplete="off">
         <div class="dockrow"><div class="dockmsg" id="dockMsg" aria-live="polite"></div><a class="wadock off" id="waDock" href="#" target="_blank" rel="noopener">WhatsApp</a></div>
-        <input id="plateIn" placeholder="Taip plat atau nama murid" aria-label="Nombor plat atau nama murid" autocapitalize="characters" spellcheck="false" enterkeyhint="done">
+        <input id="plateIn" placeholder="Taip no. pendaftaran atau nama murid" aria-label="Nombor pendaftaran kereta atau nama murid" autocapitalize="characters" spellcheck="false" enterkeyhint="done">
         <button class="btn dark" type="submit" id="addPlateBtn">Tambah</button>
         <div class="sugs" id="sugs" role="listbox" aria-label="Cadangan nama murid"></div>
       </form>
       <label class="big" id="multiBtn" for="multi">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="14" height="13" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v11"/><circle cx="10" cy="12.5" r="2.5"/></svg>
-        Pilih banyak gambar plat
+        Pilih banyak gambar kereta
       </label>
       <input type="file" id="multi" accept="image/*" multiple hidden>
       <label class="btn" id="camBtn" for="cam" style="padding:12px">
@@ -234,10 +234,10 @@ body.typing .wrap{padding-bottom:60vh}
       </label>
       <input type="file" id="cam" accept="image/*" capture="environment" hidden>
       <button class="btn" id="qrBtn" type="button" style="padding:12px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v1M14 20h1M17 17h4v4h-4"/></svg>
-        Imbas QR ibu bapa (tiada kereta / plat tiada)
+        Imbas QR ibu bapa (tiada kereta / no. pendaftaran tiada)
       </button>
-      <p class="note" style="margin:0">Cara pantas: buka kamera phone, snap semua kereta berturut-turut, kemudian tekan <b>Pilih banyak gambar plat</b> dan pilih semua gambar tadi.</p>
-      <div class="status info" id="status">Ambil gambar plat kereta, atau taip nombor plat / nama murid.</div>
+      <p class="note" style="margin:0">Cara pantas: buka kamera phone, snap semua kereta berturut-turut, kemudian tekan <b>Pilih banyak gambar kereta</b> dan pilih semua gambar tadi.</p>
+      <div class="status info" id="status">Ambil gambar nombor pendaftaran kereta, atau taip no. pendaftaran / nama murid.</div>
     </div>
 
     <h2 class="sec">Senarai group ini</h2>
@@ -264,32 +264,32 @@ body.typing .wrap{padding-bottom:60vh}
   <section id="p-data" hidden>
     <div class="card">
       <h3>Dari mana data ini?</h3>
-      <p class="hint"><span class="src ib">Ibu bapa</span> Plat yang diisi sendiri oleh ibu bapa dalam portal Dismissal Card. Hanya boleh dilihat di sini; ibu bapa ubah sendiri.</p>
-      <p class="hint"><span class="src cg">Cikgu</span> Plat yang dimasukkan oleh cikgu (di sini atau semasa imbas). Boleh diubah dan dipadam. Jika plat yang sama diisi oleh ibu bapa, data ibu bapa digunakan.</p>
+      <p class="hint"><span class="src ib">Ibu bapa</span> No. pendaftaran yang diisi sendiri oleh ibu bapa dalam portal Dismissal Card. Hanya boleh dilihat di sini; ibu bapa ubah sendiri.</p>
+      <p class="hint"><span class="src cg">Cikgu</span> No. pendaftaran yang dimasukkan oleh cikgu (di sini atau semasa imbas). Boleh diubah dan dipadam. Jika no. pendaftaran yang sama diisi oleh ibu bapa, data ibu bapa digunakan.</p>
     </div>
 
     <div class="card">
       <h3 id="addTitle">Tambah pelajar</h3>
       <form class="row3" id="addForm" autocomplete="off">
-        <label class="f">Nombor plat<input id="aPlate" required placeholder="AAA 1111" autocapitalize="characters"></label>
+        <label class="f">No. pendaftaran kereta<input id="aPlate" required placeholder="AAA 1111" autocapitalize="characters"></label>
         <label class="f">Kelas<input id="aKelas" placeholder="5 Bestari" autocapitalize="characters"></label>
         <label class="f full">Nama pelajar<input id="aName" required placeholder="Nailah Rehana" autocapitalize="characters"></label>
         <div class="actions full"><button class="btn dark" type="submit" id="addBtn">Tambah pelajar</button><button class="btn" type="button" id="cancelEdit" hidden>Batal</button></div>
       </form>
-      <p class="hint">Satu plat boleh ada lebih daripada seorang pelajar (adik-beradik). Tambah setiap pelajar dengan plat yang sama.</p>
+      <p class="hint">Satu no. pendaftaran boleh ada lebih daripada seorang pelajar (adik-beradik). Tambah setiap pelajar dengan no. pendaftaran yang sama.</p>
     </div>
 
     <div class="card">
       <h3>Import banyak sekaligus</h3>
-      <p class="hint">Tulis <b>plat kereta</b> dahulu, kemudian <b>nama dan kelas</b> pelajar di baris bawahnya. Satu plat boleh ada beberapa pelajar. Senarai dari Excel (Plat, Nama, Kelas) atau CSV dari app Dismissal lama juga boleh.</p>
+      <p class="hint">Tulis <b>no. pendaftaran kereta</b> dahulu, kemudian <b>nama dan kelas</b> pelajar di baris bawahnya. Satu no. pendaftaran boleh ada beberapa pelajar. Senarai dari Excel (Plat, Nama, Kelas) atau CSV dari app Dismissal lama juga boleh.</p>
       <label class="f">Data<textarea id="bulkIn" rows="10" placeholder="Vlh522&#10;Zeyra azra 5 developer&#10;Zayyan ariesh 6pioneer&#10;Jue8284&#10;Sharifah alea 1 reader"></textarea></label>
       <div id="bulkPreview"></div>
       <div class="actions"><button class="btn dark" id="bulkBtn" type="button">Import</button></div>
     </div>
 
     <div class="card">
-      <div class="hrow"><h3>Data plat (<span id="stCount">0</span>)</h3><button class="btn" id="exportBtn" type="button">Muat turun CSV</button></div>
-      <input class="search" id="stSearch" placeholder="Cari plat, nama atau kelas" aria-label="Cari pelajar">
+      <div class="hrow"><h3>Data no. pendaftaran (<span id="stCount">0</span>)</h3><button class="btn" id="exportBtn" type="button">Muat turun CSV</button></div>
+      <input class="search" id="stSearch" placeholder="Cari no. pendaftaran, nama atau kelas" aria-label="Cari pelajar">
       <div class="tbl"><table class="st"><tbody id="stBody"></tbody></table></div>
       <div class="empty" id="stEmpty">Belum ada data.</div>
     </div>
@@ -303,11 +303,11 @@ body.typing .wrap{padding-bottom:60vh}
   </div>
 </div>
 <form class="sheet" id="newStu" hidden autocomplete="off">
-  <div class="sheet-head"><span>Plat baru</span> <span class="plate" id="nsPlate"></span></div>
+  <div class="sheet-head"><span>No. pendaftaran baru</span> <span class="plate" id="nsPlate"></span></div>
   <div class="nschoice" id="nsChoice">
-    <p class="hint" style="margin:0">Plat ini tiada dalam data. Pilih satu:</p>
+    <p class="hint" style="margin:0">No. pendaftaran ini tiada dalam data. Pilih satu:</p>
     <button class="big" type="button" id="nsQr"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v1M14 20h1M17 17h4v4h-4"/></svg> Imbas QR ibu bapa</button>
-    <p class="hint" style="margin:-4px 0 0;font-size:13px">QR ada pada <b>Kad Digital</b> di telefon ibu bapa. Plat ini tidak disimpan, tetapi direkod dalam log hari ini.</p>
+    <p class="hint" style="margin:-4px 0 0;font-size:13px">QR ada pada <b>Kad Digital</b> di telefon ibu bapa. No. pendaftaran ini tidak disimpan, tetapi direkod dalam log hari ini.</p>
     <button class="btn dark" type="button" id="nsTypeBtn">✍️ Taip nama murid</button>
   </div>
   <div id="nsType" hidden style="display:grid;gap:10px">
@@ -461,8 +461,8 @@ function renderStudents(){
   const rows=all.filter(s=>!q || s.name.toLowerCase().includes(q) || (s.kelas||"").toLowerCase().includes(q) || (qk && s.keys.some(k=>k.includes(qk))))
     .sort((a,b)=>(b.keys.length?1:0)-(a.keys.length?1:0) || (a.keys[0]||"").localeCompare(b.keys[0]||"") || a.name.localeCompare(b.name)).slice(0,300);
   $("stCount").textContent=all.filter(r=>r.keys.length).length;
-  $("stBody").innerHTML=rows.map(s=>`<tr><td>${s.plate?`<span class="plate">${esc(s.plate)}</span>`:`<span class="plate none">tiada plat</span>`}<span class="nm">${esc(s.name)}</span><span class="meta">${esc(s.kelas||"")}</span></td>
-    <td class="ac"><div class="racts">${s.src==="ib"?`<span class="src ib">Ibu bapa</span>`:`<span class="src cg">Cikgu</span>${s.keys.some(k=>{const e=plateMap().get(k);return e&&e.src==="ib";})?`<span class="meta">tidak digunakan: ibu bapa sudah isi plat ini</span>`:""}<span class="btns"><button class="btn" type="button" data-ed="${esc(s.id)}">Ubah</button><button class="btn danger" type="button" data-del="${esc(s.id)}">Padam</button></span>`}</div></td></tr>`).join("");
+  $("stBody").innerHTML=rows.map(s=>`<tr><td>${s.plate?`<span class="plate">${esc(s.plate)}</span>`:`<span class="plate none">tiada no. pendaftaran</span>`}<span class="nm">${esc(s.name)}</span><span class="meta">${esc(s.kelas||"")}</span></td>
+    <td class="ac"><div class="racts">${s.src==="ib"?`<span class="src ib">Ibu bapa</span>`:`<span class="src cg">Cikgu</span>${s.keys.some(k=>{const e=plateMap().get(k);return e&&e.src==="ib";})?`<span class="meta">tidak digunakan: ibu bapa sudah isi no. pendaftaran ini</span>`:""}<span class="btns"><button class="btn" type="button" data-ed="${esc(s.id)}">Ubah</button><button class="btn danger" type="button" data-del="${esc(s.id)}">Padam</button></span>`}</div></td></tr>`).join("");
   $("stEmpty").hidden=all.length>0;
 }
 function renderAll(){renderScan();renderHist();renderStudents()}
@@ -470,14 +470,14 @@ function renderAll(){renderScan();renderHist();renderStudents()}
 /* ---------- tambah plat ---------- */
 function addPlate(raw, fromCam, quiet){
   const key=keyOf(raw);
-  if(!validPlate(key)){ if(!quiet) status("warn","Nombor plat tidak sah. Cuba lagi."); return false; }
+  if(!validPlate(key)){ if(!quiet) status("warn","Nombor pendaftaran tidak sah. Cuba lagi."); return false; }
   if(batch.some(b=>b.key===key)){ if(!quiet) status("warn",`<span class="plate">${esc(pretty(key))}</span> sudah ada dalam group ini.`); return false; }
   if(quiet){ batch.push({key, plate:pretty(key)}); renderScan(); return kidsFor(key).length?"ok":"miss"; }
   const kids=kidsFor(key);
   if(!kids.length && !fromCam){ openNewStu(key,false); return "ask"; }
   if(!kids.length && fromCam){
     $("plateIn").value=pretty(key); $("plateIn").focus();
-    status("warn",`Plat <span class="plate">${esc(pretty(key))}</span> tiada dalam data. Betulkan jika tersalah baca, atau tekan Tambah.`);
+    status("warn",`No. pendaftaran <span class="plate">${esc(pretty(key))}</span> tiada dalam data. Betulkan jika tersalah baca, atau tekan Tambah.`);
     return false;
   }
   batch.push({key, plate:pretty(key)});
@@ -499,15 +499,15 @@ function nameMatches(q){
 let sugList=[];
 function showSugs(v){
   sugList=nameMatches(v);
-  $("sugs").innerHTML=sugList.map((s,i)=>`<button type="button" role="option" data-sug="${i}"><span>${esc(s.name)} <small>${esc(s.kelas||"")}</small></span>${s.key?`<span class="plate">${esc(pretty(s.key))}</span>`:`<small>tiada plat</small>`}</button>`).join("");
+  $("sugs").innerHTML=sugList.map((s,i)=>`<button type="button" role="option" data-sug="${i}"><span>${esc(s.name)} <small>${esc(s.kelas||"")}</small></span>${s.key?`<span class="plate">${esc(pretty(s.key))}</span>`:`<small>tiada no. pendaftaran</small>`}</button>`).join("");
 }
 function pickSug(s){
   if(s.key){ const r=addPlate(s.key,false); if(r===false && batch.some(b=>b.key===s.key)) { $("plateIn").value=""; showSugs(""); } return; }
   const key="@"+s.src+s.id;
   if(batch.some(b=>b.key===key)){ status("warn",`${esc(s.name)} sudah ada dalam group ini.`); return; }
-  batch.push({key, plate:"tiada plat", kids:[{name:s.name,kelas:s.kelas}]});
+  batch.push({key, plate:"tiada no. pendaftaran", kids:[{name:s.name,kelas:s.kelas}]});
   $("plateIn").value=""; showSugs("");
-  status("ok",`${esc(s.name)} ditambah (tiada plat berdaftar).`);
+  status("ok",`${esc(s.name)} ditambah (tiada no. pendaftaran berdaftar).`);
   renderScan(); fullToast();
 }
 $("plateIn").addEventListener("input",e=>showSugs(e.target.value));
@@ -519,7 +519,7 @@ $("manualForm").addEventListener("submit",e=>{
   if(!v.trim()){ inp.focus(); return; }
   if(!/\d/.test(v)){   // nama, bukan plat
     if(sugList.length===1){ pickSug(sugList[0]); inp.focus(); return; }
-    status("warn", sugList.length ? "Pilih nama daripada senarai di bawah." : "Nama tidak dijumpai. Taip nombor plat, atau sekurang-kurangnya 3 huruf nama.");
+    status("warn", sugList.length ? "Pilih nama daripada senarai di bawah." : "Nama tidak dijumpai. Taip no. pendaftaran, atau sekurang-kurangnya 3 huruf nama.");
     inp.focus(); return;
   }
   const r=addPlate(v,false); if(r!=="ask"){ inp.value=""; showSugs(""); inp.focus(); }
@@ -538,7 +538,7 @@ function openNewStu(key,inBatch){
   if(document.activeElement) document.activeElement.blur();
   $("newStu").hidden=false; document.body.classList.add("typing");
   placeSheet(); setTimeout(placeSheet,300);
-  status("warn",`Plat <span class="plate">${esc(pretty(key))}</span> tiada dalam data. Imbas QR ibu bapa atau taip nama murid.`);
+  status("warn",`No. pendaftaran <span class="plate">${esc(pretty(key))}</span> tiada dalam data. Imbas QR ibu bapa atau taip nama murid.`);
 }
 function closeNewStu(refocus){
   $("newStu").hidden=true; nsKey=null; document.body.classList.remove("typing");
@@ -578,7 +578,7 @@ $("newStu").addEventListener("submit", async e=>{
   status(saved?"ok":"warn",`<span class="plate">${esc(pretty(key))}</span> ${kids.map(k=>esc(k.name)+(k.kelas?` (${esc(k.kelas)})`:"")).join(" &amp; ")} · ${saved?"disimpan ke data pelajar":"disimpan di phone ini sahaja (tiada internet)"}`);
   closeNewStu(true);
 });
-$("nsCancel").addEventListener("click",()=>{ status("info","Plat tidak ditambah."); closeNewStu(true); });
+$("nsCancel").addEventListener("click",()=>{ status("info","No. pendaftaran tidak ditambah."); closeNewStu(true); });
 $("nsSkip").addEventListener("click",()=>{ const k=nsKey; closeNewStu(true); pushToBatch(k); status("warn",`<span class="plate">${esc(pretty(k))}</span> ditambah tanpa nama.`); });
 $("batch").addEventListener("click",e=>{ const k=e.target.dataset.fill; if(k) openNewStu(k,true); });
 if(window.visualViewport){ visualViewport.addEventListener("resize",placeSheet); visualViewport.addEventListener("scroll",placeSheet); }
@@ -602,19 +602,19 @@ async function toB64(file){
   }catch(e){}
   return await new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(String(fr.result).replace(/^data:[^,]*,/,"")); fr.onerror=rej; fr.readAsDataURL(blob); });
 }
-const aiMsg = err => err && err.code==="nokeyai" ? "Baca gambar automatik belum disediakan oleh admin. Sila taip plat."
-  : err && err.code==="rate" ? "Terlalu banyak permintaan. Tunggu sebentar atau taip plat."
+const aiMsg = err => err && err.code==="nokeyai" ? "Baca gambar automatik belum disediakan oleh admin. Sila taip no. pendaftaran."
+  : err && err.code==="rate" ? "Terlalu banyak permintaan. Tunggu sebentar atau taip no. pendaftaran."
   : err && err.code==="nokey" ? "Link tidak sah."
-  : "Plat tidak dapat dibaca sekarang. Sila taip plat.";
+  : "No. pendaftaran tidak dapat dibaca sekarang. Sila taip no. pendaftaran.";
 $("cam").addEventListener("change", async e=>{
   const file=e.target.files[0]; e.target.value=""; if(!file) return;
   const url=URL.createObjectURL(file);
   $("camBtn").setAttribute("aria-disabled","true");
-  status("info",`<img src="${url}" alt="">Membaca plat…`);
+  status("info",`<img src="${url}" alt="">Membaca no. pendaftaran…`);
   try{
     const d=await api("bacaPlat",{images:[await toB64(file)]});
     const p=keyOf(d.plates && d.plates[0]);
-    if(!p){ status("warn",`<img src="${url}" alt="">Plat tidak dapat dibaca. Ambil gambar lebih dekat atau taip plat.`); $("plateIn").focus(); }
+    if(!p){ status("warn",`<img src="${url}" alt="">No. pendaftaran tidak dapat dibaca. Ambil gambar lebih dekat atau taip no. pendaftaran.`); $("plateIn").focus(); }
     else addPlate(p,true);
   }catch(err){ status("warn",`<img src="${url}" alt="">${aiMsg(err)}`); if(err.code!=="nokey") $("plateIn").focus(); }
   finally{ $("camBtn").removeAttribute("aria-disabled"); }
@@ -659,7 +659,7 @@ $("multi").addEventListener("change", async e=>{
 });
 
 /* ---------- imbas QR ibu bapa (Kad Digital) ----------
-   QR = kod keluarga yang bertukar setiap hari (tiada IC / Kod Khas). Plat tidak disimpan;
+   QR = kod keluarga yang bertukar setiap hari (tiada IC / Kod Khas). No. pendaftaran tidak disimpan;
    group yang dihantar merekod "PLAT (QR)" dalam log hari ini. */
 let scanStream=null, scanTimer=null, scanCtx=null, detector=null, scanCanvas=null, qrReloaded={}, lastBad=0;
 const kidsForQR = tok => murid.filter(m=>m.q===tok).map(m=>({name:m.nama,kelas:m.kelas}));
@@ -704,7 +704,7 @@ function applyQR(tok,kids){
     const it=batch.find(b=>b.key===ctx.key);
     if(it){ it.kids=kids; it.qr=true; } else batch.push({key:ctx.key, plate:pretty(ctx.key), kids, qr:true});
     if(keyOf($("plateIn").value)===ctx.key){ $("plateIn").value=""; showSugs(""); }
-    status("ok",`<span class="plate">${esc(pretty(ctx.key))}</span> ${kids.map(k=>esc(k.name)).join(" &amp; ")} · melalui QR (plat tidak disimpan)`);
+    status("ok",`<span class="plate">${esc(pretty(ctx.key))}</span> ${kids.map(k=>esc(k.name)).join(" &amp; ")} · melalui QR (no. pendaftaran tidak disimpan)`);
   } else {
     const key="@qr"+tok;
     if(batch.some(b=>b.key===key)){ status("warn",`${kids.map(k=>esc(k.name)).join(" &amp; ")} sudah ada dalam group ini.`); return; }
@@ -730,7 +730,7 @@ function handleQR(raw){
   return false;
 }
 $("qrBtn").addEventListener("click",()=>startScan(null));
-$("qrClose").addEventListener("click",()=>{ stopScan(); if(scanCtx&&scanCtx.key&&!batch.some(b=>b.key===scanCtx.key)) status("info","Imbasan QR dibatalkan. Plat tidak ditambah."); });
+$("qrClose").addEventListener("click",()=>{ stopScan(); if(scanCtx&&scanCtx.key&&!batch.some(b=>b.key===scanCtx.key)) status("info","Imbasan QR dibatalkan. No. pendaftaran tidak ditambah."); });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !$("qrScan").hidden) stopScan(); });
 
 /* ---------- hantar ---------- */
@@ -771,7 +771,7 @@ function setGuru(list){ if(Array.isArray(list)){ guru=list; LS.set("dg_guru",gur
 $("addForm").addEventListener("submit", async e=>{
   e.preventDefault();
   const plate=pretty($("aPlate").value), name=clean($("aName").value), kelas=kelasFmt($("aKelas").value);
-  if(!validPlate(keyOf(plate))){ toast("Nombor plat tidak sah."); $("aPlate").focus(); return; }
+  if(!validPlate(keyOf(plate))){ toast("Nombor pendaftaran tidak sah."); $("aPlate").focus(); return; }
   if(!name){ $("aName").focus(); return; }
   $("addBtn").disabled=true;
   try{
@@ -830,14 +830,14 @@ function renderBulkPreview(){
   const {rows,bad}=parseBulk($("bulkIn").value);
   if(!rows.length && !bad.length){ $("bulkPreview").innerHTML=""; return; }
   const groups=new Map(); rows.forEach(r=>{ if(!groups.has(r.plateKey)) groups.set(r.plateKey,{plate:r.plate,kids:[]}); groups.get(r.plateKey).kids.push(r); });
-  $("bulkPreview").innerHTML=`<p class="hint" style="margin:0 0 6px"><b>${groups.size}</b> plat · <b>${rows.length}</b> pelajar akan diimport</p>
+  $("bulkPreview").innerHTML=`<p class="hint" style="margin:0 0 6px"><b>${groups.size}</b> no. pendaftaran · <b>${rows.length}</b> pelajar akan diimport</p>
     <div class="tbl"><table class="st"><tbody>${[...groups.values()].map(g=>`<tr><td><span class="plate">${esc(g.plate)}</span></td><td>${g.kids.map(k=>`${esc(k.name)}${k.kelas?` <span class="meta">(${esc(k.kelas)})</span>`:` <span class="meta" style="color:var(--warn)">(tiada kelas)</span>`}`).join("<br>")}</td></tr>`).join("")}</tbody></table></div>
     ${bad.length?`<p class="hint" style="color:var(--warn);margin-top:6px">Baris ini tidak difahami dan akan diabaikan: ${bad.map(esc).join(" · ")}</p>`:""}`;
 }
 $("bulkIn").addEventListener("input",renderBulkPreview);
 $("bulkBtn").addEventListener("click", async ()=>{
   const {rows}=parseBulk($("bulkIn").value);
-  if(!rows.length){ toast("Tiada data sah. Tulis plat dahulu, kemudian nama dan kelas di bawahnya."); return; }
+  if(!rows.length){ toast("Tiada data sah. Tulis no. pendaftaran dahulu, kemudian nama dan kelas di bawahnya."); return; }
   const have=new Set(guru.map(s=>s.plat+"|"+s.nama.toLowerCase()));
   const fresh=rows.filter(r=>!have.has(r.plateKey+"|"+r.name.toLowerCase()));
   if(!fresh.length){ toast("Semua data sudah ada."); return; }
@@ -865,7 +865,7 @@ if(window.visualViewport) visualViewport.addEventListener("resize",keepVisible);
 
 /* ---------- muat data dari Sheet ---------- */
 let lastSync=0;
-function renderSync(){ $("sync").textContent = lastSync ? "Data plat dikemas kini " + new Date(lastSync).toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"}) + " · " + murid.filter(m=>(m.plat||[]).length).length + " murid ada plat" : "Memuatkan data plat…"; }
+function renderSync(){ $("sync").textContent = lastSync ? "Data no. pendaftaran dikemas kini " + new Date(lastSync).toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"}) + " · " + murid.filter(m=>(m.plat||[]).length).length + " murid ada no. pendaftaran" : "Memuatkan data no. pendaftaran…"; }
 async function loadData(){
   if(!KEY) return;
   try{

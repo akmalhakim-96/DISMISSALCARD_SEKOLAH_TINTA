@@ -149,6 +149,8 @@ Ibu bapa yang buka portal kali pertama (tiada kad dalam phone) akan nampak **vid
 
 ## App Dismissal guru (`/guru/`)
 
+> Istilah di portal, app guru dan video: **nombor pendaftaran kereta** (lajur Sheet kekal bernama `PLAT`, `PIN PLAT`, tab `PLAT GURU`).
+
 Ganti cara lama "taip nama dalam group WhatsApp". Cikgu snap atau taip **nombor plat kereta**, nama murid
 keluar sendiri, kemudian app susun **Group 1, Group 2, …** (saiz group ditetapkan di laman admin) dan
 membuka WhatsApp dengan mesej siap. Cikgu pilih group WhatsApp dan tekan Send.
@@ -161,7 +163,7 @@ membuka WhatsApp dengan mesej siap. Cikgu pilih group WhatsApp dan tekan Send.
    - **PIN plat (ibu bapa utama):** kali pertama isi plat, ibu bapa cipta **PIN 4 digit**. Hanya pemegang PIN
      boleh tambah / buang plat; orang lain yang tahu IC + Kod Khas hanya boleh lihat. PIN disimpan dalam lajur
      **PIN PLAT** sebagai kod cincang (bukan PIN asal). 5 kali salah → dikunci 15 minit.
-     Lupa PIN: pilih baris murid → menu **🚗 Dismissal Card → 🔓 Reset PIN plat (baris dipilih)**.
+     Lupa PIN: pilih baris murid → menu **🚗 Dismissal Card → 🔓 Reset PIN no. pendaftaran (baris dipilih)**.
    - **Log masuk kali kedua** (keluarga sudah ada plat, contohnya di telefon lain): tiada popup plat,
      terus papar **Kad Digital** dengan butang **Simpan ke Kad Saya** di bawahnya.
 2. **Cikgu**: plat yang tiada dalam data boleh diisi terus semasa imbas (nama + kelas, boleh tambah
@@ -186,7 +188,7 @@ membuka WhatsApp dengan mesej siap. Cikgu pilih group WhatsApp dan tekan Send.
    kemudian menu **🤖 Tetapkan kunci Gemini…**. Tanpa kunci, cikgu masih boleh taip plat.
    Gambar kereta dihantar ke Google (Gemini) untuk dibaca dan tidak disimpan oleh app.
 4. Laman admin → **Maklumat kad → kereta setiap group** (lalai 10).
-5. Maklumkan ibu bapa untuk buka portal semula dan isi nombor plat. Menu **🚗 Semak plat** menunjukkan
+5. Maklumkan ibu bapa untuk buka portal semula dan isi nombor plat. Menu **🚗 Semak no. pendaftaran kereta** menunjukkan
    berapa murid belum ada plat.
 
 Setiap group yang dihantar direkod dalam tab **LOG DISMISSAL** (disimpan 30 hari). Tab **Sejarah** dalam

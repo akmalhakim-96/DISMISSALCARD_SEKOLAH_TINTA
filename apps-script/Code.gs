@@ -697,9 +697,9 @@ function onOpen() {
     .addItem('📧 Semak status emel (siapa perlu dihantar)', 'semakStatusEmel')
     .addSeparator()
     .addItem('🔑 Jana link guru baru (app Dismissal)…', 'janaLinkGuru')
-    .addItem('🤖 Tetapkan kunci Gemini (baca gambar plat)…', 'tetapkanKunciGemini')
-    .addItem('🚗 Semak plat (murid belum ada plat)', 'semakPlat')
-    .addItem('🔓 Reset PIN plat (baris dipilih)', 'resetPinPlat')
+    .addItem('🤖 Tetapkan kunci Gemini (baca gambar no. pendaftaran)…', 'tetapkanKunciGemini')
+    .addItem('🚗 Semak no. pendaftaran kereta (murid belum ada)', 'semakPlat')
+    .addItem('🔓 Reset PIN no. pendaftaran (baris dipilih)', 'resetPinPlat')
     .addSeparator()
     .addItem('Jana semula SEMUA kod…', 'janaSemulaSemuaKod')
     .addItem('Log keluar semua phone parent…', 'resetSemuaPeranti')
@@ -1246,14 +1246,14 @@ function resetPinPlat() {
   if (r < 1 || r >= d.values.length) { ui.alert('Pilih baris murid dahulu.'); return; }
   const kod = normKod(d.values[r][c.kod]);
   if (!kod) { ui.alert('Baris ini tiada Kod Khas.'); return; }
-  if (c.pinPlat < 0) { ui.alert('Belum ada PIN plat untuk sesiapa.'); return; }
+  if (c.pinPlat < 0) { ui.alert('Belum ada PIN untuk sesiapa.'); return; }
   const baris = [];
   for (let i = 1; i < d.values.length; i++) if (normKod(d.values[i][c.kod]) === kod) baris.push(i);
   const nama = baris.map(i => String(d.values[i][c.nama]).trim()).join(', ');
-  if (ui.alert('Reset PIN plat', 'Kosongkan PIN plat bagi: ' + nama + '?\n\nIbu bapa akan diminta cipta PIN baharu bila buka tetapan plat.', ui.ButtonSet.OK_CANCEL) !== ui.Button.OK) return;
+  if (ui.alert('Reset PIN', 'Kosongkan PIN no. pendaftaran kereta bagi: ' + nama + '?\n\nIbu bapa akan diminta cipta PIN baharu bila buka tetapan no. pendaftaran kereta.', ui.ButtonSet.OK_CANCEL) !== ui.Button.OK) return;
   baris.forEach(i => d.sh.getRange(i + 1, c.pinPlat + 1).setValue(''));
   CacheService.getScriptCache().remove('pinSalah_' + kod);
-  ui.alert('✓ PIN plat dikosongkan bagi: ' + nama);
+  ui.alert('✓ PIN dikosongkan bagi: ' + nama);
 }
 
 /* ---------- Guru ---------- */
@@ -1458,13 +1458,13 @@ function janaLinkGuru() {
 }
 function tetapkanKunciGemini() {
   const ui = SpreadsheetApp.getUi();
-  const r = ui.prompt('🤖 Kunci Gemini (baca gambar plat)',
+  const r = ui.prompt('🤖 Kunci Gemini (baca gambar no. pendaftaran)',
     'Buka aistudio.google.com → Get API key → Create API key, kemudian tampal di sini.\n' +
     '(Kosongkan dan tekan OK untuk buang kunci.)', ui.ButtonSet.OK_CANCEL);
   if (r.getSelectedButton() !== ui.Button.OK) return;
   const k = r.getResponseText().trim();
   const props = PropertiesService.getScriptProperties();
-  if (!k) { props.deleteProperty('GEMINI_KEY'); ui.alert('Kunci Gemini dibuang. Cikgu perlu taip plat.'); return; }
+  if (!k) { props.deleteProperty('GEMINI_KEY'); ui.alert('Kunci Gemini dibuang. Cikgu perlu taip no. pendaftaran.'); return; }
   props.setProperty('GEMINI_KEY', k);
   const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + (props.getProperty('GEMINI_MODEL') || GEMINI_MODEL_ASAL),
     { muteHttpExceptions: true, headers: { 'x-goog-api-key': k } });
@@ -1481,9 +1481,9 @@ function semakPlat() {
     else { tiada++; if (contoh.length < 15) contoh.push('• ' + d.values[r][c.nama] + ' (' + d.values[r][c.kelas] + ')'); }
   }
   let guru = 0; try { guru = bacaPlatGuru_().length; } catch (e) {}
-  SpreadsheetApp.getUi().alert('🚗 Semak plat',
-    '✓ ' + ada + ' murid sudah ada plat (diisi ibu bapa)\n✗ ' + tiada + ' murid belum ada plat\n' +
+  SpreadsheetApp.getUi().alert('🚗 Semak no. pendaftaran kereta',
+    '✓ ' + ada + ' murid sudah ada no. pendaftaran (diisi ibu bapa)\n✗ ' + tiada + ' murid belum ada no. pendaftaran\n' +
     '📝 ' + guru + ' entri ditambah oleh cikgu (tab ' + TAB_PLAT_GURU + ')\n\n' +
-    (contoh.length ? 'Belum ada plat:\n' + contoh.join('\n') + (tiada > contoh.length ? '\n…' : '') : ''),
+    (contoh.length ? 'Belum ada no. pendaftaran:\n' + contoh.join('\n') + (tiada > contoh.length ? '\n…' : '') : ''),
     SpreadsheetApp.getUi().ButtonSet.OK);
 }
