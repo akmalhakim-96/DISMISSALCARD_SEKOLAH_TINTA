@@ -91,7 +91,8 @@ function doGet(e) {
       if (!o) tuntutPeranti(ic, dev);
     }
     return json({ ok: true, nama: murid.nama, namaKad: murid.namaKad || murid.nama, kelas: murid.kelas,
-                  plat: murid.plat.map(cantikPlat), pinAda: pinAda_(murid), qr: qrHariIni_(kod, ic), adik: murid.adik.map(ringkas_) });
+                  plat: murid.plat.map(cantikPlat), pinAda: pinAda_(murid), qr: qrHariIni_(kod, ic), tidakHadir: thHariIni_(murid),
+                  adik: murid.adik.map(ringkas_) });
   }
 
   let chop;
@@ -109,6 +110,7 @@ function doGet(e) {
     plat: murid.plat.map(cantikPlat),
     pinAda: pinAda_(murid),
     qr: qrHariIni_(kod, ic),
+    tidakHadir: thHariIni_(murid),
     tarikh: Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm'),
     chop: chop
   };
@@ -489,7 +491,8 @@ const LAJUR = {
   emelTarikh: /^(TARIKH EMEL|EMEL DIHANTAR|TARIKH E-?MAIL|EMAIL SENT)$/,
   emelStatus: /^STATUS EMEL$/,
   plat:   /^(PLAT|NO\.? ?PLAT|NOMBOR PLAT|NO\.? PLAT KERETA|PLATE|CAR PLATE|PLATE NO\.?)$/,
-  pinPlat:/^(PIN PLAT|PLATE PIN)$/
+  pinPlat:/^(PIN PLAT|PLATE PIN)$/,
+  tidakHadir:/^(TIDAK HADIR|TIDAK HADIR HARI INI|ABSENT)$/
 };
 
 function getSS_() {
@@ -535,6 +538,7 @@ function cariMurid(ic, kod) {
       kelas: String(row[c.kelas]).trim(),
       plat: c.plat >= 0 ? platDariSel_(row[c.plat]) : [],
       pin: c.pinPlat >= 0 ? String(row[c.pinPlat] || '').trim() : '',
+      th: c.tidakHadir >= 0 ? String(row[c.tidakHadir] || '').trim() : '',
       sh: d.sh,
       lajurCetak: c.cetak
     };
@@ -563,7 +567,7 @@ function cariMurid(ic, kod) {
   }
   return m;
 }
-const ringkas_ = m => ({ ic: m.ic, nama: m.nama, namaKad: m.namaKad || m.nama, kelas: m.kelas, plat: (m.plat || []).map(cantikPlat) });
+const ringkas_ = m => ({ ic: m.ic, nama: m.nama, namaKad: m.namaKad || m.nama, kelas: m.kelas, plat: (m.plat || []).map(cantikPlat), tidakHadir: thHariIni_(m) });
 
 function catatCetak(m) {
   if (m.lajurCetak < 0) return;
@@ -735,6 +739,7 @@ function doPost(e) {
   // Tindakan ibu bapa (IC + Kod Khas) dan guru (kunci link) — tidak perlu kata laluan admin
   try {
     if (body.action === 'plat') return json(simpanPlat_(body));
+    if (body.action === 'hadir') return json(simpanHadir_(body));
     if (GURU_TINDAKAN.indexOf(body.action) >= 0) return json(guru_(body));
   } catch (err) {
     return json({ ok: false, error: 'server', mesej: String(err.message || err) });
@@ -1236,6 +1241,33 @@ function simpanPlat_(body) {
   return { ok: true, plat: (baru || m.plat).map(cantikPlat), pinAda: true };
 }
 
+/* ---------- Tidak hadir hari ini (ibu bapa tanda pada Kad Saya) ----------
+   Lajur TIDAK HADIR menyimpan TARIKH (yyyy-MM-dd) murid ditanda tidak hadir.
+   Hanya sah untuk tarikh itu sahaja: esok tarikh tidak sama lagi, jadi murid kembali seperti biasa
+   (ibu bapa perlu tanda semula jika masih tidak hadir). Tidak perlu PIN. */
+function thHariIni_(m) { return m && m.th === hariIni_() ? m.th : ''; }
+function simpanHadir_(body) {
+  const cache = CacheService.getScriptCache();
+  const misses = Number(cache.get('misses') || 0);
+  if (misses >= MAX_MISSES_PER_10MIN) return { ok: false, error: 'busy' };
+  const ic = normKey(String(body.ic || '')), kod = normKod(String(body.kod || ''));
+  if (!ic || !kod) return { ok: false, error: 'format' };
+  const m = cariMurid(ic, kod);
+  if (!m) {
+    cache.put('misses', String(misses + 1), 600);
+    Utilities.sleep(700);
+    return { ok: false, error: 'notfound' };
+  }
+  const hari = hariIni_(), nilai = body.tidakHadir ? hari : '';
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const col = pastikanLajur_(m.sh, 'TIDAK HADIR', LAJUR.tidakHadir);
+    m.sh.getRange(m.baris, col + 1).setNumberFormat('@').setValue(nilai);
+  } finally { lock.releaseLock(); }
+  return { ok: true, tidakHadir: nilai };
+}
+
 /** Menu: lupa PIN plat → kosongkan PIN bagi keluarga baris dipilih (ibu bapa cipta PIN baharu). */
 function resetPinPlat() {
   const ui = SpreadsheetApp.getUi();
@@ -1306,7 +1338,8 @@ function guruData_() {
     if (!nama) continue;
     const kad = c.namaKad >= 0 ? String(row[c.namaKad]).trim() : '';
     const kod = normKod(row[c.kod]), q = kod ? qrToken_(kod, normKey(row[c.ic]), hari) : '';
-    murid.push({ id: 'm' + (r + 1), plat: c.plat >= 0 ? platDariSel_(row[c.plat]) : [], nama: kad || nama, kelas: String(row[c.kelas]).trim(), q: q });
+    const th = c.tidakHadir >= 0 && String(row[c.tidakHadir] || '').trim() === hari ? hari : '';
+    murid.push({ id: 'm' + (r + 1), plat: c.plat >= 0 ? platDariSel_(row[c.plat]) : [], nama: kad || nama, kelas: String(row[c.kelas]).trim(), q: q, th: th });
   }
   return { ok: true, hari: hari, size: Number(getConfig().groupSize) || 10, murid: murid, guru: bacaPlatGuru_() };
 }

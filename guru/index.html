@@ -85,6 +85,13 @@ ol.batch li.miss{border-color:var(--warn);background:var(--warn-bg)}
 .who{min-width:0;display:grid;gap:3px}
 .who .names{font-weight:700}
 .who .names small{color:var(--muted);font-weight:600}
+.kc{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px;margin:3px 4px 0 0;padding:5px 10px;border-radius:999px;border:1.5px solid #c9d2ea;background:#fff;font:inherit;font-size:13px;font-weight:700;color:inherit;cursor:pointer;text-align:start;touch-action:manipulation}
+.kc small{font-weight:600;color:var(--muted)}
+.kc.off .nm,.kc.off small{text-decoration:line-through}
+.kc.off{color:#9aa0ad;background:#f3f4f8;border-style:dashed}
+.kc .why{text-decoration:none;display:inline-block;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;white-space:nowrap}
+.why.ib{background:#fdecec;color:#8f1a22}.why.cg{background:#fff1c7;color:#6b4e00}
+.kc:focus-visible{outline:3px solid #39d0ff;outline-offset:2px}
 .who .miss-note{color:var(--warn);font-size:13px;font-weight:700}
 .x{border:0;background:none;color:var(--muted);font-size:22px;line-height:1;padding:4px 8px;cursor:pointer;border-radius:8px}
 .empty{color:var(--muted);text-align:center;padding:22px 12px;border:1.5px dashed var(--line);border-radius:var(--r);font-size:14px;background:var(--surface)}
@@ -242,6 +249,7 @@ body.typing .wrap{padding-bottom:60vh}
 
     <h2 class="sec">Senarai group ini</h2>
     <ol class="batch" id="batch"></ol>
+    <p class="hint" id="kidHint" hidden style="margin:6px 0 0">Tekan nama murid untuk keluarkan / masukkan semula (contoh: murid tidak hadir). Murid yang ditanda <b>tidak hadir</b> oleh ibu bapa hari ini keluar sendiri.</p>
     <div class="empty" id="batchEmpty">Belum ada kereta dalam group ini.</div>
 
     <h2 class="sec">Mesej WhatsApp</h2>
@@ -388,6 +396,10 @@ function plateMap(){
   for(const g of guru){ const e=m.get(g.plat); if(e && e.src==="ib") continue; if(!e) m.set(g.plat,{src:"cg",kids:[]}); m.get(g.plat).kids.push({name:g.nama,kelas:g.kelas}); }
   return (mapCache=m);
 }
+/* tidak hadir hari ini: ditanda ibu bapa (tarikh mesti hari ini) atau dikeluarkan cikgu dalam group ini */
+const kidKey=k=>k.name+"|"+(k.kelas||"");
+function absentIb(){ const t=today(), set=new Set(); for(const s of murid) if(s.th && s.th===t) set.add(kidKey({name:s.nama,kelas:s.kelas})); return set; }
+function kidState(it,k,ib){ const x=(it.x||{})[kidKey(k)]; if(x==="off") return "cg"; if(x==="on") return ""; return ib.has(kidKey(k))?"ib":""; }
 function kidsFor(key){ const e=plateMap().get(key); return (e&&e.kids.length)?e.kids:(localKids[key]||[]); }
 function resolved(){ return batch.map(b=>({ ...b, kids: b.kids || kidsFor(b.key) })); }
 
@@ -404,26 +416,28 @@ function allGroups(){ const ids=new Set(todayGroups.map(g=>g.id)); return todayG
 function groupNumber(){ return allGroups().reduce((m,g)=>Math.max(m,Number(g.number)||0),0)+1; }
 function messageText(){
   const items=resolved(); if(!items.length) return "";
-  const head=`*Group ${groupNumber()}*\n`;
+  const head=`*Group ${groupNumber()}*\n`, ib=absentIb();
   /* satu baris bernombor setiap murid: adik-beradik dalam kereta yang sama dapat nombor sendiri */
   const lines=[]; let n=0;
   for(const it of items){
-    if(!it.kids.length){ lines.push(`${++n}. (plat ${it.plate} tiada dalam data)`); continue; }
-    for(const k of it.kids) lines.push(`${++n}. ${k.name}${k.kelas?` (${k.kelas})`:""}`);
+    if(!it.kids.length){ lines.push(`${++n}. (no. pendaftaran ${it.plate} tiada dalam data)`); continue; }
+    for(const k of it.kids){ if(kidState(it,k,ib)) continue; lines.push(`${++n}. ${k.name}${k.kelas?` (${k.kelas})`:""}`); }
   }
   return head+"\n"+lines.join("\n");
 }
 function renderScan(){
-  const size=Number(groupSize)||10, items=resolved();
+  const size=Number(groupSize)||10, items=resolved(), ib=absentIb();
   $("gname").textContent="Group "+groupNumber();
   $("gcount").textContent=items.length; $("gsize").textContent=size;
   const slots=$("slots"); slots.style.setProperty("--n",size); slots.innerHTML="";
   for(let i=0;i<size;i++){const el=document.createElement("i"); if(items[i]) el.className=items[i].kids.length?"on":"miss"; slots.appendChild(el);}
   $("batch").innerHTML=items.map((it,i)=>`<li class="${it.kids.length?"":"miss"}">
     <div class="who"><span><span class="plate${it.key.startsWith("@")?" none":""}">${esc(it.plate)}</span></span>
-    ${it.kids.length?`<span class="names">${it.kids.map(k=>esc(k.name)+(k.kelas?` <small>${esc(k.kelas)}</small>`:"")).join(" &amp; ")}</span>`:`<span class="miss-note">Tiada dalam data pelajar</span><button type="button" class="fill" data-fill="${esc(it.key)}">Isi nama &amp; kelas</button>`}</div>
+    ${it.kids.length?`<span class="names">${it.kids.map((k,j)=>{const st=kidState(it,k,ib);
+        return `<button type="button" class="kc${st?" off":""}" data-kid="${i}:${j}" aria-pressed="${!st}"><span class="nm">${esc(k.name)}</span>${k.kelas?` <small>${esc(k.kelas)}</small>`:""}${st?` <span class="why ${st}">${st==="ib"?"🏠 tidak hadir (ibu bapa)":"✋ dikeluarkan"}</span>`:""}</button>`;}).join("")}</span>`:`<span class="miss-note">Tiada dalam data pelajar</span><button type="button" class="fill" data-fill="${esc(it.key)}">Isi nama &amp; kelas</button>`}</div>
     <button class="x" type="button" aria-label="Buang ${esc(it.plate)}" data-rm="${i}">×</button></li>`).join("");
   $("batchEmpty").hidden=items.length>0;
+  $("kidHint").hidden=!items.some(it=>it.kids.length);
   const msg=messageText();
   $("preview").textContent = msg || "Mesej akan muncul di sini selepas kereta pertama diimbas.";
   const wa=$("waBtn");
@@ -439,7 +453,13 @@ function renderScan(){
   wd.textContent = items.length ? `WhatsApp (${items.length}/${size})` : "WhatsApp";
   LS.set("dg_batch",batch);
 }
-$("batch").addEventListener("click",e=>{const i=e.target.dataset.rm; if(i!==undefined){batch.splice(+i,1); renderScan();}});
+$("batch").addEventListener("click",e=>{const i=e.target.dataset.rm; if(i!==undefined){batch.splice(+i,1); renderScan(); return;}
+  const c=e.target.closest("[data-kid]"); if(!c) return;
+  const [bi,kj]=c.dataset.kid.split(":").map(Number), it=resolved()[bi], k=it&&it.kids[kj]; if(!k) return;
+  const off=!!kidState(it,k,absentIb()), b=batch[bi]; b.x=Object.assign({},b.x);
+  b.x[kidKey(k)] = off ? "on" : "off"; renderScan();
+  status("info", off ? `${esc(k.name)} dimasukkan semula ke group.` : `${esc(k.name)} dikeluarkan dari group (tidak dipanggil).`);
+});
 
 function renderHist(){
   const list=[...allGroups()].sort((a,b)=>(b.number||0)-(a.number||0));

@@ -152,6 +152,16 @@ dialog.pdlg::backdrop{background:rgba(7,26,92,.55)}
 .vidbox .vgo{margin-top:12px;width:min(100%,360px)}
 .vidbox .vgo[hidden],.vidbox .vsound[hidden]{display:none}
 html.pv .vid-link{display:none!important}
+/* ---------- Tidak hadir hari ini ---------- */
+.abs{margin-top:8px;display:inline-block;line-height:1.35;min-height:34px;padding:4px 12px;border-radius:999px;border:1.5px solid #c9d2ea;background:#fff;color:var(--muted);font:inherit;font-size:13px;font-weight:700;cursor:pointer;touch-action:manipulation;text-align:start}
+.abs.on{background:var(--red-bg);border-color:var(--red);color:var(--red-ink)}
+.abs.on u{white-space:nowrap}
+.abs:disabled{opacity:.6}
+.abs:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.kid.absent .kn{text-decoration:line-through;color:#8a93ad}
+.absnote{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--amber-bg);color:var(--amber-ink);font-size:12.5px;line-height:1.45}
+.lv-nm.ab{text-decoration:line-through;color:#9aa0ad}.lv-kl.ab{color:#9aa0ad}
+.lv-ab{display:inline-block;margin:4px 0 2px;padding:3px 12px;border-radius:999px;background:var(--red);color:#fff;font-size:12px;font-weight:800;letter-spacing:.5px}
 .pd-in{padding:18px;display:flex;flex-direction:column;gap:12px}
 .pd-in h3{margin:0;font-size:18px;color:var(--navy)}
 .pd-in .pdn{margin:0;font-size:13px;color:var(--muted)}
@@ -627,6 +637,7 @@ html.pv #instCard{display:none!important}
       <span id="wShowAllText"></span>
     </button>
     <!-- Kereta pengambil: tambah / buang plat terus di sini (dikongsi adik-beradik sekod) -->
+    <p class="absnote" id="absNote" hidden></p>
     <div id="wPlat"></div>
     <!-- "+ Tambah anak" dibuang: adik-beradik diurus admin melalui kod keluarga -->
     <button class="w-add" id="wAdd" type="button" data-t="wAdd" hidden></button>
@@ -1336,6 +1347,7 @@ function simpanKad(ic, kod, d){
   const k = { ic, kod, nama: d.nama, namaKad: d.namaKad || d.nama, kelas: d.kelas || "", ok: true, checked: Date.now() };
   if (Array.isArray(d.plat)) k.plat = d.plat.slice();
   if (typeof d.pinAda === "boolean") k.pinAda = d.pinAda;
+  if (typeof d.tidakHadir === "string") k.th = d.tidakHadir;
   const qr = (d.qr && d.qr.t) ? d.qr : (lastFound && lastFound.kod === kod && lastFound.d.qr) || null;
   if (qr) k.qr = qr;
   const i = wallet.findIndex(x => x.ic === ic);
@@ -1372,13 +1384,14 @@ function renderWallet(){
                : stale ? `<span class="pill no">⚠ ${esc(t("wNeedNet"))}</span>`
                : `<span class="pill ok">✓ ${esc(t("wValid"))}</span>`;
     const why = bad ? (k.why === "moved" ? t("wMoved", { t: k.movedAt ? " (" + k.movedAt + ")" : "" }) : t("wInvalidHint")) : stale ? t("wStale") : "";
-    return `<div class="kid${bad ? " bad" : ""}" data-i="${i}" ${bad ? "" : 'role="button" tabindex="0"'}>
+    return `<div class="kid${bad ? " bad" : ""}${!bad && tidakHadir(k) ? " absent" : ""}" data-i="${i}" ${bad ? "" : 'role="button" tabindex="0"'}>
       <span class="av">${esc(initials(k.namaKad || k.nama))}</span>
       <div class="mid"><div class="kn">${esc(k.namaKad || k.nama)}</div>
         <div class="kk">${esc(k.kelas)} ${pill}</div>
         ${why ? `<div class="ke">${esc(why)}</div>` : ""}
         ${!bad && Array.isArray(k.plat) && !k.plat.length ? `<div class="ke pw">${esc(t("wPlatNone"))}</div>` : ""}
-        ${bad ? `<button class="mini" type="button" data-act="relog" style="margin-top:8px;color:var(--blue)">${esc(t("wRelog"))}</button>` : ""}</div>
+        ${bad ? `<button class="mini" type="button" data-act="relog" style="margin-top:8px;color:var(--blue)">${esc(t("wRelog"))}</button>`
+              : `<button class="abs${tidakHadir(k) ? " on" : ""}" type="button" data-act="abs" aria-pressed="${tidakHadir(k)}">${tidakHadir(k) ? esc(t("absOn")) + " · <u>" + esc(t("absUndo")) + "</u>" : esc(t("absBtn"))}</button>`}</div>
       <div class="acts">
         ${bad ? "" : `<button class="mini" type="button" data-act="pdf">${esc(t("wPdf"))}</button>`}
         <button class="mini del" type="button" data-act="del" aria-label="${esc(t("wRemove"))}">✕</button>
@@ -1386,6 +1399,7 @@ function renderWallet(){
     </div>`;
   }).join("");
   renderWPlat();
+  $("absNote").hidden = !wallet.some(k => k.ok !== false); $("absNote").innerHTML = DC.rich(t("absNote"));
   $("wShowAll").disabled = !valid.length;
   $("wDlAll").disabled = !valid.length;
   $("wDlAllText").textContent = valid.length > 1 ? t("wDlAll", { n: valid.length }) : t("wDlOne");
@@ -1416,6 +1430,7 @@ $("wList").addEventListener("click", e => {
   if (b && b.dataset.act === "pdf"){ cetakDariWallet(k, b); return; }
   if (b && b.dataset.act === "plat"){ bukaPlatDlg(k); return; }
   if (b && b.dataset.act === "relog"){ relog(k); return; }
+  if (b && b.dataset.act === "abs"){ tandaTidakHadir(k, b); return; }
   if (usable(k)) openLive(i);
   else if (k.ok !== false) semakSemua(true);
 });
@@ -1699,6 +1714,7 @@ function semakSemua(force){
           Object.assign(k, { nama: d.nama, namaKad: d.namaKad || d.nama, kelas: d.kelas || "", ok: true, why: "", checked: Date.now() });
           if (Array.isArray(d.plat)) k.plat = d.plat.slice();
           if (typeof d.pinAda === "boolean") k.pinAda = d.pinAda;
+          if (typeof d.tidakHadir === "string") k.th = d.tidakHadir;
           if (d.qr && d.qr.t) wallet.forEach(x => { if (x.kod === k.kod) x.qr = d.qr; });
           if (d.chop) store.set("dc_wchop", d.chop);
           (d.adik || []).forEach(a => {      // anak baharu dengan kod keluarga yang sama
@@ -1716,6 +1732,24 @@ function semakSemua(force){
     if (!$("live").hidden) renderLive(true);
   });
   return semakP;
+}
+
+/* ---------- Tidak hadir hari ini ----------
+   Disimpan dengan TARIKH hari itu (k.th = "yyyy-MM-dd"). Esok tarikh tidak sama -> kembali seperti biasa. */
+function tidakHadir(k){ return !!(k && k.th && k.th === hariMY()); }
+async function tandaTidakHadir(k, btn){
+  const mahu = !tidakHadir(k);
+  const siap = nilai => {
+    k.th = nilai || ""; saveWallet(); renderWallet();
+    if (!$("live").hidden) renderLive(true);
+  };
+  if (PREVIEW || API_URL.indexOf("http") !== 0){ siap(mahu ? hariMY() : ""); return; }
+  btn.disabled = true;
+  try {
+    const r = await (await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "hadir", ic: k.ic, kod: k.kod, tidakHadir: mahu }) })).json();
+    if (!r.ok) throw new Error(r.error || "x");
+    siap(r.tidakHadir);
+  } catch (e){ btn.disabled = false; alert(t("absErr")); }
 }
 
 /* ---------- kad langsung (skrin penuh) ---------- */
@@ -1737,7 +1771,8 @@ function paperHtml(list, all){
   const chop = store.get("dc_wchop");
   const qt = qrUntuk(list), qi = qt ? qrImg(qt) : "";
   const round = $("logo").classList.contains("round");
-  const body = list.map((k, i) => `${i ? "<hr>" : ""}<div class="lv-nm">${esc(k.namaKad || k.nama)}</div><div class="lv-kl">${esc(k.kelas)}</div>`).join("");
+  const body = list.map((k, i) => { const ab = tidakHadir(k) ? " ab" : "";
+    return `${i ? "<hr>" : ""}<div class="lv-nm${ab}">${esc(k.namaKad || k.nama)}</div><div class="lv-kl${ab}">${esc(k.kelas)}</div>${ab ? `<div><span class="lv-ab">${esc(t("absTag"))}</span></div>` : ""}`; }).join("");
   return `<div class="lv-paper ${all ? "lv-all" : "lv-one"}${qi ? " has-qr" : ""}" dir="ltr">
     <span class="lv-tt">${esc(cardTitle().toUpperCase())}</span>
     <img class="lv-logo${round ? " round" : ""}" src="${logoSrc()}" alt="">
@@ -1750,8 +1785,8 @@ let liveTemp = null;   // kad keluarga yang belum disimpan (selepas IC + Kod Kha
 function kadSementara(){
   if (!lastFound) return [];
   const d = lastFound.d;
-  return [{ ic: lastFound.ic, kod: lastFound.kod, nama: d.nama, namaKad: d.namaKad || d.nama, kelas: d.kelas || "", qr: d.qr }]
-    .concat((d.adik || []).filter(a => a.ic && a.nama).map(a => ({ ic: a.ic, kod: lastFound.kod, nama: a.nama, namaKad: a.namaKad || a.nama, kelas: a.kelas || "", qr: d.qr })));
+  return [{ ic: lastFound.ic, kod: lastFound.kod, nama: d.nama, namaKad: d.namaKad || d.nama, kelas: d.kelas || "", qr: d.qr, th: d.tidakHadir || "" }]
+    .concat((d.adik || []).filter(a => a.ic && a.nama).map(a => ({ ic: a.ic, kod: lastFound.kod, nama: a.nama, namaKad: a.namaKad || a.nama, kelas: a.kelas || "", qr: d.qr, th: a.tidakHadir || "" })));
 }
 function renderLvSave(){
   const b = $("lvSave"), on = !!liveTemp;
