@@ -11,6 +11,7 @@
 | **v8** | (commit selepas v7) | v7 + **app Dismissal guru** (`/guru/`: snap/taip plat → Group → WhatsApp) + ibu bapa isi **nombor plat kereta** dalam portal & Kad Saya (lajur PLAT) + tab PLAT GURU & LOG DISMISSAL + Gemini baca gambar plat |
 | **v9** | (commit selepas v8) | v8 + pratonton langsung di laman admin + **PIN plat** (hanya ibu bapa utama boleh ubah plat, lajur PIN PLAT, menu Reset PIN plat) + log masuk kali kedua terus ke Kad Digital |
 | **v10** | (commit selepas v9) | v9 + **QR keluarga harian** pada Kad Digital + app guru imbas QR bila plat tiada (plat tidak disimpan, log rekod `PLAT (QR)`) |
+| **v11** | (commit selepas v10) | v10 + **video panduan ibu bapa** (2 minit, suara BM + sari kata) pop up kali pertama buka portal, butang Langkau, pautan tonton semula |
 
 ## Kembali ke v7
 

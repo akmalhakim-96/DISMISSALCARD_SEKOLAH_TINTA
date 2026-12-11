@@ -138,6 +138,20 @@ form{display:flex;flex-direction:column;gap:16px}
 .wplat+.wplat{margin-top:-4px}
 dialog.pdlg{border:none;border-radius:18px;padding:0;width:min(460px,calc(100% - 24px));max-height:calc(100dvh - 24px);box-shadow:0 20px 60px rgba(7,26,92,.35)}
 dialog.pdlg::backdrop{background:rgba(7,26,92,.55)}
+/* ---------- Video panduan (kali pertama) ---------- */
+.vid-link{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:9px 14px;border-radius:999px;border:1.5px solid rgba(255,201,40,.7);background:rgba(255,201,40,.12);color:var(--yellow);font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;touch-action:manipulation}
+.vid-link:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.vidbox{position:fixed;inset:0;z-index:120;background:rgba(3,10,40,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+.vidbox[hidden]{display:none}
+.vidbox .vwrap{position:relative;height:min(calc(100dvh - 110px),calc((100vw - 24px) * 16 / 9));aspect-ratio:9/16;max-width:100%;border-radius:18px;overflow:hidden;background:#071a5c;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.vidbox video{width:100%;height:100%;display:block;object-fit:contain;background:#071a5c}
+.vidbox .vtop{width:min(100%,520px);display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;color:#fff}
+.vidbox .vtop b{font-size:15px;font-weight:800}
+.vidbox .vskip{height:40px;padding:0 16px;border-radius:999px;border:1.5px solid rgba(255,255,255,.5);background:rgba(255,255,255,.1);color:#fff;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.vidbox .vsound{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);height:46px;padding:0 20px;border-radius:999px;border:none;background:var(--yellow);color:var(--navy);font:inherit;font-size:15px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.4);cursor:pointer;white-space:nowrap}
+.vidbox .vgo{margin-top:12px;width:min(100%,360px)}
+.vidbox .vgo[hidden],.vidbox .vsound[hidden]{display:none}
+html.pv .vid-link{display:none!important}
 .pd-in{padding:18px;display:flex;flex-direction:column;gap:12px}
 .pd-in h3{margin:0;font-size:18px;color:var(--navy)}
 .pd-in .pdn{margin:0;font-size:13px;color:var(--muted)}
@@ -430,6 +444,7 @@ html.pv #instCard{display:none!important}
     </span>
     <h1><span id="heroTitle"></span> <em id="tahun"></em></h1>
     <p id="heroText"></p>
+    <button class="vid-link" id="vidOpen" type="button" data-t="vidWatch"></button>
     <ol class="steps" aria-hidden="true">
       <li><b>1</b><span data-t="step1"></span></li>
       <li><b>2</b><span data-t="step2"></span></li>
@@ -575,6 +590,14 @@ html.pv #instCard{display:none!important}
     </button>
   </main>
 
+  <div class="vidbox" id="vidBox" role="dialog" aria-modal="true" aria-labelledby="vidTtl" hidden>
+    <div class="vtop"><b id="vidTtl" data-t="vidTitle"></b><button class="vskip" id="vidSkip" type="button" data-t="vidSkip"></button></div>
+    <div class="vwrap">
+      <video id="vidEl" playsinline preload="none" controls poster="assets/panduan-poster.jpg"></video>
+      <button class="vsound" id="vidSound" type="button" data-t="vidSound" hidden></button>
+    </div>
+    <button class="btn vgo" id="vidGo" type="button" data-t="vidGo" hidden></button>
+  </div>
   <dialog class="pdlg" id="platDlg">
     <div class="pd-in">
       <span class="pwj" id="pdWajib" data-t="platWajib"></span>
@@ -1875,6 +1898,34 @@ if (PREVIEW){
 }
 let pvLogo = false;
 
+/* ---------- Video panduan ibu bapa ---------- */
+// Ibu bapa baharu (tiada kad dalam phone, belum pernah tonton): video pop up dahulu.
+// Langkau / tamat -> tidak keluar lagi. Boleh tonton semula dari pautan di atas.
+const vidBox = $("vidBox"), vidEl = $("vidEl");
+function openVideo(){
+  if (PREVIEW) return;
+  if (!vidEl.src) vidEl.src = "assets/panduan.mp4";
+  vidBox.hidden = false; $("vidGo").hidden = true; document.body.style.overflow = "hidden";
+  vidEl.currentTime = 0; vidEl.muted = false;
+  const p = vidEl.play();
+  if (p && p.catch) p.catch(() => {           // autoplay bersuara disekat: main tanpa bunyi (ada sari kata)
+    vidEl.muted = true; $("vidSound").hidden = false;
+    vidEl.play().catch(() => { $("vidSound").hidden = true; });
+  });
+  $("vidSkip").focus();
+}
+function closeVideo(){
+  vidEl.pause(); vidBox.hidden = true; $("vidSound").hidden = true; document.body.style.overflow = "";
+  store.set("dc_vid", 1);
+}
+$("vidOpen").addEventListener("click", openVideo);
+$("vidSkip").addEventListener("click", closeVideo);
+$("vidGo").addEventListener("click", closeVideo);
+$("vidSound").addEventListener("click", () => { vidEl.muted = false; $("vidSound").hidden = true; if (vidEl.paused) vidEl.play(); });
+vidEl.addEventListener("volumechange", () => { if (!vidEl.muted) $("vidSound").hidden = true; });
+vidEl.addEventListener("ended", () => { store.set("dc_vid", 1); $("vidGo").hidden = false; $("vidGo").focus(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !vidBox.hidden) closeVideo(); });
+
 /* ---------- mula ---------- */
 applyLang();
 initLogo();
@@ -1885,6 +1936,7 @@ if (!PREVIEW){
 if (PREVIEW){ resetForm(false); try { parent.postMessage({ type: "dcPreviewReady" }, location.origin); } catch (e){} }
 else if (!checkBlocked()){
   if (wallet.length) showWallet(); else resetForm(false);
+  if (!wallet.length && !store.get("dc_vid")) openVideo();   // ibu bapa baharu: video panduan dahulu
   // Phone ini sudah ada kad (kali kedua dan seterusnya): terus buka Kad Digital. Tekan ✕ untuk ke Kad Saya.
   if (wallet.some(usable)) openLive(-1);
   else if (wallet.some(k => k.ok !== false)){

@@ -126,6 +126,14 @@ Warna kad ikut hari (boleh dimaklumkan kepada guard):
 - Skrin tidak akan malap semasa kad ditunjuk (jika pelayar menyokong).
 - **Pasang app:** dalam Kad Saya ada kad **Pasang app Dismissal Card**. Android: terus keluar tetingkap pasang. iPhone: panduan 3 langkah (Share → Add to Home Screen → Add). Ikon app ialah logo bulat Dismissal Sekolah Tinta. Tekan lama ikon (Android) untuk pintasan **Tunjuk Kad**.
 
+## Video panduan ibu bapa
+
+Ibu bapa yang buka portal kali pertama (tiada kad dalam phone) akan nampak **video panduan** (`assets/panduan.mp4`, ~2 minit, suara latar BM + sari kata) dahulu. Mereka boleh tekan **Langkau**. Selepas langkau atau tamat, video tidak keluar lagi pada phone itu. Pautan **▶ Tonton video panduan ibu bapa** di bahagian atas portal untuk tonton semula.
+
+- Video tidak disimpan oleh service worker (dimuat dari rangkaian apabila ditonton sahaja).
+- Untuk tukar video: ganti `assets/panduan.mp4` (dan `assets/panduan-poster.jpg`) dengan fail baharu yang sama nama.
+- Suara latar dijana dengan ElevenLabs. Nama murid dan cop dalam video ialah contoh.
+
 ## Emel Kod Khas kepada ibu bapa
 
 1. Tambah lajur **EMAIL** dalam tab murid (boleh lebih dari satu emel dalam satu sel, pisahkan dengan `,` atau `;`).
