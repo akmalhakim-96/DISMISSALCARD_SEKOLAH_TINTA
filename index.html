@@ -1323,7 +1323,7 @@ $("btnAgain").addEventListener("click", () => fromWallet ? showWallet() : resetF
 /* =========================================================
    KAD SAYA (Kad Digital disimpan dalam phone)
    ========================================================= */
-const RECHECK_MS = 60000;               // semak semula dengan sekolah (paling kerap setiap 1 minit)
+const RECHECK_MS = 3600000;             // semak semula dengan sekolah paling kerap setiap 1 jam (dan bila hari baharu: QR baharu)
 const STALE_MS = 24 * 3600000;          // kad tidak boleh ditunjuk jika tidak disahkan > 24 jam
 const DEV_ID = (() => {                 // ID rawak phone ini (satu phone untuk satu murid)
   let d = store.get("dc_dev");
@@ -1365,7 +1365,8 @@ $("btnSaveW").addEventListener("click", simpanKeWallet);
 function simpanKeWallet(){
   if (!lastFound) return;
   simpanKad(lastFound.ic, lastFound.kod, lastFound.d);
-  (lastFound.d.adik || []).forEach(a => { if (a.ic) simpanKad(a.ic, lastFound.kod, a); });
+  const pa = lastFound.d.pinAda;   // PIN dikongsi satu keluarga
+  (lastFound.d.adik || []).forEach(a => { if (a.ic) simpanKad(a.ic, lastFound.kod, typeof pa === "boolean" ? Object.assign({ pinAda: pa }, a) : a); });
   renderSaveBtn();
   showWallet();
 }
@@ -1415,7 +1416,7 @@ function showWallet(){
   if (!wallet.length){ resetForm(false); return; }
   state = "wallet"; $("heroText").textContent = tx("heroText");
   renderWallet(); show($("vWallet"));
-  semakSemua(true);
+  semakSemua(false);
 }
 $("wList").addEventListener("click", e => {
   const row = e.target.closest(".kid"); if (!row) return;
@@ -1701,33 +1702,57 @@ $("pdDone").addEventListener("click", () => {
   else if (dlgMode === "wajib") simpanKeWallet();   // plat sudah diisi: terus simpan ke Kad Saya
 });
 
-/** Semak semula setiap kad dengan sekolah (kod mungkin telah ditukar). */
+/** Semak semula kad dengan sekolah (kod mungkin ditukar, phone lain log masuk, QR hari baharu).
+ *  SATU permintaan untuk satu keluarga (kod sama): jawapan server membawa semua adik-beradik. */
 let semakP = null;
+function perluSemak(k){
+  return !k.checked || Date.now() - k.checked > RECHECK_MS || !k.qr || k.qr.d !== hariMY();
+}
 function semakSemua(force){
   if (semakP || API_URL.indexOf("http") !== 0 || !navigator.onLine) return semakP;
-  const due = wallet.filter(k => k.ok !== false && (force || !k.checked || Date.now() - k.checked > RECHECK_MS));
+  const due = wallet.filter(k => k.ok !== false && (force || perluSemak(k)));
   if (!due.length) return null;
-  semakP = Promise.all(due.map(k =>
-    fetch(API_URL + "?semak=1&ic=" + encodeURIComponent(k.ic) + "&kod=" + encodeURIComponent(k.kod) + "&dev=" + encodeURIComponent(DEV_ID))
-      .then(r => r.json()).then(d => {
-        if (d.ok){
-          Object.assign(k, { nama: d.nama, namaKad: d.namaKad || d.nama, kelas: d.kelas || "", ok: true, why: "", checked: Date.now() });
-          if (Array.isArray(d.plat)) k.plat = d.plat.slice();
-          if (typeof d.pinAda === "boolean") k.pinAda = d.pinAda;
-          if (typeof d.tidakHadir === "string") k.th = d.tidakHadir;
-          if (d.qr && d.qr.t) wallet.forEach(x => { if (x.kod === k.kod) x.qr = d.qr; });
-          if (d.chop) store.set("dc_wchop", d.chop);
-          (d.adik || []).forEach(a => {      // anak baharu dengan kod keluarga yang sama
-            if (a.ic && !wallet.some(x => x.ic === a.ic))
-              wallet.push(Object.assign({ ic: a.ic, kod: k.kod, nama: a.nama, namaKad: a.namaKad || a.nama, kelas: a.kelas || "", ok: true, checked: 0 },
-                Array.isArray(a.plat) ? { plat: a.plat.slice() } : {}, typeof d.pinAda === "boolean" ? { pinAda: d.pinAda } : {}, d.qr ? { qr: d.qr } : {}));
-          });
-        } else if (d.error === "moved"){ Object.assign(k, { ok: false, why: "moved", movedAt: d.masa || "" }); }
-        else if (d.error === "notfound"){ Object.assign(k, { ok: false, why: "code" }); }
-      }).catch(() => {})
-  )).then(() => {
+  const ikutKod = {};
+  due.forEach(k => (ikutKod[k.kod] = ikutKod[k.kod] || []).push(k));
+  const semakKeluarga = async ahli => {
+    while (ahli.length){
+      const k = ahli.shift();
+      let d;
+      try {
+        d = await (await fetch(API_URL + "?semak=1&ic=" + encodeURIComponent(k.ic) + "&kod=" + encodeURIComponent(k.kod) + "&dev=" + encodeURIComponent(DEV_ID))).json();
+      } catch (e){ return; }                       // tiada rangkaian / server sibuk: cuba lagi kemudian
+      if (d.ok){
+        const now = Date.now();
+        Object.assign(k, { nama: d.nama, namaKad: d.namaKad || d.nama, kelas: d.kelas || "", ok: true, why: "", checked: now });
+        if (Array.isArray(d.plat)) k.plat = d.plat.slice();
+        if (typeof d.pinAda === "boolean") k.pinAda = d.pinAda;
+        if (typeof d.tidakHadir === "string") k.th = d.tidakHadir;
+        if (d.qr && d.qr.t) wallet.forEach(x => { if (x.kod === k.kod) x.qr = d.qr; });
+        if (d.chop) store.set("dc_wchop", d.chop);
+        const siap = new Set([k.ic]);
+        (d.adik || []).forEach(a => {
+          if (!a.ic) return;
+          siap.add(a.ic);
+          let x = wallet.find(w => w.ic === a.ic);
+          if (!x){ x = { ic: a.ic, kod: k.kod }; wallet.push(x); }   // anak baharu dengan kod keluarga yang sama
+          if (x.kod !== k.kod) return;
+          Object.assign(x, { nama: a.nama, namaKad: a.namaKad || a.nama, kelas: a.kelas || "", ok: true, why: "", checked: now });
+          if (Array.isArray(a.plat)) x.plat = a.plat.slice();
+          if (typeof a.tidakHadir === "string") x.th = a.tidakHadir;
+          if (typeof d.pinAda === "boolean") x.pinAda = d.pinAda;
+          if (d.qr && d.qr.t) x.qr = d.qr;
+        });
+        for (let i = ahli.length - 1; i >= 0; i--) if (siap.has(ahli[i].ic)) ahli.splice(i, 1);
+      } else if (d.error === "moved"){
+        const masa = d.masa || "";
+        wallet.forEach(x => { if (x.kod === k.kod && x.ok !== false) Object.assign(x, { ok: false, why: "moved", movedAt: masa }); });
+        return;
+      } else if (d.error === "notfound"){ Object.assign(k, { ok: false, why: "code" }); }
+      else return;                                   // busy / ralat lain: cuba lagi kemudian
+    }
+  };
+  semakP = Promise.all(Object.values(ikutKod).map(semakKeluarga)).then(() => {
     saveWallet(); semakP = null;
-    if (wallet.some(k => k.ok !== false && !k.checked)) setTimeout(() => semakSemua(false), 0);   // anak baharu (kod keluarga)
     if (state === "wallet" && !$("vWallet").hidden) renderWallet();
     if (!$("live").hidden) renderLive(true);
   });
@@ -1831,7 +1856,7 @@ function updDots(){
 lvTrack.addEventListener("scroll", () => requestAnimationFrame(updDots), { passive: true });
 let liveTicks = 0;
 function tickLive(){
-  if (++liveTicks % 60 === 0 && !liveTemp) semakSemua(true);   // semak setiap minit semasa kad ditunjuk
+  if (++liveTicks % 60 === 0 && !liveTemp) semakSemua(false);  // tiap minit: semak hanya jika sudah 1 jam / hari baharu
   const now = new Date(), c = DAY_COLORS[now.getDay()];
   live.style.setProperty("--c1", c[0]); live.style.setProperty("--c2", c[1]);
   $("lvToday").textContent = t("liveToday", { c: t("colors")[now.getDay()] || "" });
@@ -1847,7 +1872,7 @@ async function openLive(i, temp){
   tickLive(); clearInterval(liveTimer); liveTimer = setInterval(tickLive, 1000);
   $("lvClose").focus();
   try { if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); } catch (e){}
-  if (!liveTemp) semakSemua(true);
+  if (!liveTemp) semakSemua(false);
 }
 function closeLive(fromHistory){
   if (live.hidden) return;
@@ -1867,8 +1892,8 @@ document.addEventListener("visibilitychange", async () => {
   }
 });
 
-window.addEventListener("online", () => { if (wallet.length) semakSemua(true); });
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && wallet.length) semakSemua(true); });
+window.addEventListener("online", () => { if (wallet.length) semakSemua(false); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && wallet.length) semakSemua(false); });
 
 
 /* ---------- pasang app (PWA) ---------- */

@@ -40,7 +40,9 @@ const ROOT_FOLDER_ID = 'https://drive.google.com/drive/folders/1Ld_mrGhQeOtZAro6
 
 // Had keselamatan: jika terlalu banyak cubaan salah dari semua pengguna dalam
 // 10 minit, sistem berehat sebentar (elak orang cuba teka kod secara automatik).
-const MAX_MISSES_PER_10MIN = 150;
+const MAX_MISSES_PER_10MIN = 1500;   // had keseluruhan (perlindungan serangan), semua orang
+const MAX_SALAH_SEORANG = 10;        // had cubaan salah bagi SATU No. IC dalam 10 minit
+const SHEET_CACHE_SEC = 60;          // bacaan Sheet disimpan sekejap (semakan Kad Digital & app guru)
 
 const KOD_PANJANG = 6;
 const KOD_HURUF = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // tiada O/0/I/1/L supaya tak keliru
@@ -62,18 +64,16 @@ function doGet(e) {
   const kod = normKod(String(p.kod || ''));
   if (!ic || !kod) return json({ ok: false, error: 'format' });
 
-  const cache = CacheService.getScriptCache();
-  const misses = Number(cache.get('misses') || 0);
-  if (misses >= MAX_MISSES_PER_10MIN) return json({ ok: false, error: 'busy' });
+  if (terlaluSalah_(ic)) return json({ ok: false, error: 'busy' });
 
   let murid;
   try {
-    murid = cariMurid(ic, kod);
+    murid = cariMurid(ic, kod, p.semak === '1');   // semakan ringan guna bacaan cache
   } catch (err) {
     return json({ ok: false, error: 'setup', mesej: String(err.message || err) });
   }
   if (!murid) {
-    cache.put('misses', String(misses + 1), 600);
+    catatSalah_(ic);
     Utilities.sleep(700); // perlahankan cubaan teka
     return json({ ok: false, error: 'notfound' });
   }
@@ -370,6 +370,7 @@ function semakStatusEmel() {
 
 /** Pencetus mudah: bila admin ubah KOD KHAS secara manual, beri amaran (toast) – tidak hantar emel. */
 function onEdit(e) {
+  lupusCacheSheet_();   // suntingan manual dalam Sheet: data terkini serta-merta
   try {
     if (!e || !e.range) return;
     const sh = e.range.getSheet();
@@ -509,9 +510,19 @@ function getSheet() {
 }
 
 /** Baca Sheet dan kenal pasti lajur ikut tajuk. */
-function bacaSheet() {
-  const sh = getSheet();
-  const values = sh.getDataRange().getDisplayValues();
+function bacaSheet(cepat) {
+  const cache = CacheService.getScriptCache();
+  let sh = null, values = null;
+  if (cepat) {
+    // Bacaan ringan (tiada tulisan ke Sheet): guna salinan cache jika ada. sh = null.
+    const c = cacheGetBig(cache, 'sheetv');
+    if (c) { try { values = JSON.parse(c); } catch (e) { values = null; } }
+  }
+  if (!values) {
+    sh = getSheet();
+    values = sh.getDataRange().getDisplayValues();
+    try { cachePutBig(cache, 'sheetv', JSON.stringify(values), SHEET_CACHE_SEC); } catch (e) { /* terlalu besar: abaikan */ }
+  }
   if (!values.length) throw new Error('Sheet kosong');
   const head = values[0].map(h => String(h).trim().toUpperCase().replace(/\s+/g, ' '));
   const col = {};
@@ -525,9 +536,25 @@ function bacaSheet() {
   return { sh: sh, values: values, col: col };
 }
 
-/** Cari baris yang IC DAN kod khasnya sepadan. Adik-beradik (kod sama) dalam .adik */
-function cariMurid(ic, kod) {
-  const d = bacaSheet(), c = d.col;
+/** Buang salinan cache Sheet (selepas tulis) supaya bacaan seterusnya terkini. */
+function lupusCacheSheet_() { try { CacheService.getScriptCache().remove('sheetv_n'); } catch (e) {} }
+
+/** Had cubaan salah: ikut No. IC (seorang tersilap taip tidak sekat orang lain) + had keseluruhan. */
+function terlaluSalah_(ic) {
+  const cache = CacheService.getScriptCache();
+  return Number(cache.get('misses') || 0) >= MAX_MISSES_PER_10MIN ||
+         Number(cache.get('miss_' + ic) || 0) >= MAX_SALAH_SEORANG;
+}
+function catatSalah_(ic) {
+  const cache = CacheService.getScriptCache();
+  cache.put('misses', String(Number(cache.get('misses') || 0) + 1), 600);
+  cache.put('miss_' + ic, String(Number(cache.get('miss_' + ic) || 0) + 1), 600);
+}
+
+/** Cari baris yang IC DAN kod khasnya sepadan. Adik-beradik (kod sama) dalam .adik
+ *  cepat = true: guna bacaan cache (hanya untuk baca; m.sh = null, jangan tulis). */
+function cariMurid(ic, kod, cepat) {
+  const d = bacaSheet(cepat), c = d.col;
   const rekod = r => {
     const row = d.values[r];
     return {
@@ -1180,13 +1207,12 @@ function cincangPin_(kod, pin) {
 
 function simpanPlat_(body) {
   const cache = CacheService.getScriptCache();
-  const misses = Number(cache.get('misses') || 0);
-  if (misses >= MAX_MISSES_PER_10MIN) return { ok: false, error: 'busy' };
   const ic = normKey(String(body.ic || '')), kod = normKod(String(body.kod || ''));
   if (!ic || !kod) return { ok: false, error: 'format' };
+  if (terlaluSalah_(ic)) return { ok: false, error: 'busy' };
   const m = cariMurid(ic, kod);
   if (!m) {
-    cache.put('misses', String(misses + 1), 600);
+    catatSalah_(ic);
     Utilities.sleep(700);
     return { ok: false, error: 'notfound' };
   }
@@ -1237,6 +1263,7 @@ function simpanPlat_(body) {
       const teks = baru.map(cantikPlat).join(', ');
       ahli.forEach(x => m.sh.getRange(x.baris, col + 1).setNumberFormat('@').setValue(teks));
     }
+    lupusCacheSheet_();
   } finally { lock.releaseLock(); }
   return { ok: true, plat: (baru || m.plat).map(cantikPlat), pinAda: true };
 }
@@ -1248,13 +1275,12 @@ function simpanPlat_(body) {
 function thHariIni_(m) { return m && m.th === hariIni_() ? m.th : ''; }
 function simpanHadir_(body) {
   const cache = CacheService.getScriptCache();
-  const misses = Number(cache.get('misses') || 0);
-  if (misses >= MAX_MISSES_PER_10MIN) return { ok: false, error: 'busy' };
   const ic = normKey(String(body.ic || '')), kod = normKod(String(body.kod || ''));
   if (!ic || !kod) return { ok: false, error: 'format' };
+  if (terlaluSalah_(ic)) return { ok: false, error: 'busy' };
   const m = cariMurid(ic, kod);
   if (!m) {
-    cache.put('misses', String(misses + 1), 600);
+    catatSalah_(ic);
     Utilities.sleep(700);
     return { ok: false, error: 'notfound' };
   }
@@ -1264,6 +1290,7 @@ function simpanHadir_(body) {
   try {
     const col = pastikanLajur_(m.sh, 'TIDAK HADIR', LAJUR.tidakHadir);
     m.sh.getRange(m.baris, col + 1).setNumberFormat('@').setValue(nilai);
+    lupusCacheSheet_();
   } finally { lock.releaseLock(); }
   return { ok: true, tidakHadir: nilai };
 }
@@ -1331,7 +1358,7 @@ function qrToken_(kod, ic, hari) {
 function qrHariIni_(kod, ic) { const h = hariIni_(); return { t: qrToken_(kod, ic, h), d: h }; }
 
 function guruData_() {
-  const d = bacaSheet(), c = d.col, murid = [], hari = hariIni_();
+  const d = bacaSheet(true), c = d.col, murid = [], hari = hariIni_();
   for (let r = 1; r < d.values.length; r++) {
     const row = d.values[r];
     const nama = String(row[c.nama]).trim();

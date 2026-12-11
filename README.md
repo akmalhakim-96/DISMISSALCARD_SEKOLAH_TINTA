@@ -117,8 +117,15 @@ Warna kad ikut hari (boleh dimaklumkan kepada guard):
 |---|---|---|---|---|---|---|
 | Merah | Biru | Hijau | Ungu | Oren | Biru kehijauan | Merah jambu |
 
-- **Satu phone untuk satu murid pada satu masa.** Phone terakhir yang masukkan IC + Kod Khas menjadi pemilik kad. Contoh: emak simpan kad, kemudian ayah masukkan IC + kod di phone sendiri. Kad di phone emak **auto log keluar** (dalam ±1 minit, atau serta-merta apabila emak buka kad). Emak boleh tekan **Log masuk semula** dan masukkan Kod Khas; phone ayah pula akan log keluar.
-- Kad disemak dengan enjin setiap kali Kad Saya dibuka, dan setiap minit semasa kad ditunjuk. **Jika sekolah tukar Kod Khas, kad dalam phone terus jadi "Tidak sah".**
+- **Satu phone untuk satu murid pada satu masa.** Phone terakhir yang masukkan IC + Kod Khas menjadi pemilik kad. Contoh: emak simpan kad, kemudian ayah masukkan IC + kod di phone sendiri. Kad di phone emak **auto log keluar** (dalam masa sehingga 1 jam). Emak boleh tekan **Log masuk semula** dan masukkan Kod Khas; phone ayah pula akan log keluar.
+- Kad disemak dengan enjin **paling kerap sekali sejam** (dan pada hari baharu untuk QR baharu), **satu semakan untuk satu keluarga**. **Jika sekolah tukar Kod Khas, kad dalam phone jadi "Tidak sah" dalam masa sehingga 1 jam.** Jika server sibuk atau tiada internet, kad tetap ditunjuk dari phone.
+
+### Kapasiti (±500 ibu bapa serentak)
+
+- Portal dan Kad Digital dihos di GitHub Pages; kad dipaparkan dari phone, tidak bergantung pada server.
+- Semakan dengan Apps Script: sekali sejam bagi setiap keluarga → beban kecil walaupun ramai buka kad pada waktu balik.
+- Bacaan Sheet disimpan dalam cache 60 saat (semakan kad & app guru). Cache dibuang serta-merta bila ibu bapa simpan no. pendaftaran / tidak hadir, atau bila Sheet disunting dengan tangan. Perubahan melalui menu Sheet mungkin ambil sehingga 1 minit.
+- Cubaan salah (IC/Kod Khas) dihadkan **10 kali / 10 minit bagi setiap No. IC** — seorang tersilap taip tidak menyekat ibu bapa lain. Had keseluruhan 1500 / 10 minit sebagai perlindungan serangan.
 - Tanpa internet, kad masih boleh dibuka jika disahkan dalam 24 jam lepas. Selepas 24 jam tanpa internet, kad tidak boleh ditunjuk sehingga phone disambung semula.
 - Kad kertas (PDF) yang sudah dicetak tidak boleh dilog keluar. Untuk batalkan semua, tukar Kod Khas murid.
 - Menu Sheet **🚗 Dismissal Card → Log keluar semua phone parent…** memadam semua rekod phone (contoh: awal tahun baharu).

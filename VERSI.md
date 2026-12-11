@@ -13,6 +13,7 @@
 | **v10** | (commit selepas v9) | v9 + **QR keluarga harian** pada Kad Digital + app guru imbas QR bila plat tiada (plat tidak disimpan, log rekod `PLAT (QR)`) |
 | **v11** | (commit selepas v10) | v10 + **video panduan ibu bapa** (3 minit, suara BM + sari kata: pengenalan, kelebihan, 9 langkah) pop up kali pertama buka portal, butang Langkau, pautan tonton semula |
 | **v12** | (commit selepas v11) | v11 + **anak tidak hadir hari ini**: ibu bapa tanda dalam Kad Saya (hari itu sahaja, lajur TIDAK HADIR), Kad Digital tunjuk tag, app guru tidak panggil anak itu + cikgu boleh tekan nama untuk keluarkan/masukkan semula |
+| **v13** | (commit selepas v12) | v12 + **sedia 500 pengguna**: semakan kad sekali sejam & satu permintaan setiap keluarga, cache Sheet 60 s, had cubaan salah ikut No. IC |
 
 ## Kembali ke v7
 
