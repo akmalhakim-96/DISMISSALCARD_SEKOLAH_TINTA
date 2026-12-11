@@ -1749,7 +1749,7 @@ async function tandaTidakHadir(k, btn){
     const r = await (await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "hadir", ic: k.ic, kod: k.kod, tidakHadir: mahu }) })).json();
     if (!r.ok) throw new Error(r.error || "x");
     siap(r.tidakHadir);
-  } catch (e){ btn.disabled = false; alert(t("absErr")); }
+  } catch (e){ btn.disabled = false; alert(/^(wrongpass|nopass|locked)$/.test(e.message) ? t("absOld") : t("absErr")); }
 }
 
 /* ---------- kad langsung (skrin penuh) ---------- */
