@@ -151,6 +151,18 @@ dialog.pdlg::backdrop{background:rgba(7,26,92,.55)}
 .vidbox .vsound{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);height:46px;padding:0 20px;border-radius:999px;border:none;background:var(--yellow);color:var(--navy);font:inherit;font-size:15px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.4);cursor:pointer;white-space:nowrap}
 .vidbox .vgo{margin-top:12px;width:min(100%,360px)}
 .vidbox .vgo[hidden],.vidbox .vsound[hidden]{display:none}
+/* ---------- Popup pasang app (selepas video) ---------- */
+.apop{position:fixed;inset:0;z-index:110;background:rgba(3,10,40,.78);display:flex;align-items:flex-end;justify-content:center;padding:0 0 env(safe-area-inset-bottom)}
+.apop .ap-in{background:#fff;width:100%;max-width:480px;border-radius:24px 24px 0 0;padding:24px 22px 22px;text-align:center;animation:up .25s ease;max-height:92dvh;overflow:auto}
+.apop .ap-ic{width:76px;height:76px;border-radius:20px;box-shadow:0 8px 22px rgba(10,63,208,.22)}
+.apop h3{margin:12px 0 6px;font-size:20px;color:var(--navy)}
+.apop .ap-d{margin:0 0 12px;font-size:14px;color:var(--muted);line-height:1.5}
+.apop ul{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-direction:column;gap:8px;text-align:start}
+.apop li{display:flex;gap:10px;align-items:flex-start;background:#f3f6fc;border-radius:14px;padding:11px 13px;font-size:14px;color:#24305a;line-height:1.45}
+.apop li .e{font-size:18px;line-height:1.1}
+.apop .ap-how{margin:0 0 14px;padding:12px 14px;border-radius:14px;background:var(--amber-bg);color:var(--amber-ink);font-size:14px;line-height:1.5;text-align:start}
+.apop .btn{width:100%}
+.apop .ap-later{margin-top:10px;background:none;border:none;color:var(--muted);font:inherit;font-size:14px;font-weight:700;padding:10px;cursor:pointer}
 html.pv .vid-link{display:none!important}
 /* ---------- Tidak hadir hari ini ---------- */
 .abs{margin-top:8px;display:inline-block;line-height:1.35;min-height:34px;padding:4px 12px;border-radius:999px;border:1.5px solid #c9d2ea;background:#fff;color:var(--muted);font:inherit;font-size:13px;font-weight:700;cursor:pointer;touch-action:manipulation;text-align:start}
@@ -608,6 +620,17 @@ html.pv #instCard{display:none!important}
     </div>
     <button class="btn vgo" id="vidGo" type="button" data-t="vidGo" hidden></button>
   </div>
+  <div class="apop" id="appPop" role="dialog" aria-modal="true" aria-labelledby="apTtl" hidden>
+    <div class="ap-in">
+      <img class="ap-ic" src="assets/icon-192.png" alt="">
+      <h3 id="apTtl" data-t="apTitle"></h3>
+      <p class="ap-d" data-t="apText"></p>
+      <ul><li><span class="e">⚡</span><span data-t="apP1"></span></li><li><span class="e">🚗</span><span data-t="apP2"></span></li><li><span class="e">📶</span><span data-t="apP3"></span></li></ul>
+      <p class="ap-how" id="apHow" hidden></p>
+      <button class="btn" id="apGo" type="button" data-t="apBtn"></button>
+      <button class="ap-later" id="apLater" type="button" data-t="instLater"></button>
+    </div>
+  </div>
   <dialog class="pdlg" id="platDlg">
     <div class="pd-in">
       <span class="pwj" id="pdWajib" data-t="platWajib"></span>
@@ -869,9 +892,11 @@ function initLogo(){
 }
 
 /* ---------- muat tetapan terkini dari admin ---------- */
+let cfgP = null;
 function loadConfig(){
-  if (API_URL.indexOf("http") !== 0) return;
-  fetch(API_URL + "?action=config").then(r => r.json()).then(d => {
+  if (API_URL.indexOf("http") !== 0) return null;
+  if (cfgP) return cfgP;
+  return cfgP = fetch(API_URL + "?action=config").then(r => r.json()).then(d => {
     if (!d.ok) return;
     const oldVer = Number(CFG.logoVer) || 0, oldShape = CFG.logoShape;
     store.set("dc_config", d.config || {});
@@ -1999,6 +2024,55 @@ function openVideo(){
 function closeVideo(){
   vidEl.pause(); vidBox.hidden = true; $("vidSound").hidden = true; document.body.style.overflow = "";
   store.set("dc_vid", 1);
+  if (popSiri){ popSiri = false; setTimeout(bukaAppPop, 350); }   // popup kedua: pasang app
+}
+
+/* ---------- Popup ibu bapa (admin: Hidup / Ikut tarikh / Mati) ----------
+   1) video panduan (ibu bapa baharu)  2) pasang app (telefon sahaja, belum pasang) */
+let popSiri = false;
+function popupAktif(){
+  const p = CFG.popup || { mode: "on" };
+  if (p.mode === "off") return false;
+  if (p.mode !== "auto") return true;
+  const h = hariMY();
+  return (!p.mula || h >= p.mula) && (!p.tamat || h <= p.tamat);
+}
+function bolehAppPop(){
+  return isMobile && !isStandalone() && !store.get("dc_installed") && Date.now() > (store.get("dc_apop") || 0);
+}
+function bukaAppPop(){
+  if (PREVIEW || !bolehAppPop()) return;
+  $("apHow").hidden = true; $("apGo").hidden = false;
+  $("appPop").hidden = false; $("apGo").focus();
+}
+function tutupAppPop(hariLagi){
+  $("appPop").hidden = true;
+  store.set("dc_apop", Date.now() + hariLagi * 86400000);
+}
+$("apLater").addEventListener("click", () => tutupAppPop(3));            // tanya semula selepas 3 hari
+$("appPop").addEventListener("click", e => { if (e.target.id === "appPop") tutupAppPop(3); });
+$("apGo").addEventListener("click", async () => {
+  if (installEvt){
+    installEvt.prompt();
+    const r = await installEvt.userChoice.catch(() => null);
+    installEvt = null;
+    if (r && r.outcome === "accepted") store.set("dc_installed", 1);
+    tutupAppPop(3); renderInstall(); return;
+  }
+  if (isIOS){ tutupAppPop(3); openIosSheet(); return; }
+  $("apHow").innerHTML = DC.rich(t("apHowAndroid")); $("apHow").hidden = false; $("apGo").hidden = true;
+});
+function mulaPopup(){
+  let siap = false;
+  const go = () => {
+    if (siap) return; siap = true;
+    if (!popupAktif()) return;
+    if (!wallet.length && !store.get("dc_vid")){ popSiri = true; openVideo(); }
+    else bukaAppPop();
+  };
+  const p = loadConfig();
+  if (p) p.then(go, go);
+  setTimeout(go, p ? 2500 : 0);   // tetapan lambat: guna tetapan tersimpan
 }
 $("vidOpen").addEventListener("click", openVideo);
 $("vidSkip").addEventListener("click", closeVideo);
@@ -2018,7 +2092,7 @@ if (!PREVIEW){
 if (PREVIEW){ resetForm(false); try { parent.postMessage({ type: "dcPreviewReady" }, location.origin); } catch (e){} }
 else if (!checkBlocked()){
   if (wallet.length) showWallet(); else resetForm(false);
-  if (!wallet.length && !store.get("dc_vid")) openVideo();   // ibu bapa baharu: video panduan dahulu
+  mulaPopup();   // ikut tetapan admin: video panduan (ibu bapa baharu) -> pasang app
   // Phone ini sudah ada kad (kali kedua dan seterusnya): terus buka Kad Digital. Tekan ✕ untuk ke Kad Saya.
   if (wallet.some(usable)) openLive(-1);
   else if (wallet.some(k => k.ok !== false)){

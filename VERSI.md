@@ -15,6 +15,7 @@
 | **v12** | (commit selepas v11) | v11 + **anak tidak hadir hari ini**: ibu bapa tanda dalam Kad Saya (hari itu sahaja, lajur TIDAK HADIR), Kad Digital tunjuk tag, app guru tidak panggil anak itu + cikgu boleh tekan nama untuk keluarkan/masukkan semula |
 | **v13** | (commit selepas v12) | v12 + **sedia 500 pengguna**: semakan kad sekali sejam & satu permintaan setiap keluarga, cache Sheet 60 s, had cubaan salah ikut No. IC |
 | **v14** | (commit selepas v13) | v13 + video panduan dikemas kini (3 min 19 s): **Langkah 8 — anak tidak hadir hari ini**, langkah kini 10 |
+| **v15** | (commit selepas v14) | v14 + **telefon utama PIN** (butang Cipta PIN, hanya phone pencipta nampak Tambah) + nama pendek dalam mesej WhatsApp guru + **popup pasang app** selepas video, dikawal admin (Hidup / Ikut tarikh / Mati) + gambar Langkah 2 video dikemas kini |
 
 ## Kembali ke v7
 

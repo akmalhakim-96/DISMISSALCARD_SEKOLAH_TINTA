@@ -71,11 +71,12 @@ Templat: `_templat/templat-google-sheet.csv` (File → Import dalam Google Sheet
 
 ## Laman admin (`/admin.html`)
 
-Buka `https://dismissal.sekolahtinta.my/admin.html`. Admin boleh ubah:
+Buka `https://dismissal.sekolahtinta.my/admin` (atau `/admin.html`). Admin boleh ubah:
 
 - **Maklumat kad:** tajuk kad (contoh `DISMISSAL CARD`) dan tahun.
 - **Logo:** muat naik logo baharu. Pilih **Bulat** untuk logo bulat: logo dipotong jadi bulatan tanpa latar petak, di portal dan pada kad.
 - **Teks portal:** tajuk, penerangan, notis biru (atas borang) dan **notis kuning** (selepas kad dijana).
+- **Popup ibu bapa:** Hidup / Ikut tarikh / Mati (lihat *Popup ibu bapa* di bawah).
 - **Terma & Syarat kad:** tajuk, senarai perkara (maksimum 10), label dan alamat pemulangan, dan amaran merah. T&C dipaparkan di portal untuk parent baca (tidak dicetak pada kad).
 
 Setiap teks ada 3 bahasa (English, BM, Arab). Tulis dalam English, kemudian tekan **🌐 Terjemah EN → BM & AR**. Medan kosong guna teks asal.
@@ -141,6 +142,19 @@ Ibu bapa yang buka portal kali pertama (tiada kad dalam phone) akan nampak **vid
 - Untuk tukar video: ganti `assets/panduan.mp4` (dan `assets/panduan-poster.jpg`) dengan fail baharu yang sama nama.
 - Suara latar dijana dengan ElevenLabs. Nama murid dan cop dalam video ialah contoh.
 
+### Popup ibu bapa (video + pasang app)
+
+Bila ibu bapa buka link portal, dua popup keluar berturut-turut:
+1. **Video panduan** (hanya bagi phone yang belum pernah tonton/langkau).
+2. **Pasang app Dismissal Card**: penerangan ringkas kenapa perlu pasang (buka kad 1 tekan dari skrin utama, terus ke Kad Saya, tak perlu cari link). Butang **Pasang sekarang** (Android: tetingkap pasang; iPhone: panduan 3 langkah) atau **Nanti** (keluar semula selepas 3 hari). Tidak keluar di komputer, atau jika app sudah dipasang.
+
+Admin kawal bila popup ini keluar di **laman admin → 6. Popup ibu bapa**:
+- **Hidup** — sentiasa keluar.
+- **Ikut tarikh** — keluar dari tarikh mula hingga tarikh tamat sahaja (waktu Malaysia), contohnya minggu pertama sesi baharu.
+- **Mati** — tidak keluar langsung (pautan ▶ Tonton video panduan dan kad Pasang app dalam Kad Saya masih ada).
+
+Status hari ini (AKTIF / TIDAK AKTIF) dipaparkan di bawah pilihan. Tekan **Simpan**; portal ikut tetapan baharu dalam ±1 minit.
+
 ## Anak tidak hadir hari ini
 
 Untuk kereta yang ada 2 anak atau lebih, tetapi seorang tidak ke sekolah:
@@ -180,13 +194,18 @@ membuka WhatsApp dengan mesej siap. Cikgu pilih group WhatsApp dan tekan Send.
      boleh tambah / buang plat; orang lain yang tahu IC + Kod Khas hanya boleh lihat. PIN disimpan dalam lajur
      **PIN PLAT** sebagai kod cincang (bukan PIN asal). 5 kali salah → dikunci 15 minit.
      Lupa PIN: pilih baris murid → menu **🚗 Dismissal Card → 🔓 Reset PIN no. pendaftaran (baris dipilih)**.
+   - **Telefon utama:** ibu bapa tekan **Cipta PIN** (keluar mesej PIN dicipta). Telefon yang mencipta PIN
+     diingati; hanya telefon itu nampak butang **Tambah**. Telefon lain hanya nampak mesej kunci dan pautan kecil
+     **Ini telefon utama yang baharu? Masukkan PIN** (contoh: tukar phone).
    - **Log masuk kali kedua** (keluarga sudah ada plat, contohnya di telefon lain): tiada popup plat,
      terus papar **Kad Digital** dengan butang **Simpan ke Kad Saya** di bawahnya.
 2. **Cikgu**: plat yang tiada dalam data boleh diisi terus semasa imbas (nama + kelas, boleh tambah
    adik-beradik), atau dalam tab **Data** (tambah satu-satu / import banyak sekaligus / CSV dari app lama).
    Disimpan dalam tab **PLAT GURU**. Jika ibu bapa mengisi plat yang sama, data ibu bapa digunakan.
-3. Plat tak jelas? Taip **nama murid** (3 huruf ke atas) dan pilih daripada senarai.
-4. **QR ibu bapa:** Kad Digital ibu bapa ada QR keluarga di bawah nama anak. QR **bertukar setiap hari**
+3. **Nama dalam mesej WhatsApp:** dipendekkan tanpa BIN/BINTI/BT/A/L/A/P/ANAK (contoh *ALI AMSYAR*). Jika ada
+   murid lain dalam kelas yang sama dengan nama pendek yang sama, nama penuh digunakan. Senarai dalam app guru tetap nama penuh.
+4. Plat tak jelas? Taip **nama murid** (3 huruf ke atas) dan pilih daripada senarai.
+5. **QR ibu bapa:** Kad Digital ibu bapa ada QR keluarga di bawah nama anak. QR **bertukar setiap hari**
    (screenshot semalam tidak sah) dan tidak mengandungi IC atau Kod Khas. Bila plat tiada dalam data, app guru
    beri dua pilihan: **Imbas QR ibu bapa** atau **Taip nama murid**. Selepas imbas, semua anak keluarga itu terus
    masuk group. Plat **tidak disimpan**, tetapi log hari itu merekod `PLAT (QR)`. Butang **Imbas QR ibu bapa**

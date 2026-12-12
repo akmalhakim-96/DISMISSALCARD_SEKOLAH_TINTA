@@ -68,6 +68,13 @@ window.DC = (function () {
       absTag: "ABSENT TODAY",
       absErr: "Could not save. Check your internet and try again.",
       absOld: "This feature is not active yet on the school system. Please inform the school.",
+      apTitle: "Install the Dismissal Card app",
+      apText: "Save Dismissal Card as an app on your phone's home screen. Free, no Play Store / App Store needed.",
+      apP1: "Open your **Digital Card** with one tap — no need to look for the link or email.",
+      apP2: "Ready to show the teacher at the **school gate** during pick-up.",
+      apP3: "The card still opens even with **weak internet**.",
+      apBtn: "Install now",
+      apHowAndroid: "Tap the browser menu **⋮** at the top, then choose **Add to Home screen** or **Install app**.",
       vidWatch: "▶ Watch the parent guide video (3 min, Malay)",
       vidSkip: "Skip",
       vidSound: "🔊 Tap for sound",
@@ -211,6 +218,13 @@ window.DC = (function () {
       absTag: "TIDAK HADIR HARI INI",
       absErr: "Tidak dapat simpan. Semak internet dan cuba lagi.",
       absOld: "Ciri ini belum aktif di sistem sekolah. Sila maklumkan kepada pihak sekolah.",
+      apTitle: "Pasang app Dismissal Card",
+      apText: "Simpan Dismissal Card sebagai app di skrin utama telefon anda. Percuma dan tidak perlu Play Store / App Store.",
+      apP1: "Buka **Kad Digital** dengan sekali tekan — tidak perlu cari link atau emel lagi.",
+      apP2: "Sedia ditunjuk kepada cikgu di **pintu pagar** semasa mengambil anak.",
+      apP3: "Kad tetap boleh dibuka walaupun **internet lemah**.",
+      apBtn: "Pasang sekarang",
+      apHowAndroid: "Tekan menu **⋮** di penjuru atas pelayar, kemudian pilih **Tambah ke skrin utama** atau **Pasang app**.",
       vidWatch: "▶ Tonton video panduan ibu bapa (3 minit)",
       vidSkip: "Langkau",
       vidSound: "🔊 Tekan untuk bunyi",
@@ -354,6 +368,13 @@ window.DC = (function () {
       absTag: "غائب اليوم",
       absErr: "تعذّر الحفظ. تحقق من الإنترنت وحاول مرة أخرى.",
       absOld: "هذه الميزة غير مفعّلة بعد في نظام المدرسة. يرجى إبلاغ المدرسة.",
+      apTitle: "ثبّت تطبيق بطاقة الانصراف",
+      apText: "احفظ بطاقة الانصراف كتطبيق على الشاشة الرئيسية لهاتفك. مجاني ولا يحتاج إلى Play Store / App Store.",
+      apP1: "افتح **البطاقة الرقمية** بلمسة واحدة — دون البحث عن الرابط أو البريد.",
+      apP2: "جاهزة لعرضها على المعلم عند **بوابة المدرسة** أثناء استلام الطفل.",
+      apP3: "تفتح البطاقة حتى مع **ضعف الإنترنت**.",
+      apBtn: "ثبّت الآن",
+      apHowAndroid: "اضغط قائمة المتصفح **⋮** في الأعلى، ثم اختر **إضافة إلى الشاشة الرئيسية** أو **تثبيت التطبيق**.",
       vidWatch: "▶ شاهد فيديو الإرشاد لأولياء الأمور (3 دقائق، بالملايوية)",
       vidSkip: "تخطَّ",
       vidSound: "🔊 اضغط لتشغيل الصوت",
@@ -533,6 +554,7 @@ window.DC = (function () {
     const out = JSON.parse(JSON.stringify(DEFAULTS));
     ["year", "cardTitle", "logoShape", "logoVer", "address"].forEach(k => { if (cfg[k] !== undefined && cfg[k] !== "") out[k] = cfg[k]; });
     if (cfg.printBack === false) out.printBack = false;
+    if (cfg.popup && typeof cfg.popup === "object") out.popup = { mode: cfg.popup.mode || "on", mula: cfg.popup.mula || "", tamat: cfg.popup.tamat || "" };
     if (cfg.text) Object.keys(out.text).forEach(k => {
       const v = cfg.text[k]; if (!v) return;
       LANGS.forEach(L => { if (v[L.code] && String(v[L.code]).trim()) out.text[k][L.code] = v[L.code]; });

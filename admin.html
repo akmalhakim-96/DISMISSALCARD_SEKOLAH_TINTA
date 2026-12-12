@@ -227,6 +227,23 @@ body.pvOpen{overflow:hidden}
     </div>
     <div class="msg info" id="emKuota">Kuota emel Google: ±100 penerima sehari (Gmail biasa) atau ±1500 (Google Workspace). Jika murid ramai, hantar berperingkat; menu "yang belum dihantar" akan sambung esok.</div>
   </section>
+
+  <!-- 6. Popup ibu bapa -->
+  <section class="card" id="popSec">
+    <h2><span class="n">6</span>Popup ibu bapa (video + pasang app)</h2>
+    <p class="d">Bila ibu bapa buka portal: <b>1)</b> video panduan (ibu bapa baharu, sekali sahaja) dan <b>2)</b> popup <b>Pasang app</b> (telefon sahaja, boleh tekan <i>Nanti</i>). Pilih bila popup ini dipaparkan supaya tidak mengganggu pengguna lain di luar tempoh pendaftaran.</p>
+    <div class="radio" role="radiogroup" aria-label="Popup ibu bapa">
+      <label><input type="radio" name="popMode" value="on" checked> Hidup (sentiasa)</label>
+      <label><input type="radio" name="popMode" value="auto"> Ikut tarikh</label>
+      <label><input type="radio" name="popMode" value="off"> Mati</label>
+    </div>
+    <div class="row" id="popDates">
+      <div><label for="popMula">Tarikh mula</label><input type="date" id="popMula"></div>
+      <div><label for="popTamat">Tarikh tamat</label><input type="date" id="popTamat"></div>
+    </div>
+    <div class="msg info" id="popSt"></div>
+    <p class="d" style="margin:0">Pautan <b>▶ Tonton video panduan</b> dan kad <b>Pasang app</b> dalam Kad Saya sentiasa ada walaupun popup dimatikan. Perubahan berkuat kuasa dalam masa ±10 minit selepas Simpan.</p>
+  </section>
 </div>
 
 <!-- ===== PRATONTON LANGSUNG ===== -->
@@ -424,6 +441,9 @@ function openEditor(cfg){
   $("address").value = m.address;
   document.querySelector(`input[name=shape][value="${m.logoShape === "round" ? "round" : "original"}"]`).checked = true;
   updateCardPrev();
+  { const pp = CFG.popup || {}; const md = ["on", "auto", "off"].indexOf(pp.mode) >= 0 ? pp.mode : "on";
+    document.querySelector(`input[name=popMode][value="${md}"]`).checked = true;
+    $("popMula").value = pp.mula || ""; $("popTamat").value = pp.tamat || ""; popStatus(); }
   loadCurrentLogo(m);
   EM_ASAL = CFG.emailAsal || EM_ASAL;
   setEmail(CFG.email || EM_ASAL);
@@ -444,6 +464,7 @@ function readForm(){
     logoShape: document.querySelector("input[name=shape]:checked").value,
     text, terms: readTerms().filter(t => t.en || t.ms || t.ar).map(t => ({ en: t.en, ms: t.ms, ar: t.ar })),
     address: $("address").value.trim(),
+    popup: { mode: document.querySelector("input[name=popMode]:checked").value, mula: $("popMula").value, tamat: $("popTamat").value },
     email: readEmail()
   };
 }
@@ -512,6 +533,23 @@ $("emTest").addEventListener("click", async () => {
 function updateCardPrev(){
   $("cardPrev").textContent = (($("cardTitle").value.trim() || DC.DEFAULTS.cardTitle) + " " + ($("year").value.trim() || DC.DEFAULTS.year)).toUpperCase();
 }
+/* ---------- popup ibu bapa: status ---------- */
+function popStatus(){
+  const md = document.querySelector("input[name=popMode]:checked").value, a = $("popMula").value, b = $("popTamat").value;
+  $("popDates").style.display = md === "auto" ? "" : "none";
+  const h = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur" }).format(new Date());
+  const fmt = d => d ? d.split("-").reverse().join("/") : "";
+  let on, why;
+  if (md === "on"){ on = true; why = "sentiasa dipaparkan"; }
+  else if (md === "off"){ on = false; why = "dimatikan"; }
+  else if (!a && !b){ on = true; why = "tiada tarikh ditetapkan — dipaparkan"; }
+  else if (a && b && a > b){ on = false; why = "tarikh mula selepas tarikh tamat — sila betulkan"; }
+  else { on = (!a || h >= a) && (!b || h <= b); why = (a ? "dari " + fmt(a) : "") + (a && b ? " " : "") + (b ? "hingga " + fmt(b) : ""); }
+  $("popSt").className = "msg " + (on ? "ok" : "info");
+  $("popSt").innerHTML = (on ? "✅ Popup <b>AKTIF</b> hari ini" : "⏸ Popup <b>TIDAK AKTIF</b> hari ini") + " · " + why;
+}
+["popMula", "popTamat"].forEach(id => $(id).addEventListener("input", popStatus));
+document.querySelectorAll("input[name=popMode]").forEach(r => r.addEventListener("change", popStatus));
 function markDirty(){ dirty = true; $("saveSt").textContent = "Ada perubahan belum disimpan."; }
 $("vEdit").addEventListener("input", e => { if (e.target.id !== "logoFile") markDirty(); updateCardPrev(); });
 window.addEventListener("beforeunload", e => { if (dirty){ e.preventDefault(); e.returnValue = ""; } });

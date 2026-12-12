@@ -823,6 +823,12 @@ function getConfigPublic() {
   return cfg;
 }
 
+/** Popup ibu bapa (video + pasang app): on = sentiasa, off = tidak, auto = ikut tarikh mula–tamat. */
+function popupCfg_(pp) {
+  pp = pp || {};
+  const tkh = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : '';
+  return { mode: ['on', 'off', 'auto'].indexOf(pp.mode) >= 0 ? pp.mode : 'on', mula: tkh(pp.mula), tamat: tkh(pp.tamat) };
+}
 function putConfig(cfg) {
   const s = JSON.stringify(cfg);
   if (s.length > 8500) throw new Error('Teks terlalu panjang (' + s.length + ' aksara). Pendekkan sedikit.');
@@ -850,6 +856,7 @@ function simpanConfig(c) {
     printBack: c.printBack !== false,
     address: teks_(c.address, 500).trim(),
     groupSize: Math.min(20, Math.max(5, Number(c.groupSize) || 10)),
+    popup: popupCfg_(c.popup),
     text: {},
     terms: []
   };
