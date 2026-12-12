@@ -136,6 +136,15 @@ form{display:flex;flex-direction:column;gap:16px}
 .wplat .platbox{border:none;background:none;padding:0}
 .wplat .ptemp{font-size:12.5px}
 .wplat+.wplat{margin-top:-4px}
+.kc-l{align-self:flex-start;font-size:13px}
+.kcf{display:flex;flex-direction:column;gap:8px;background:#fff;border:1.5px solid #c9d2ea;border-radius:12px;padding:12px}
+.kcf h4{margin:0;font-size:15px;color:var(--navy)}
+.kcf p{margin:0;font-size:12.5px;line-height:1.45;color:var(--muted)}
+.kcf .kc-w{color:var(--red-ink);background:var(--red-bg);border-radius:8px;padding:6px 8px;font-weight:700}
+.kcf label{font-size:12.5px;font-weight:800;color:var(--navy)}
+.kcf input{height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;font-size:16px;font-weight:800;letter-spacing:2px;text-transform:uppercase;direction:ltr}
+.kcf .kc-b{display:flex;gap:8px;flex-wrap:wrap}
+.kcmsg{font-size:13px;font-weight:700;line-height:1.45}.kcmsg.err{color:var(--red-ink)}.kcmsg.ok{color:#1f6b3c;background:#eefaf2;border-radius:10px;padding:8px 10px}
 dialog.pdlg{border:none;border-radius:18px;padding:0;width:min(460px,calc(100% - 24px));max-height:calc(100dvh - 24px);box-shadow:0 20px 60px rgba(7,26,92,.35)}
 dialog.pdlg::backdrop{background:rgba(7,26,92,.55)}
 /* ---------- Video panduan (kali pertama) ---------- */
@@ -1731,8 +1740,9 @@ function renderWPlat(){
     let e = wPlatEd[f.kod];
     if (!e){
       const wrap = document.createElement("section"); wrap.className = "wplat";
-      wrap.innerHTML = `<h3>🚗 <span class="wpt"></span></h3><p class="wps"></p><span class="wpn"></span><div class="ptemp"></div><div class="platbox"></div>`;
+      wrap.innerHTML = `<h3>🚗 <span class="wpt"></span></h3><p class="wps"></p><span class="wpn"></span><div class="ptemp"></div><div class="platbox"></div><div class="kcbox"></div>`;
       box.appendChild(wrap);
+      kodEditor(wrap.querySelector(".kcbox"), f.kod);
       const ed = platEditor(wrap.querySelector(".platbox"), () => { renderWallet(); });
       ed.set({ ic: f.ic, kod: f.kod, plat: f.plat, pinAda: f.pinAda });
       e = wPlatEd[f.kod] = { wrap, ed };
@@ -1741,7 +1751,57 @@ function renderWPlat(){
     e.wrap.querySelector(".wps").textContent = t("wPlatSub");
     e.wrap.querySelector(".wpn").textContent = t("platFamily", { names: f.nama.join(", ") });
     e.wrap.querySelector(".ptemp").textContent = t("platTemp");
+    const kb = e.wrap.querySelector(".kcbox"); if (kb.kcRender) kb.kcRender();
   });
+  if (kcPesan){ const b = wPlatEd[kcPesan]; if (b) b.wrap.querySelector(".kcbox").kcSay("ok", t("kcDone", { k: kcPesan })); kcPesan = null; }   // mesej selepas tukar kod
+}
+let kcPesan = null;
+/* Tukar Kod Khas: hanya telefon utama (PIN diingat pada phone ini). Kod baharu tidak disimpan dalam Sheet. */
+function kodEditor(root, kod){
+  root.innerHTML = `<button class="link kc-l" type="button"></button>
+    <form class="kcf" novalidate hidden><h4 class="kc-t"></h4><p class="kc-i"></p><p class="kc-w"></p>
+      <label><span class="kc-n1"></span><input class="kc-a" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+      <label><span class="kc-n2"></span><input class="kc-b2" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+      <div class="kc-b"><button class="btn" type="submit"></button><button class="btn ghost kc-x" type="button"></button></div></form>
+    <div class="kcmsg" aria-live="polite"></div>`;
+  const q = c => root.querySelector(c), form = q(".kcf"), a = q(".kc-a"), b = q(".kc-b2"), msg = q(".kcmsg");
+  let busy = false;
+  root.kcSay = (cls, txt) => { msg.className = "kcmsg " + (cls || ""); msg.textContent = txt || ""; };
+  root.kcRender = () => {
+    const utama = !!PINS[kod] && wallet.some(k => k.kod === kod && k.ok !== false && k.pinAda);
+    root.hidden = !utama;
+    q(".kc-l").textContent = t("kcLink"); q(".kc-t").textContent = t("kcTitle"); q(".kc-i").textContent = t("kcInfo");
+    q(".kc-w").textContent = t("kcWarn"); q(".kc-n1").textContent = t("kcNew"); q(".kc-n2").textContent = t("kcNew2");
+    form.querySelector('[type="submit"]').textContent = t("kcBtn"); q(".kc-x").textContent = t("kcCancel");
+  };
+  q(".kc-l").addEventListener("click", () => { form.hidden = !form.hidden; root.kcSay(); if (!form.hidden) a.focus(); });
+  q(".kc-x").addEventListener("click", () => { form.hidden = true; a.value = b.value = ""; root.kcSay(); });
+  form.addEventListener("submit", async e => {
+    e.preventDefault(); if (busy) return;
+    const v = a.value.trim(), v2 = b.value.trim();
+    if (!/^[A-Za-z0-9]{6,20}$/.test(v)){ root.kcSay("err", t("kcErrFormat")); a.focus(); return; }
+    if (v.toUpperCase() !== v2.toUpperCase()){ root.kcSay("err", t("kcErrMatch")); b.focus(); return; }
+    if (v.toUpperCase() === kod){ root.kcSay("err", t("kcErrSame")); return; }
+    const k = wallet.find(x => x.kod === kod && x.ok !== false); if (!k) return;
+    busy = true; root.kcSay("info", t("kcBusy"));
+    try {
+      const r = await (await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "tukarKod", ic: k.ic, kod, pin: PINS[kod], kodBaru: v }) })).json();
+      if (!r.ok){
+        if (r.error === "pin" || r.error === "pinlock"){ delete PINS[kod]; simpanPins(); renderWallet(); return; }
+        const ek = { kodformat: "kcErrFormat", kodlemah: "kcErrWeak", kodsama: "kcErrSame", koddipakai: "kcErrUsed", wrongpass: "kcErrOld", nopass: "kcErrOld", locked: "kcErrOld" }[r.error] || "kcErr";
+        root.kcSay("err", t(ek)); return;
+      }
+      const baru = r.kod;
+      wallet.forEach(x => { if (x.kod === kod) x.kod = baru; });
+      if (liveTemp) liveTemp.forEach(x => { if (x.kod === kod) x.kod = baru; });
+      if (lastFound && lastFound.kod === kod) lastFound.kod = baru;
+      PINS[baru] = PINS[kod]; delete PINS[kod]; simpanPins(); saveWallet();
+      kcPesan = baru;
+      renderWallet();
+    } catch (err){ root.kcSay("err", t("kcErr")); }
+    finally { busy = false; }
+  });
+  root.kcRender();
 }
 // Wajib: tidak boleh ditutup (Esc) selagi tiada plat
 $("platDlg").addEventListener("cancel", e => { if (dlgMode === "wajib" && !dlgPlat().length) e.preventDefault(); });

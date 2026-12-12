@@ -16,6 +16,7 @@
 | **v13** | (commit selepas v12) | v12 + **sedia 500 pengguna**: semakan kad sekali sejam & satu permintaan setiap keluarga, cache Sheet 60 s, had cubaan salah ikut No. IC |
 | **v14** | (commit selepas v13) | v13 + video panduan dikemas kini (3 min 19 s): **Langkah 8 — anak tidak hadir hari ini**, langkah kini 10 |
 | **v15** | (commit selepas v14) | v14 + **telefon utama PIN** (butang Cipta PIN, hanya phone pencipta nampak Tambah) + nama pendek dalam mesej WhatsApp guru + **popup pasang app** selepas video, dikawal admin (Hidup / Ikut tarikh / Mati) + gambar Langkah 2 video dikemas kini + butang **Tidak hadir / Hadir semula terus pada Kad Digital** |
+| **v16** | (commit selepas v15) | v15 + **ibu bapa tukar Kod Khas sendiri** (telefon utama + PIN, kod unik, tidak disimpan dalam Sheet, lajur KOD IBU BAPA kuning untuk admin, menu Reset Kod Khas ibu bapa) |
 
 ## Kembali ke v7
 

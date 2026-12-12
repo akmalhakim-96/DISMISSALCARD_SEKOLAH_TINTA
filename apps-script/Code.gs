@@ -91,7 +91,7 @@ function doGet(e) {
       if (!o) tuntutPeranti(ic, dev);
     }
     return json({ ok: true, nama: murid.nama, namaKad: murid.namaKad || murid.nama, kelas: murid.kelas,
-                  plat: murid.plat.map(cantikPlat), pinAda: pinAda_(murid), qr: qrHariIni_(kod, ic), tidakHadir: thHariIni_(murid),
+                  plat: murid.plat.map(cantikPlat), pinAda: pinAda_(murid), qr: qrHariIni_(murid.kod, ic), tidakHadir: thHariIni_(murid),
                   adik: murid.adik.map(ringkas_) });
   }
 
@@ -109,7 +109,7 @@ function doGet(e) {
     kelas: murid.kelas,
     plat: murid.plat.map(cantikPlat),
     pinAda: pinAda_(murid),
-    qr: qrHariIni_(kod, ic),
+    qr: qrHariIni_(murid.kod, ic),
     tidakHadir: thHariIni_(murid),
     tarikh: Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm'),
     chop: chop
@@ -255,7 +255,9 @@ function hantarSatu_(tpl, kump) {
 
 /** Kumpulkan baris ikut (emel + kod): adik-beradik dengan emel & kod sama = 1 emel. */
 function kumpulEmel_(d, pilihBaris) {
-  const c = d.col, kump = {}, langkau = { tiadaEmel: 0, tiadaKod: 0 };
+  const c = d.col, kump = {}, langkau = { tiadaEmel: 0, tiadaKod: 0, kodIB: 0 };
+  const ibMap = semuaKodIB_(), ib = {};
+  Object.keys(ibMap).forEach(h => { ib[ibMap[h]] = 1; });   // kod admin yang sudah ditukar oleh ibu bapa
   for (let r = 1; r < d.values.length; r++) {
     if (pilihBaris && !pilihBaris(r + 1, d.values[r])) continue;
     const row = d.values[r];
@@ -264,6 +266,7 @@ function kumpulEmel_(d, pilihBaris) {
     const to = senaraiEmel_(row[c.emel]);
     if (!to.length) { langkau.tiadaEmel++; continue; }
     if (!kod) { langkau.tiadaKod++; continue; }
+    if (ib[kod]) { langkau.kodIB++; continue; }   // kod admin tidak aktif: jangan hantar
     const key = to.slice().sort().join(',') + '|' + kod;
     if (!kump[key]) kump[key] = { to: to, kod: kod, murid: [], baris: [] };
     kump[key].murid.push({ nama: String(row[c.nama]).trim(), kelas: String(row[c.kelas]).trim() });
@@ -376,6 +379,7 @@ function onEdit(e) {
     const sh = e.range.getSheet();
     if (SHEET_TAB && sh.getName() !== SHEET_TAB) return;
     const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(h => String(h).trim().toUpperCase().replace(/\s+/g, ' '));
+    tandaIBSelepasEdit_(e, sh, head);
     const cKod = head.findIndex(h => LAJUR.kod.test(h)), cT = head.findIndex(h => LAJUR.emelTarikh.test(h)), cN = head.findIndex(h => LAJUR.nama.test(h));
     if (cKod < 0 || cT < 0) return;
     const c0 = e.range.getColumn() - 1, c1 = c0 + e.range.getNumColumns() - 1;
@@ -395,7 +399,8 @@ function hantarEmel_(d, pilihBaris, tajuk) {
   const k = kumpulEmel_(d, pilihBaris);
   const n = k.senarai.length;
   const nota = (k.langkau.tiadaEmel ? '\n• ' + k.langkau.tiadaEmel + ' murid tiada emel (dilangkau)' : '') +
-               (k.langkau.tiadaKod ? '\n• ' + k.langkau.tiadaKod + ' murid tiada Kod Khas (dilangkau; jana kod dahulu)' : '');
+               (k.langkau.tiadaKod ? '\n• ' + k.langkau.tiadaKod + ' murid tiada Kod Khas (dilangkau; jana kod dahulu)' : '') +
+               (k.langkau.kodIB ? '\n• ' + k.langkau.kodIB + ' murid sudah tukar Kod Khas sendiri (dilangkau; reset dahulu jika mahu hantar)' : '');
   if (!n) { if (ui) ui.alert(tajuk, 'Tiada emel untuk dihantar.' + nota, ui.ButtonSet.OK); return 0; }
   let kuota = 100;
   try { kuota = MailApp.getRemainingDailyQuota(); } catch (e) {}
@@ -493,7 +498,8 @@ const LAJUR = {
   emelStatus: /^STATUS EMEL$/,
   plat:   /^(PLAT|NO\.? ?PLAT|NOMBOR PLAT|NO\.? PLAT KERETA|PLATE|CAR PLATE|PLATE NO\.?)$/,
   pinPlat:/^(PIN PLAT|PLATE PIN)$/,
-  tidakHadir:/^(TIDAK HADIR|TIDAK HADIR HARI INI|ABSENT)$/
+  tidakHadir:/^(TIDAK HADIR|TIDAK HADIR HARI INI|ABSENT)$/,
+  kodIB:  /^(KOD IBU ?BAPA|KOD DITUKAR)$/
 };
 
 function getSS_() {
@@ -570,16 +576,22 @@ function cariMurid(ic, kod, cepat) {
       lajurCetak: c.cetak
     };
   };
-  let utama = -1;
+  // Kod Khas yang ditukar oleh ibu bapa: disimpan sebagai cincang (Script Properties, ikut kod admin).
+  // Bila ada, kod admin dalam lajur KOD tidak aktif lagi untuk keluarga itu.
+  let utama = -1, kodAdmin = '';
   for (let r = 1; r < d.values.length; r++) {
     const row = d.values[r];
     if (normKey(row[c.ic]) !== ic) continue;
     const k = normKod(row[c.kod]);
-    if (!k || k !== kod) continue;
-    utama = r; break;
+    if (!k) continue;
+    const ib = kodIB_(k);
+    if (ib ? cincangKod_(kod) !== ib.h : k !== kod) continue;
+    utama = r; kodAdmin = k; break;
   }
   if (utama < 0) return null;
+  kod = kodAdmin;   // kumpulan keluarga, PIN & QR kekal ikut kod admin
   const m = rekod(utama);
+  m.kod = kodAdmin;
   m.adik = [];
   if (kod.length >= KELUARGA_MIN_KOD) {
     const lain = [];
@@ -610,7 +622,7 @@ function catatCetak(m) {
 /** Isi KOD KHAS untuk murid yang kodnya masih kosong. Kod sedia ada TIDAK diubah. */
 function janaKodKhas() {
   const d = bacaSheet(), c = d.col;
-  const ada = {};
+  const ada = {}, ib = semuaKodIB_();
   d.values.slice(1).forEach(row => { const k = normKod(row[c.kod]); if (k) ada[k] = 1; });
   let n = 0;
   const range = d.sh.getRange(2, c.kod + 1, Math.max(1, d.values.length - 1), 1);
@@ -619,7 +631,7 @@ function janaKodKhas() {
     const row = d.values[r];
     if (!String(row[c.ic]).trim() || normKod(row[c.kod])) continue;
     let k;
-    do { k = kodRawak(); } while (ada[k]);
+    do { k = kodRawak(); } while (ada[k] || ib[cincangKod_(k)]);
     ada[k] = 1;
     out[r - 1][0] = k;
     n++;
@@ -653,6 +665,7 @@ function janaSemulaSemuaKod() {
     out.push([k]);
   }
   if (out.length) d.sh.getRange(2, c.kod + 1, out.length, 1).setNumberFormat('@').setValues(out);
+  buangSemuaKodIB_(d);   // kod ciptaan ibu bapa juga tamat
   log_('Semua kod dijana semula: ' + out.length);
   ingatkanEmel_('📧 Kod baharu belum dihantar');
   return out.length;
@@ -674,11 +687,14 @@ function satukanKodKeluarga() {
   if (senarai.length > KELUARGA_MAKS) { ui.alert('Maksimum ' + KELUARGA_MAKS + ' murid untuk satu kod keluarga.'); return; }
   const nama = senarai.map(r => '• ' + d.values[r - 1][c.nama] + ' (' + d.values[r - 1][c.kelas] + ')').join('\n');
   if (ui.alert('Satukan kod adik-beradik?', nama + '\n\nSemua murid di atas akan diberi SATU Kod Khas baharu yang sama. Kod lama mereka tidak sah lagi.', ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
-  const ada = {};
+  const ada = {}, ib = semuaKodIB_();
   d.values.slice(1).forEach(row => { const k = normKod(row[c.kod]); if (k) ada[k] = 1; });
   let k;
-  do { k = kodRawak(); } while (ada[k]);
+  do { k = kodRawak(); } while (ada[k] || ib[cincangKod_(k)]);
+  const props = PropertiesService.getScriptProperties();
+  senarai.forEach(r => { const lama = normKod(d.values[r - 1][c.kod]); if (lama) props.deleteProperty('kib_' + lama); });
   senarai.forEach(r => d.sh.getRange(r, c.kod + 1).setNumberFormat('@').setValue(k));
+  kosongTandaIB_(d.sh, c.kodIB, senarai);
   ui.alert('Kod keluarga: ' + k + '\n\nBeri kod ini kepada ibu bapa. Masukkan IC mana-mana seorang anak + kod ini untuk dapat semua kad.');
   ingatkanEmel_('📧 Kod keluarga baharu belum dihantar');
 }
@@ -731,6 +747,8 @@ function onOpen() {
     .addItem('🤖 Tetapkan kunci Gemini (baca gambar no. pendaftaran)…', 'tetapkanKunciGemini')
     .addItem('🚗 Semak no. pendaftaran kereta (murid belum ada)', 'semakPlat')
     .addItem('🔓 Reset PIN no. pendaftaran (baris dipilih)', 'resetPinPlat')
+    .addItem('🔑 Reset Kod Khas ibu bapa (baris dipilih)', 'resetKodIbuBapa')
+    .addItem('🔑 Reset SEMUA Kod Khas ibu bapa…', 'resetSemuaKodIbuBapa')
     .addSeparator()
     .addItem('Jana semula SEMUA kod…', 'janaSemulaSemuaKod')
     .addItem('Log keluar semua phone parent…', 'resetSemuaPeranti')
@@ -767,6 +785,7 @@ function doPost(e) {
   try {
     if (body.action === 'plat') return json(simpanPlat_(body));
     if (body.action === 'hadir') return json(simpanHadir_(body));
+    if (body.action === 'tukarKod') return json(tukarKod_(body));
     if (GURU_TINDAKAN.indexOf(body.action) >= 0) return json(guru_(body));
   } catch (err) {
     return json({ ok: false, error: 'server', mesej: String(err.message || err) });
@@ -1214,7 +1233,8 @@ function cincangPin_(kod, pin) {
 
 function simpanPlat_(body) {
   const cache = CacheService.getScriptCache();
-  const ic = normKey(String(body.ic || '')), kod = normKod(String(body.kod || ''));
+  const ic = normKey(String(body.ic || ''));
+  let kod = normKod(String(body.kod || ''));
   if (!ic || !kod) return { ok: false, error: 'format' };
   if (terlaluSalah_(ic)) return { ok: false, error: 'busy' };
   const m = cariMurid(ic, kod);
@@ -1225,6 +1245,7 @@ function simpanPlat_(body) {
   }
   const ahli = [m].concat(m.adik);
   const pinSimpan = (ahli.find(x => x.pin) || {}).pin || '';
+  kod = m.kod;   // PIN dicincang dengan kod admin (kekal sah walaupun ibu bapa tukar Kod Khas)
   const ubah = Array.isArray(body.plat);
   if (!ubah && !body.semakPin) return { ok: true, plat: m.plat.map(cantikPlat), pinAda: !!pinSimpan };
 
@@ -1320,6 +1341,147 @@ function resetPinPlat() {
   baris.forEach(i => d.sh.getRange(i + 1, c.pinPlat + 1).setValue(''));
   CacheService.getScriptCache().remove('pinSalah_' + kod);
   ui.alert('✓ PIN dikosongkan bagi: ' + nama);
+}
+
+/* ---------- Ibu bapa tukar Kod Khas sendiri ----------
+   Hanya telefon utama (ada PIN). Kod baharu TIDAK disimpan dalam Sheet: hanya cincang dalam Script
+   Properties (kib_<kod admin>). Lajur KOD IBU BAPA dalam Sheet hanya tunjuk "Ditukar oleh ibu bapa" + tarikh
+   (kuning) untuk makluman admin. Kod admin dalam lajur KOD tidak aktif lagi bagi keluarga itu.
+   Reset: menu 🔑 Reset Kod Khas ibu bapa (baris dipilih / semua). Jana semula SEMUA kod juga reset. */
+const KOD_IB_MIN = 6;
+const WARNA_KOD_IB = '#fff59d';
+function kodRahsia_() {
+  const props = PropertiesService.getScriptProperties();
+  let k = props.getProperty('KOD_SECRET');
+  if (!k) { k = Utilities.getUuid() + Utilities.getUuid(); props.setProperty('KOD_SECRET', k); }
+  return k;
+}
+const _kodHashCache = {};
+function cincangKod_(kod) {
+  if (_kodHashCache[kod]) return _kodHashCache[kod];
+  const sig = Utilities.computeHmacSha256Signature('dckod:' + kod, kodRahsia_());
+  return (_kodHashCache[kod] = 'k1:' + sig.map(x => ('0' + (x & 255).toString(16)).slice(-2)).join('').slice(0, 40));
+}
+function kodIB_(kodAdmin) {
+  const v = PropertiesService.getScriptProperties().getProperty('kib_' + kodAdmin);
+  try { return v ? JSON.parse(v) : null; } catch (e) { return null; }
+}
+/** Semua cincang kod ibu bapa: { cincang: kodAdmin } */
+function semuaKodIB_() {
+  const all = PropertiesService.getScriptProperties().getProperties(), out = {};
+  Object.keys(all).forEach(k => {
+    if (k.indexOf('kib_') !== 0) return;
+    try { out[JSON.parse(all[k]).h] = k.slice(4); } catch (e) {}
+  });
+  return out;
+}
+function kodLemah_(k) {
+  if (/^(.)\1+$/.test(k)) return true;   // 111111, AAAAAA
+  const s = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ', r = s.split('').reverse().join('');
+  return s.indexOf(k) >= 0 || r.indexOf(k) >= 0;   // 123456, ABCDEF, 654321
+}
+function tukarKod_(body) {
+  const cache = CacheService.getScriptCache();
+  const ic = normKey(String(body.ic || '')), kod = normKod(String(body.kod || ''));
+  if (!ic || !kod) return { ok: false, error: 'format' };
+  if (terlaluSalah_(ic)) return { ok: false, error: 'busy' };
+  const m = cariMurid(ic, kod);
+  if (!m) { catatSalah_(ic); Utilities.sleep(700); return { ok: false, error: 'notfound' }; }
+  const ahli = [m].concat(m.adik);
+  if (ahli.length === 1 && d_kodDikongsi_(m.kod) > 1) return { ok: false, error: 'keluarga' };
+  // PIN telefon utama
+  const pinSimpan = (ahli.find(x => x.pin) || {}).pin || '';
+  if (!pinSimpan) return { ok: false, error: 'pinperlu' };
+  const kunciSalah = 'pinSalah_' + m.kod, salah = Number(cache.get(kunciSalah) || 0);
+  if (salah >= PIN_MAX_SALAH) return { ok: false, error: 'pinlock' };
+  if (!/^\d{4}$/.test(String(body.pin || '')) || cincangPin_(m.kod, String(body.pin)) !== pinSimpan) {
+    cache.put(kunciSalah, String(salah + 1), 900);
+    Utilities.sleep(500);
+    return { ok: false, error: salah + 1 >= PIN_MAX_SALAH ? 'pinlock' : 'pin' };
+  }
+  cache.remove(kunciSalah);
+  // kod baharu
+  const raw = String(body.kodBaru || '').trim();
+  if (!/^[A-Za-z0-9]+$/.test(raw) || raw.length < KOD_IB_MIN || raw.length > 20) return { ok: false, error: 'kodformat' };
+  const baru = normKod(raw);
+  if (kodLemah_(baru)) return { ok: false, error: 'kodlemah' };
+  if (baru === kod) return { ok: false, error: 'kodsama' };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    // Unik: tidak sama dengan mana-mana Kod Khas admin atau kod ibu bapa keluarga lain
+    const d = bacaSheet(), c = d.col;
+    for (let r = 1; r < d.values.length; r++) if (normKod(d.values[r][c.kod]) === baru) return { ok: false, error: 'koddipakai' };
+    const h = cincangKod_(baru), ada = semuaKodIB_();
+    if (ada[h]) return { ok: false, error: ada[h] === m.kod ? 'kodsama' : 'koddipakai' };
+    PropertiesService.getScriptProperties().setProperty('kib_' + m.kod, JSON.stringify({ h: h, t: Date.now() }));
+    const col = pastikanLajur_(d.sh, 'KOD IBU BAPA', LAJUR.kodIB);
+    const teks = '✔ Ditukar oleh ibu bapa ' + Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm');
+    ahli.forEach(x => d.sh.getRange(x.baris, col + 1).setValue(teks).setBackground(WARNA_KOD_IB));
+    lupusCacheSheet_();
+  } finally { lock.releaseLock(); }
+  log_('Kod Khas ditukar oleh ibu bapa: ' + ahli.map(x => x.nama).join(', '));
+  return { ok: true, kod: baru };
+}
+/** Bilangan baris yang berkongsi kod admin ini (keluarga terlalu besar tidak dibenarkan tukar). */
+function d_kodDikongsi_(kodAdmin) {
+  const d = bacaSheet(true), c = d.col; let n = 0;
+  for (let r = 1; r < d.values.length; r++) if (normKod(d.values[r][c.kod]) === kodAdmin) n++;
+  return n;
+}
+/** Kosongkan tanda KOD IBU BAPA pada baris (nombor baris Sheet) */
+function kosongTandaIB_(sh, col, baris) {
+  if (col < 0) return;
+  baris.forEach(b => sh.getRange(b, col + 1).setValue('').setBackground(null));
+}
+/** Admin ubah lajur KOD dengan tangan: kod baharu belum ditukar ibu bapa → buang tanda kuning. */
+function tandaIBSelepasEdit_(e, sh, head) {
+  try {
+    const cKod = head.findIndex(h => LAJUR.kod.test(h)), cIB = head.findIndex(h => LAJUR.kodIB.test(h));
+    if (cKod < 0 || cIB < 0) return;
+    const c0 = e.range.getColumn() - 1, c1 = c0 + e.range.getNumColumns() - 1;
+    if (cKod < c0 || cKod > c1) return;
+    const r0 = Math.max(2, e.range.getRow()), n = e.range.getRow() + e.range.getNumRows() - r0;
+    if (n <= 0) return;
+    const rows = sh.getRange(r0, 1, n, sh.getLastColumn()).getDisplayValues();
+    rows.forEach((r, i) => { if (r[cIB] && !kodIB_(normKod(r[cKod]))) sh.getRange(r0 + i, cIB + 1).setValue('').setBackground(null); });
+  } catch (err) {}
+}
+/** Menu: reset Kod Khas ibu bapa bagi keluarga baris dipilih → kod admin (lajur KOD) aktif semula. */
+function resetKodIbuBapa() {
+  const ui = SpreadsheetApp.getUi();
+  const d = bacaSheet(), c = d.col;
+  const sh = SpreadsheetApp.getActiveSheet();
+  if (sh.getName() !== d.sh.getName()) { ui.alert('Pilih baris murid dalam tab ' + d.sh.getName() + ' dahulu.'); return; }
+  const r = sh.getActiveRange().getRow() - 1;
+  if (r < 1 || r >= d.values.length) { ui.alert('Pilih baris murid dahulu.'); return; }
+  const kod = normKod(d.values[r][c.kod]);
+  if (!kod) { ui.alert('Baris ini tiada Kod Khas.'); return; }
+  const baris = [];
+  for (let i = 1; i < d.values.length; i++) if (normKod(d.values[i][c.kod]) === kod) baris.push(i + 1);
+  const nama = baris.map(b => String(d.values[b - 1][c.nama]).trim()).join(', ');
+  if (!kodIB_(kod)) { ui.alert('Kod Khas ' + nama + ' tidak pernah ditukar oleh ibu bapa. Kod dalam lajur KOD sedang aktif.'); kosongTandaIB_(d.sh, c.kodIB, baris); return; }
+  if (ui.alert('Reset Kod Khas ibu bapa', 'Reset Kod Khas bagi: ' + nama + '?\n\nKod yang dicipta ibu bapa tidak sah lagi. Kod dalam lajur KOD (' + kod +
+      ') aktif semula. Berikan kod itu kepada ibu bapa.', ui.ButtonSet.OK_CANCEL) !== ui.Button.OK) return;
+  PropertiesService.getScriptProperties().deleteProperty('kib_' + kod);
+  kosongTandaIB_(d.sh, c.kodIB, baris);
+  lupusCacheSheet_();
+  ui.alert('✓ Kod Khas aktif semula: ' + kod + '\n(' + nama + ')');
+}
+/** Buang SEMUA kod ibu bapa (contoh hujung tahun). tanya = false bila dipanggil dari fungsi lain. */
+function buangSemuaKodIB_(d) {
+  const props = PropertiesService.getScriptProperties(), all = props.getProperties();
+  let n = 0;
+  Object.keys(all).forEach(k => { if (k.indexOf('kib_') === 0) { props.deleteProperty(k); n++; } });
+  if (d.col.kodIB >= 0 && d.values.length > 1) d.sh.getRange(2, d.col.kodIB + 1, d.values.length - 1, 1).clearContent().setBackground(null);
+  lupusCacheSheet_();
+  return n;
+}
+function resetSemuaKodIbuBapa() {
+  const ui = SpreadsheetApp.getUi();
+  if (ui.alert('Reset SEMUA Kod Khas ibu bapa?', 'Semua kod yang dicipta ibu bapa tidak sah lagi. Kod dalam lajur KOD aktif semula untuk semua murid.\n\nTeruskan?', ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
+  const n = buangSemuaKodIB_(bacaSheet());
+  ui.alert('✓ ' + n + ' keluarga kembali guna Kod Khas dalam lajur KOD.');
 }
 
 /* ---------- Guru ---------- */

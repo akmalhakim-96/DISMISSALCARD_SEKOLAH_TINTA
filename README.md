@@ -121,6 +121,23 @@ Warna kad ikut hari (boleh dimaklumkan kepada guard):
 - **Satu phone untuk satu murid pada satu masa.** Phone terakhir yang masukkan IC + Kod Khas menjadi pemilik kad. Contoh: emak simpan kad, kemudian ayah masukkan IC + kod di phone sendiri. Kad di phone emak **auto log keluar** (dalam masa sehingga 1 jam). Emak boleh tekan **Log masuk semula** dan masukkan Kod Khas; phone ayah pula akan log keluar.
 - Kad disemak dengan enjin **paling kerap sekali sejam** (dan pada hari baharu untuk QR baharu), **satu semakan untuk satu keluarga**. **Jika sekolah tukar Kod Khas, kad dalam phone jadi "Tidak sah" dalam masa sehingga 1 jam.** Jika server sibuk atau tiada internet, kad tetap ditunjuk dari phone.
 
+### Ibu bapa tukar Kod Khas sendiri
+
+Sekolah beri Kod Khas pertama. Ibu bapa yang sudah **cipta PIN** (telefon utama) boleh tekan **🔑 Tukar Kod Khas** dalam Kad Saya (bawah *Kereta pengambil*):
+
+- Kod baharu 6–20 huruf/nombor, ditaip 2 kali. Kod terlalu mudah (123456, AAAAAA) ditolak.
+- **Kod yang sama dengan keluarga lain (atau mana-mana Kod Khas dalam Sheet) terus ditolak**, jadi tiada keluarga bercampur.
+- Kod baharu berlaku untuk semua adik-beradik. **Kod sekolah (lajur KOD) tidak aktif lagi** untuk keluarga itu. Phone lain jadi "Tidak sah" dan perlu log masuk dengan kod baharu.
+- **Kod baharu TIDAK disimpan dalam Sheet** (hanya cincang dalam Script Properties), kerana ibu bapa mungkin guna kata laluan peribadi. Ada amaran supaya tidak guna PIN bank/ATM.
+- Dalam Sheet, lajur **KOD IBU BAPA** (dicipta sendiri) menunjukkan *✔ Ditukar oleh ibu bapa dd/MM/yyyy HH:mm* dengan latar **kuning**, untuk makluman admin.
+- PIN, nombor pendaftaran kereta, QR dan app guru tidak terjejas.
+
+Reset (contoh ibu bapa lupa kod, atau hujung tahun):
+- **🚗 Dismissal Card → 🔑 Reset Kod Khas ibu bapa (baris dipilih)**: kod dalam lajur KOD aktif semula untuk keluarga itu. Berikan kod itu kepada ibu bapa.
+- **🔑 Reset SEMUA Kod Khas ibu bapa…**: semua keluarga kembali guna kod dalam lajur KOD.
+- **Jana semula SEMUA kod…** dan **Satukan kod adik-beradik** juga menamatkan kod ciptaan ibu bapa. Jika admin ubah kod dalam lajur KOD dengan tangan, kod baharu itu terus aktif dan tanda kuning dibuang.
+- Emel Kod Khas tidak dihantar kepada keluarga yang sudah tukar kod sendiri (kod sekolah sudah tidak aktif).
+
 ### Kapasiti (±500 ibu bapa serentak)
 
 - Portal dan Kad Digital dihos di GitHub Pages; kad dipaparkan dari phone, tidak bergantung pada server.
