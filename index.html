@@ -1510,8 +1510,10 @@ const cantikPlat = k => { const m = normPlat(k).match(/^([A-Z]+)(\d+)([A-Z]*)$/)
 const PLAT_MAKS = 5;
 /** Editor plat (cip + input). Dipakai dalam paparan kad dan dialog Kad Saya. */
 /* PIN plat: hanya ibu bapa utama boleh tambah / buang plat. PIN yang betul diingat sehingga tab ditutup. */
-const PINS = (() => { try { return JSON.parse(sessionStorage.getItem("dc_pin")) || {}; } catch (e){ return {}; } })();
-const simpanPins = () => { try { sessionStorage.setItem("dc_pin", JSON.stringify(PINS)); } catch (e){} };
+/* PIN diingat TERUS pada telefon yang cipta / buka PIN (telefon utama): tidak perlu PIN lagi pada telefon ini.
+   Telefon lain tidak nampak butang Tambah. */
+const PINS = (() => { try { return Object.assign({}, JSON.parse(sessionStorage.getItem("dc_pin")) || {}, JSON.parse(localStorage.getItem("dc_pin")) || {}); } catch (e){ return {}; } })();
+const simpanPins = () => { try { localStorage.setItem("dc_pin", JSON.stringify(PINS)); } catch (e){} };
 function tandaPin(kod, ada){
   wallet.forEach(k => { if (k.kod === kod) k.pinAda = ada; }); saveWallet();
   if (lastFound && lastFound.kod === kod) lastFound.d.pinAda = ada;
@@ -1519,7 +1521,8 @@ function tandaPin(kod, ada){
 function platEditor(root, onSaved){
   root.innerHTML = `<div class="pchips"></div>
     <div class="plock" hidden><p class="pl-n"></p>
-      <form class="prow pin-f" novalidate><input class="pin-i" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">
+      <button class="link pl-tk" type="button"></button>
+      <form class="prow pin-f" novalidate hidden><input class="pin-i" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">
         <button class="btn" type="submit" data-t="pinUnlock"></button></form>
       <small class="pl-f"></small></div>
     <div class="pnew" hidden><label class="pn-l"></label>
@@ -1541,7 +1544,8 @@ function platEditor(root, onSaved){
     const m = mode(), boleh = m !== "locked";
     chips.innerHTML = (ctx ? ctx.plat : []).map(p => `<span class="pchip"${boleh ? "" : ' style="padding-inline-end:10px"'}>${esc(p)}${boleh ? `<button type="button" data-p="${esc(p)}" aria-label="${esc(t("platRemove", { p }))}">×</button>` : ""}</span>`).join("");
     lockBox.hidden = m !== "locked"; newBox.hidden = m !== "new"; openBox.hidden = m !== "open"; form.hidden = m === "locked";
-    q(".pl-n").textContent = t("pinLocked"); q(".pl-f").textContent = t("pinForgot");
+    q(".pl-n").textContent = t("pinLocked"); q(".pl-f").textContent = t("pinForgot"); q(".pl-tk").textContent = t("pinNewPhone");
+    if (m !== "locked"){ q(".pin-f").hidden = true; q(".pl-tk").hidden = false; }
     q(".pn-l").textContent = t("pinNewLabel"); q(".pn-h").innerHTML = DC.rich(t("pinNewHint"));
     q(".po-t").textContent = t("pinOpen"); openBox.querySelector("button").textContent = t("pinRelock");
     if (lastMsg) say(lastMsg[0], lastMsg[1]);
@@ -1594,7 +1598,8 @@ function platEditor(root, onSaved){
     } catch (e){ say("err", "platErr"); }
     finally { busy = false; }
   });
-  openBox.querySelector("button").addEventListener("click", () => { if (!ctx) return; delete PINS[ctx.kod]; simpanPins(); lastMsg = null; render(); });
+  q(".pl-tk").addEventListener("click", () => { q(".pin-f").hidden = false; q(".pl-tk").hidden = true; pinIn.focus(); });
+  openBox.querySelector("button").hidden = true;   // telefon utama diingat: tiada butang Kunci
   form.addEventListener("submit", async e => {
     e.preventDefault(); if (!ctx) return;
     if (mode() === "new" && !/^\d{4}$/.test(pinNew.value.trim())){ say("err", "pinNeed"); pinNew.focus(); return; }
