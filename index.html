@@ -173,6 +173,9 @@ html.pv .vid-link{display:none!important}
 .kid.absent .kn{text-decoration:line-through;color:#8a93ad}
 .absnote{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--amber-bg);color:var(--amber-ink);font-size:12.5px;line-height:1.45}
 .lv-nm.ab{text-decoration:line-through;color:#9aa0ad}.lv-kl.ab{color:#9aa0ad}
+.lv-abs{margin:6px 0 2px;min-height:32px;padding:4px 12px;border-radius:999px;border:1.5px solid #c9d2ea;background:#fff;color:#5b6479;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;touch-action:manipulation}
+.lv-abs.on{border-color:#1f8a4c;color:#1f8a4c;background:#eefaf2}
+.lv-abs:disabled{opacity:.6}
 .lv-ab{display:inline-block;margin:4px 0 2px;padding:3px 12px;border-radius:999px;background:var(--red);color:#fff;font-size:12px;font-weight:800;letter-spacing:.5px}
 .pd-in{padding:18px;display:flex;flex-direction:column;gap:12px}
 .pd-in h3{margin:0;font-size:18px;color:var(--navy)}
@@ -1812,7 +1815,12 @@ function tidakHadir(k){ return !!(k && k.th && k.th === hariMY()); }
 async function tandaTidakHadir(k, btn){
   const mahu = !tidakHadir(k);
   const siap = nilai => {
-    k.th = nilai || ""; saveWallet(); renderWallet();
+    k.th = nilai || "";
+    wallet.concat(liveTemp || []).forEach(x => { if (x.ic === k.ic && x.kod === k.kod) x.th = k.th; });
+    if (lastFound && lastFound.kod === k.kod){ const d = lastFound.d;
+      if (lastFound.ic === k.ic) d.tidakHadir = k.th;
+      (d.adik || []).forEach(a => { if (a.ic === k.ic) a.tidakHadir = k.th; }); }
+    saveWallet(); if (state === "wallet") renderWallet();
     if (!$("live").hidden) renderLive(true);
   };
   if (PREVIEW || API_URL.indexOf("http") !== 0){ siap(mahu ? hariMY() : ""); return; }
@@ -1844,7 +1852,7 @@ function paperHtml(list, all){
   const qt = qrUntuk(list), qi = qt ? qrImg(qt) : "";
   const round = $("logo").classList.contains("round");
   const body = list.map((k, i) => { const ab = tidakHadir(k) ? " ab" : "";
-    return `${i ? "<hr>" : ""}<div class="lv-nm${ab}">${esc(k.namaKad || k.nama)}</div><div class="lv-kl${ab}">${esc(k.kelas)}</div>${ab ? `<div><span class="lv-ab">${esc(t("absTag"))}</span></div>` : ""}`; }).join("");
+    return `${i ? "<hr>" : ""}<div class="lv-nm${ab}">${esc(k.namaKad || k.nama)}</div><div class="lv-kl${ab}">${esc(k.kelas)}</div>${ab ? `<div><span class="lv-ab">${esc(t("absTag"))}</span></div>` : ""}<div><button class="lv-abs${ab ? " on" : ""}" type="button" data-ic="${esc(k.ic)}" data-kod="${esc(k.kod)}" aria-pressed="${!!ab}">${esc(t(ab ? "absHadir" : "absBtn"))}</button></div>`; }).join("");
   return `<div class="lv-paper ${all ? "lv-all" : "lv-one"}${qi ? " has-qr" : ""}" dir="ltr">
     <span class="lv-tt">${esc(cardTitle().toUpperCase())}</span>
     <img class="lv-logo${round ? " round" : ""}" src="${logoSrc()}" alt="">
@@ -1901,6 +1909,12 @@ function updDots(){
   [...dots].forEach((d, j) => d.classList.toggle("on", j === i));
 }
 lvTrack.addEventListener("scroll", () => requestAnimationFrame(updDots), { passive: true });
+/* butang Tidak hadir / Hadir semula terus pada Kad Digital */
+lvTrack.addEventListener("click", e => {
+  const b = e.target.closest(".lv-abs"); if (!b) return;
+  const k = (liveTemp || wallet).find(x => x.ic === b.dataset.ic && x.kod === b.dataset.kod);
+  if (k) tandaTidakHadir(k, b);
+});
 let liveTicks = 0;
 function tickLive(){
   if (++liveTicks % 60 === 0 && !liveTemp) semakSemua(false);  // tiap minit: semak hanya jika sudah 1 jam / hari baharu

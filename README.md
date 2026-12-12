@@ -160,6 +160,7 @@ Status hari ini (AKTIF / TIDAK AKTIF) dipaparkan di bawah pilihan. Tekan **Simpa
 Untuk kereta yang ada 2 anak atau lebih, tetapi seorang tidak ke sekolah:
 
 - **Ibu bapa (Kad Saya):** setiap anak ada butang **🏠 Tidak hadir hari ini?**. Tekan → nama anak dicoret dan Kad Digital tunjuk tag merah **TIDAK HADIR HARI INI**. Tekan **Batal** untuk tarik balik. Tidak perlu PIN.
+- **Terus di Kad Digital:** bawah nama setiap anak ada butang kecil **🏠 Tidak hadir hari ini?** / **↩ Hadir semula**. Ibu bapa yang terus ke Kad Digital (selepas IC + Kod Khas, atau dari ikon app) boleh tanda tanpa pergi ke Kad Saya.
 - **Untuk hari itu sahaja:** tarikh hari ini disimpan dalam lajur **TIDAK HADIR** (dicipta sendiri dalam Sheet). Esok tanda itu tamat sendiri dan anak kembali seperti biasa. Jika anak masih tidak hadir esoknya, ibu bapa perlu tekan sekali lagi.
 - **App guru:** anak yang ditanda tidak hadir **tidak dipanggil** (tiada dalam mesej WhatsApp) dan dalam senarai group namanya dicoret dengan label *🏠 tidak hadir (ibu bapa)*. Cikgu juga boleh **tekan nama mana-mana murid** dalam senarai group untuk keluarkan (*✋ dikeluarkan*) atau masukkan semula, contohnya bila ibu bapa lupa menanda.
 - App guru muat semula data setiap 2 minit, jadi tanda baharu dari ibu bapa muncul dalam masa itu.
