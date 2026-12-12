@@ -448,6 +448,7 @@ html.pv #instCard{display:none!important}
 .ntb .btn{min-height:40px;padding:8px 16px;font-size:14px;width:auto;flex:1 1 auto;margin:0}
 .ntb .link{padding:8px 10px}
 .ntm:empty{display:none}
+#ntPopMsg{margin:0 0 10px}
 .ntm{font-size:12.5px;font-weight:700;line-height:1.45}.ntm.err{color:var(--red-ink)}.ntm.ok{color:#1f6b3c}
 .inst img{width:54px;height:54px;border-radius:14px;background:#fff;box-shadow:0 4px 12px rgba(10,63,208,.15);flex-shrink:0}
 .inst .tx{flex:1;min-width:0}
@@ -654,6 +655,17 @@ html.pv #instCard{display:none!important}
       <p class="ap-how" id="apHow" hidden></p>
       <button class="btn" id="apGo" type="button" data-t="apBtn"></button>
       <button class="ap-later" id="apLater" type="button" data-t="instLater"></button>
+    </div>
+  </div>
+  <div class="apop" id="ntPop" role="dialog" aria-modal="true" aria-labelledby="ntPopT" hidden>
+    <div class="ap-in">
+      <img class="ap-ic" src="assets/icon-192.png" alt="">
+      <h3 id="ntPopT"></h3>
+      <p class="ap-d" id="ntPopD"></p>
+      <p class="ap-how" id="ntPopHow" hidden></p>
+      <p class="ntm" id="ntPopMsg" aria-live="polite"></p>
+      <button class="btn" id="ntPopGo" type="button"></button>
+      <button class="ap-later" id="ntPopLater" type="button" data-t="instLater"></button>
     </div>
   </div>
   <dialog class="pdlg" id="platDlg">
@@ -2027,6 +2039,7 @@ function closeLive(fromHistory){
   try { if (wakeLock) wakeLock.release(); } catch (e){}
   wakeLock = null;
   if (!fromHistory && history.state && history.state.live) history.back();
+  jadualNtPop(600);
 }
 $("lvClose").addEventListener("click", () => closeLive(false));
 window.addEventListener("popstate", () => closeLive(true));
@@ -2072,7 +2085,7 @@ function notisReg(){ return Promise.race([navigator.serviceWorker.ready, new Pro
 async function notisSemak(){
   if (!notisBoleh()) return;
   try { const reg = await notisReg(); notisSub = await reg.pushManager.getSubscription(); } catch (e){ notisSub = null; }
-  renderNotis(); notisSync();
+  renderNotis(); notisSync(); jadualNtPop();
 }
 function notisHidup(){ return !!notisSub && Notification.permission === "granted" && !!store.get("dc_notis"); }
 function notisMasa(){
@@ -2120,12 +2133,14 @@ function notisSync(){
     if (notisSig(kad) !== store.get("dc_notis")) try { await notisDaftar(notisSub, kad); } catch (e){}
   }, 1500);
 }
-$("ntOnBtn").addEventListener("click", async () => {
-  const c = notisCfg(); if (!c || notisBusy) return;
+/** Hidupkan peringatan (mesti dari tekanan butang). Pulang "ok" | "denied" | "default" | "err". */
+async function hidupkanNotis(){
+  const c = notisCfg(); if (!c || notisBusy) return "err";
   notisBusy = true; renderNotis(); notisSay("", "ntBusy");
+  let hasil = "err";
   try {
     const perm = await Notification.requestPermission();
-    if (perm !== "granted"){ notisSay("err", perm === "denied" ? "ntBlocked" : ""); return; }
+    if (perm !== "granted"){ hasil = perm; notisSay("err", perm === "denied" ? "ntBlocked" : ""); return hasil; }
     const reg = await notisReg(), key = notisB64(c.kunci);
     let sub = await reg.pushManager.getSubscription();
     if (sub && sub.options && sub.options.applicationServerKey){
@@ -2134,9 +2149,51 @@ $("ntOnBtn").addEventListener("click", async () => {
     }
     if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
     await notisDaftar(sub, notisKad());
-    notisSub = sub; notisSay("ok", "");
+    notisSub = sub; notisSay("ok", ""); hasil = "ok";
   } catch (e){ notisSay("err", "ntErr"); }
   finally { notisBusy = false; renderNotis(); }
+  return hasil;
+}
+$("ntOnBtn").addEventListener("click", () => { hidupkanNotis(); });
+// kembali dari Settings phone / buka semula app: semak semula status peringatan
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && isStandalone()) notisSemak(); });
+
+/* ---------- Popup automatik: minta hidupkan peringatan bila app dibuka ----------
+   Keluar dalam app yang dipasang jika peringatan belum hidup pada phone ini. Nanti = esok semula.
+   Jika notifikasi disekat: panduan tetapan phone, paling kerap sekali setiap 3 hari. */
+var ntPopT = null;
+function ntPopBoleh(){
+  if (PREVIEW || !isStandalone() || !notisBoleh() || !notisCfg() || !wallet.some(usable) || notisBusy || notisHidup()) return false;
+  if (Date.now() < (store.get("dc_ntpop") || 0)) return false;
+  // jangan bertindih dengan paparan lain
+  if (!$("live").hidden || !$("vidBox").hidden || !$("appPop").hidden || !$("iosSheet").hidden || !$("ntPop").hidden || $("platDlg").open) return false;
+  return state === "wallet";
+}
+function jadualNtPop(ms){ clearTimeout(ntPopT); ntPopT = setTimeout(bukaNtPop, ms == null ? 1200 : ms); }
+function bukaNtPop(){
+  if (!ntPopBoleh()) return;
+  const v = notisMasa(), sekat = Notification.permission === "denied";
+  const nama = [...new Set(wallet.filter(usable).map(k => (k.namaKad || k.nama || "").trim()).filter(Boolean))].slice(0, 4).join(" & ");
+  $("ntPopT").textContent = t(sekat ? "ntPopBlockT" : "ntPopT");
+  $("ntPopD").innerHTML = DC.rich(t(sekat ? "ntPopBlockD" : "ntPopD", { hari: v.hari, masa: v.masa, nama: nama }));
+  $("ntPopHow").hidden = !sekat; if (sekat) $("ntPopHow").innerHTML = DC.rich(t(isIOS ? "ntPopHowIos" : "ntPopHowAnd"));
+  $("ntPopGo").textContent = t(sekat ? "ntPopRetry" : "ntPopGo");
+  $("ntPopMsg").textContent = ""; $("ntPopMsg").className = "ntm";
+  if (sekat) store.set("dc_ntpop", Date.now() + 3 * 86400000);   // panduan disekat: paling kerap 3 hari sekali
+  $("ntPop").hidden = false; $("ntPopGo").focus();
+}
+function tutupNtPop(){ $("ntPop").hidden = true; }
+$("ntPopLater").addEventListener("click", () => {
+  if (Notification.permission !== "denied") store.set("dc_ntpop", hujungHari());
+  tutupNtPop();
+});
+$("ntPopGo").addEventListener("click", async () => {
+  $("ntPopGo").disabled = true; $("ntPopMsg").className = "ntm"; $("ntPopMsg").textContent = t("ntBusy");
+  const r = await hidupkanNotis();
+  $("ntPopGo").disabled = false;
+  if (r === "ok"){ tutupNtPop(); notisSay("ok", "ntPopDone"); return; }
+  if (r === "denied"){ store.set("dc_ntpop", 0); tutupNtPop(); bukaNtPop(); return; }   // terus tunjuk panduan tetapan
+  $("ntPopMsg").className = "ntm err"; $("ntPopMsg").textContent = r === "default" ? "" : t("ntErr");
 });
 $("ntTestBtn").addEventListener("click", async () => {
   if (!notisSub || notisBusy) return;

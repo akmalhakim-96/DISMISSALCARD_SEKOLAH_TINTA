@@ -21,6 +21,7 @@
 | **v18** | (commit selepas v17) | v17 + **cuti umum Selangor automatik** (kalendar cuti Malaysia Google, cuti ganti hari Ahad dianggarkan, boleh dimatikan) + **Jadual 30 hari** di admin (setiap hari: ✓ dihantar / ✕ cuti + sebab) |
 | **v19** | (commit selepas v18) | v18 + **jalur Pasang app sentiasa ada** di atas Kad Saya bila dibuka dalam browser (Nanti = hari ini sahaja) + panduan pasang ikut phone: Chrome Android, Samsung Internet, iPhone, dan browser dalam WhatsApp/Facebook (butang Salin link) |
 | **v20** | (commit selepas v19) | v19 + kad **🔔 Peringatan waktu balik** juga dipaparkan dalam browser dengan mesej "hanya berfungsi dalam app yang dipasang" + butang **📲 Pasang app** |
+| **v21** | (commit selepas v20) | v20 + **popup automatik "Hidupkan peringatan"** bila app dibuka dan peringatan belum hidup (Nanti = esok semula; jika disekat: panduan Settings phone, 3 hari sekali; dikesan semula bila dimatikan) |
 
 ## Kembali ke v7
 
