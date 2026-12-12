@@ -20,6 +20,7 @@
 | **v17** | (commit selepas v16) | v16 + **notifikasi waktu balik** (Web Push tanpa Firebase, app dipasang sahaja, Isnin–Jumaat 3:15 PTG, nama anak & langkau yang tidak hadir, tetapan admin: masa/hari/tarikh cuti/teks/Hantar sekarang) |
 | **v18** | (commit selepas v17) | v17 + **cuti umum Selangor automatik** (kalendar cuti Malaysia Google, cuti ganti hari Ahad dianggarkan, boleh dimatikan) + **Jadual 30 hari** di admin (setiap hari: ✓ dihantar / ✕ cuti + sebab) |
 | **v19** | (commit selepas v18) | v18 + **jalur Pasang app sentiasa ada** di atas Kad Saya bila dibuka dalam browser (Nanti = hari ini sahaja) + panduan pasang ikut phone: Chrome Android, Samsung Internet, iPhone, dan browser dalam WhatsApp/Facebook (butang Salin link) |
+| **v20** | (commit selepas v19) | v19 + kad **🔔 Peringatan waktu balik** juga dipaparkan dalam browser dengan mesej "hanya berfungsi dalam app yang dipasang" + butang **📲 Pasang app** |
 
 ## Kembali ke v7
 

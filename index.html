@@ -703,7 +703,8 @@ html.pv #instCard{display:none!important}
       <p id="ntTxt"></p>
       <div class="ntb"><button class="btn" id="ntOnBtn" type="button" data-t="ntOn"></button>
         <button class="btn ghost" id="ntTestBtn" type="button" data-t="ntTest" hidden></button>
-        <button class="link" id="ntOffBtn" type="button" data-t="ntOff" hidden></button></div>
+        <button class="link" id="ntOffBtn" type="button" data-t="ntOff" hidden></button>
+        <button class="btn" id="ntPasangBtn" type="button" data-t="ntPasang" hidden></button></div>
       <div class="ntm" id="ntMsg" aria-live="polite"></div>
     </div>
     <div class="w-note" id="wChecked"></div>
@@ -2083,8 +2084,18 @@ function notisMasa(){
 }
 function renderNotis(){
   const box = $("notisCard"); if (!box) return;
-  const show = notisBoleh() && !!notisCfg() && isStandalone() && wallet.some(usable);
+  // Dalam browser (belum dibuka dari app): kad tetap dipaparkan dengan butang Pasang app
+  const perluApp = !PREVIEW && !isStandalone() && isMobile && !!notisCfg() && wallet.some(usable);
+  const show = perluApp || (notisBoleh() && !!notisCfg() && isStandalone() && wallet.some(usable));
   box.hidden = !show; if (!show) return;
+  box.querySelectorAll("[data-t]").forEach(el => { el.textContent = t(el.dataset.t); });
+  $("ntPasangBtn").hidden = !perluApp;
+  if (perluApp){
+    box.classList.remove("on");
+    $("ntTxt").innerHTML = DC.rich(t(store.get("dc_installed") ? "ntNeedOpen" : "ntNeedApp", notisMasa()));
+    $("ntOnBtn").hidden = $("ntTestBtn").hidden = $("ntOffBtn").hidden = true;
+    return;
+  }
   const on = notisHidup(), v = notisMasa();
   box.classList.toggle("on", on);
   box.querySelectorAll("[data-t]").forEach(el => { el.textContent = t(el.dataset.t); });
@@ -2168,17 +2179,21 @@ $("iosCopy").addEventListener("click", async () => {
 });
 $("iosClose").addEventListener("click", () => { $("iosSheet").hidden = true; });
 $("iosSheet").addEventListener("click", e => { if (e.target.id === "iosSheet") $("iosSheet").hidden = true; });
-$("instCard").addEventListener("click", async e => {
-  const b = e.target.closest("[data-inst]"); if (!b) return;
-  if (b.dataset.inst === "no"){ store.set("dc_inst_hide", hujungHari()); renderInstall(); return; }
+async function pasangApp(){
   if (installEvt){
     installEvt.prompt();
     const r = await installEvt.userChoice.catch(() => null);
     installEvt = null;
     if (r && r.outcome === "accepted") store.set("dc_installed", 1);
-    renderInstall();
+    renderInstall(); renderNotis();
   } else openIosSheet();
+}
+$("instCard").addEventListener("click", e => {
+  const b = e.target.closest("[data-inst]"); if (!b) return;
+  if (b.dataset.inst === "no"){ store.set("dc_inst_hide", hujungHari()); renderInstall(); return; }
+  pasangApp();
 });
+$("ntPasangBtn").addEventListener("click", pasangApp);
 
 /* ---------- app di skrin utama (offline) ---------- */
 if (!PREVIEW && "serviceWorker" in navigator && location.protocol === "https:"){
