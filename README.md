@@ -171,7 +171,7 @@ Reset (contoh ibu bapa lupa kod, atau hujung tahun):
 - Menu Sheet **🚗 Dismissal Card → Log keluar semua phone parent…** memadam semua rekod phone (contoh: awal tahun baharu).
 - No. IC dan Kod Khas disimpan dalam phone parent sahaja (localStorage), bukan di server.
 - Skrin tidak akan malap semasa kad ditunjuk (jika pelayar menyokong).
-- **Pasang app:** dalam Kad Saya ada kad **Pasang app Dismissal Card**. Android: terus keluar tetingkap pasang. iPhone: panduan 3 langkah (Share → Add to Home Screen → Add). Ikon app ialah logo bulat Dismissal Sekolah Tinta. Tekan lama ikon (Android) untuk pintasan **Tunjuk Kad**.
+- **Pasang app:** jalur **Pasang app Dismissal Card** sentiasa ada di atas Kad Saya bila portal dibuka dalam browser (hilang bila dibuka dari app; **Nanti** sembunyi untuk hari itu sahaja). Butang Pasang: tetingkap pasang Chrome jika tersedia; jika tidak, panduan ikut phone — Chrome Android (⋮ → Pasang aplikasi), Samsung Internet (☰ → Tambah halaman ke → Skrin utama), iPhone (Share → Add to Home Screen → Add), atau browser dalam WhatsApp/Facebook (buka dalam Chrome/Safari + butang Salin link). Ikon app ialah logo bulat Dismissal Sekolah Tinta. Tekan lama ikon (Android) untuk pintasan **Tunjuk Kad**.
 
 ## Video panduan ibu bapa
 
@@ -185,7 +185,7 @@ Ibu bapa yang buka portal kali pertama (tiada kad dalam phone) akan nampak **vid
 
 Bila ibu bapa buka link portal, dua popup keluar berturut-turut:
 1. **Video panduan** (hanya bagi phone yang belum pernah tonton/langkau).
-2. **Pasang app Dismissal Card**: penerangan ringkas kenapa perlu pasang (buka kad 1 tekan dari skrin utama, terus ke Kad Saya, tak perlu cari link). Butang **Pasang sekarang** (Android: tetingkap pasang; iPhone: panduan 3 langkah) atau **Nanti** (keluar semula selepas 3 hari). Tidak keluar di komputer, atau jika app sudah dipasang.
+2. **Pasang app Dismissal Card**: penerangan ringkas kenapa perlu pasang (buka kad 1 tekan dari skrin utama, terus ke Kad Saya, tak perlu cari link). Butang **Pasang sekarang** (tetingkap pasang Chrome, atau panduan ikut phone seperti di atas) atau **Nanti** (keluar semula selepas 3 hari). Tidak keluar di komputer, atau jika app sudah dipasang.
 
 Admin kawal bila popup ini keluar di **laman admin → 6. Popup ibu bapa**:
 - **Hidup** — sentiasa keluar.

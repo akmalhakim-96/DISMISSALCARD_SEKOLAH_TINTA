@@ -455,6 +455,9 @@ html.pv #instCard{display:none!important}
 .inst p{margin:3px 0 0;font-size:12.5px;color:#4a5679;line-height:1.45}
 .inst .bt{display:flex;flex-direction:column;gap:4px;flex-shrink:0}
 .inst .go{border:0;background:var(--blue);color:#fff;font:inherit;font-weight:800;font-size:13.5px;padding:10px 16px;border-radius:12px;cursor:pointer;box-shadow:0 6px 14px rgba(10,63,208,.3)}
+.inst .ihad{margin-top:6px;font-weight:600;color:var(--navy)}
+#vWallet .inst{margin:0 0 14px}
+.ios .cp{margin-top:12px}
 .inst .no{border:0;background:none;color:#6b7699;font:inherit;font-size:12px;cursor:pointer;padding:2px}
 .ios{position:fixed;inset:0;z-index:90;background:rgba(7,26,92,.55);display:flex;align-items:flex-end;justify-content:center}
 .ios[hidden]{display:none}
@@ -671,6 +674,11 @@ html.pv #instCard{display:none!important}
       <span class="w-ico"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg></span>
       <div><h2 data-t="wTitle"></h2><small data-t="wSub"></small></div>
     </div>
+    <div class="inst" id="instCard" hidden>
+      <img src="assets/icon-192.png" alt="">
+      <div class="tx"><b data-t="instTitle"></b><p data-t="instText"></p><p class="ihad" id="instHad" hidden></p></div>
+      <div class="bt"><button class="go" type="button" data-inst="go" data-t="instBtn"></button><button class="no" type="button" data-inst="no" data-t="instLater"></button></div>
+    </div>
     <div class="w-warn" id="wOld" hidden></div>
     <div class="w-list" id="wList"></div>
     <button class="btn ghost" id="wDlAll" type="button">
@@ -689,11 +697,6 @@ html.pv #instCard{display:none!important}
     <div class="alert red must">
       <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>
       <div><strong class="mt" data-t="mustPrintT"></strong><span class="mustTxt" id="mustW"></span></div>
-    </div>
-    <div class="inst" id="instCard" hidden>
-      <img src="assets/icon-192.png" alt="">
-      <div class="tx"><b data-t="instTitle"></b><p data-t="instText"></p></div>
-      <div class="bt"><button class="go" type="button" data-inst="go" data-t="instBtn"></button><button class="no" type="button" data-inst="no" data-t="instLater"></button></div>
     </div>
     <div class="ntc" id="notisCard" hidden>
       <b data-t="ntTitle"></b>
@@ -741,6 +744,7 @@ html.pv #instCard{display:none!important}
     <div class="hd"><img src="assets/icon-192.png" alt=""><h3 id="iosT" data-t="instIosTitle"></h3></div>
     <ol id="iosSteps"></ol>
     <p class="nt" id="iosNote"></p>
+    <button class="btn cp" type="button" id="iosCopy" hidden></button>
     <button class="btn ghost cl" type="button" id="iosClose" data-t="liveClose"></button>
   </div>
 </div>
@@ -2043,11 +2047,17 @@ const isSafari = isIOS && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\//i.test(navigator.user
 let installEvt = null;
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; renderInstall(); });
 window.addEventListener("appinstalled", () => { installEvt = null; store.set("dc_installed", 1); renderInstall(); });
+const isSamsung = /SamsungBrowser/i.test(navigator.userAgent);
+const isInApp = /; wv\)|FBAN|FBAV|Instagram|Line\/|MicroMessenger|Telegram|WhatsApp/i.test(navigator.userAgent);
+/** Jalur Pasang app: sentiasa ada bila portal dibuka dalam browser (bukan app). "Nanti" = sembunyi hari ini sahaja. */
 function renderInstall(){
   const hideUntil = store.get("dc_inst_hide") || 0;
-  const can = !isStandalone() && !store.get("dc_installed") && Date.now() > hideUntil && (installEvt || isIOS);
+  const can = !PREVIEW && !isStandalone() && (isMobile || !!installEvt) && Date.now() > hideUntil;
   $("instCard").hidden = !can;
+  const had = can && !!store.get("dc_installed") && !installEvt;
+  $("instHad").hidden = !had; if (had) $("instHad").innerHTML = DC.rich(t("instHad"));
 }
+function hujungHari(){ const d = new Date(); d.setHours(23, 59, 59, 999); return d.getTime(); }
 /* ---------- Notifikasi waktu balik (Web Push) ----------
    Hanya app yang dipasang. Ibu bapa tekan Hidupkan → phone didaftar (IC + Kod Khas kad dalam phone).
    Server menghantar setiap hari sekolah pada masa yang ditetapkan admin. */
@@ -2136,24 +2146,38 @@ $("ntOffBtn").addEventListener("click", async () => {
 });
 const SHARE_SVG = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m8 7 4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
 const ADD_SVG = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>';
+/** Panduan pasang ikut phone/browser: iPhone (Safari), Samsung Internet, Chrome Android, atau browser dalam app lain. */
 function openIosSheet(){
   const step = (k, svg) => DC.rich(t(k, { i: "\u0001" })).replace("\u0001", svg || "");
-  $("iosSteps").innerHTML = [step("instIos1", SHARE_SVG), step("instIos2", ADD_SVG), step("instIos3")].map(x => `<li><span>${x}</span></li>`).join("");
-  $("iosNote").innerHTML = isSafari ? "" : DC.rich(t("instIosNote"));
+  const li = a => a.map(x => `<li><span>${x}</span></li>`).join("");
+  let tajuk = t("instGuideTitle"), langkah = "", nota = "", salin = false;
+  if (isInApp && !isIOS){ nota = DC.rich(t("instInApp")); salin = true; }
+  else if (isIOS){ tajuk = t("instIosTitle"); langkah = li([step("instIos1", SHARE_SVG), step("instIos2", ADD_SVG), step("instIos3")]);
+    if (!isSafari){ nota = DC.rich(t(isInApp ? "instInApp" : "instIosNote")); salin = true; } }
+  else if (isSamsung) langkah = li([step("instSam1"), step("instSam2"), step("instAnd3")]);
+  else langkah = li([step("instAnd1"), step("instAnd2"), step("instAnd3")]);
+  $("iosT").textContent = tajuk; $("iosSteps").innerHTML = langkah; $("iosSteps").hidden = !langkah;
+  $("iosNote").innerHTML = nota;
+  $("iosCopy").hidden = !salin; $("iosCopy").textContent = t("instCopy");
   $("iosSheet").hidden = false;
 }
+$("iosCopy").addEventListener("click", async () => {
+  const url = location.origin + location.pathname;
+  try { await navigator.clipboard.writeText(url); } catch (e){ try { prompt("", url); } catch (x){} }
+  $("iosCopy").textContent = t("instCopied");
+});
 $("iosClose").addEventListener("click", () => { $("iosSheet").hidden = true; });
 $("iosSheet").addEventListener("click", e => { if (e.target.id === "iosSheet") $("iosSheet").hidden = true; });
 $("instCard").addEventListener("click", async e => {
   const b = e.target.closest("[data-inst]"); if (!b) return;
-  if (b.dataset.inst === "no"){ store.set("dc_inst_hide", Date.now() + 7 * 86400000); renderInstall(); return; }
+  if (b.dataset.inst === "no"){ store.set("dc_inst_hide", hujungHari()); renderInstall(); return; }
   if (installEvt){
     installEvt.prompt();
     const r = await installEvt.userChoice.catch(() => null);
     installEvt = null;
     if (r && r.outcome === "accepted") store.set("dc_installed", 1);
     renderInstall();
-  } else if (isIOS) openIosSheet();
+  } else openIosSheet();
 });
 
 /* ---------- app di skrin utama (offline) ---------- */
@@ -2238,8 +2262,7 @@ $("apGo").addEventListener("click", async () => {
     if (r && r.outcome === "accepted") store.set("dc_installed", 1);
     tutupAppPop(3); renderInstall(); return;
   }
-  if (isIOS){ tutupAppPop(3); openIosSheet(); return; }
-  $("apHow").innerHTML = DC.rich(t("apHowAndroid")); $("apHow").hidden = false; $("apGo").hidden = true;
+  tutupAppPop(3); openIosSheet();
 });
 function mulaPopup(){
   let siap = false;

@@ -19,6 +19,7 @@
 | **v16** | (commit selepas v15) | v15 + **ibu bapa tukar Kod Khas sendiri** (telefon utama + PIN, kod unik, tidak disimpan dalam Sheet, lajur KOD IBU BAPA kuning untuk admin, menu Reset Kod Khas ibu bapa) |
 | **v17** | (commit selepas v16) | v16 + **notifikasi waktu balik** (Web Push tanpa Firebase, app dipasang sahaja, Isnin–Jumaat 3:15 PTG, nama anak & langkau yang tidak hadir, tetapan admin: masa/hari/tarikh cuti/teks/Hantar sekarang) |
 | **v18** | (commit selepas v17) | v17 + **cuti umum Selangor automatik** (kalendar cuti Malaysia Google, cuti ganti hari Ahad dianggarkan, boleh dimatikan) + **Jadual 30 hari** di admin (setiap hari: ✓ dihantar / ✕ cuti + sebab) |
+| **v19** | (commit selepas v18) | v18 + **jalur Pasang app sentiasa ada** di atas Kad Saya bila dibuka dalam browser (Nanti = hari ini sahaja) + panduan pasang ikut phone: Chrome Android, Samsung Internet, iPhone, dan browser dalam WhatsApp/Facebook (butang Salin link) |
 
 ## Kembali ke v7
 
