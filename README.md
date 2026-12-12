@@ -135,7 +135,7 @@ Warna kad ikut hari (boleh dimaklumkan kepada guard):
 
 ## Video panduan ibu bapa
 
-Ibu bapa yang buka portal kali pertama (tiada kad dalam phone) akan nampak **video panduan** (`assets/panduan.mp4`, ~3 minit, suara latar BM + sari kata) dahulu: pengenalan Kad Digital (kali pertama menggantikan kad bercetak), kelebihannya (lebih selamat, lebih mudah, lebih senang untuk semua) dan 9 langkah penggunaan. Mereka boleh tekan **Langkau**. Selepas langkau atau tamat, video tidak keluar lagi pada phone itu. Pautan **▶ Tonton video panduan ibu bapa** di bahagian atas portal untuk tonton semula.
+Ibu bapa yang buka portal kali pertama (tiada kad dalam phone) akan nampak **video panduan** (`assets/panduan.mp4`, ~3 minit, suara latar BM + sari kata) dahulu: pengenalan Kad Digital (kali pertama menggantikan kad bercetak), kelebihannya (lebih selamat, lebih mudah, lebih senang untuk semua) dan 10 langkah penggunaan (termasuk tanda anak tidak hadir hari ini). Mereka boleh tekan **Langkau**. Selepas langkau atau tamat, video tidak keluar lagi pada phone itu. Pautan **▶ Tonton video panduan ibu bapa** di bahagian atas portal untuk tonton semula.
 
 - Video tidak disimpan oleh service worker (dimuat dari rangkaian apabila ditonton sahaja).
 - Untuk tukar video: ganti `assets/panduan.mp4` (dan `assets/panduan-poster.jpg`) dengan fail baharu yang sama nama.
