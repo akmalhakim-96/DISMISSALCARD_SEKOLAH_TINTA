@@ -1525,9 +1525,10 @@ function platEditor(root, onSaved){
       <form class="prow pin-f" novalidate hidden><input class="pin-i" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">
         <button class="btn" type="submit" data-t="pinUnlock"></button></form>
       <small class="pl-f"></small></div>
-    <div class="pnew" hidden><label class="pn-l"></label>
-      <input class="pin-n" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password">
-      <small class="pn-h"></small></div>
+    <form class="pnew" novalidate hidden><label class="pn-l"></label>
+      <div class="prow"><input class="pin-n" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password">
+        <button class="btn" type="submit" data-t="pinCreate"></button></div>
+      <small class="pn-h"></small></form>
     <form class="prow pl-add" novalidate><input class="pl-i" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14" enterkeyhint="done">
       <button class="btn" type="submit" data-t="platAdd"></button></form>
     <div class="popen" hidden><span class="po-t"></span> <button class="link" type="button"></button></div>
@@ -1543,7 +1544,7 @@ function platEditor(root, onSaved){
     inp.placeholder = t("platPh"); pinIn.placeholder = pinNew.placeholder = t("pinPh");
     const m = mode(), boleh = m !== "locked";
     chips.innerHTML = (ctx ? ctx.plat : []).map(p => `<span class="pchip"${boleh ? "" : ' style="padding-inline-end:10px"'}>${esc(p)}${boleh ? `<button type="button" data-p="${esc(p)}" aria-label="${esc(t("platRemove", { p }))}">×</button>` : ""}</span>`).join("");
-    lockBox.hidden = m !== "locked"; newBox.hidden = m !== "new"; openBox.hidden = m !== "open"; form.hidden = m === "locked";
+    lockBox.hidden = m !== "locked"; newBox.hidden = m !== "new"; openBox.hidden = m !== "open"; form.hidden = m !== "open";
     q(".pl-n").textContent = t("pinLocked"); q(".pl-f").textContent = t("pinForgot"); q(".pl-tk").textContent = t("pinNewPhone");
     if (m !== "locked"){ q(".pin-f").hidden = true; q(".pl-tk").hidden = false; }
     q(".pn-l").textContent = t("pinNewLabel"); q(".pn-h").innerHTML = DC.rich(t("pinNewHint"));
@@ -1594,6 +1595,22 @@ function platEditor(root, onSaved){
       PINS[ctx.kod] = pin; simpanPins(); pinIn.value = "";
       if (Array.isArray(r.plat)) ctx.plat = r.plat;
       lastMsg = null; render(); say("ok", "pinOpen");
+      setTimeout(() => inp.focus(), 30);
+    } catch (e){ say("err", "platErr"); }
+    finally { busy = false; }
+  });
+  // Cipta PIN (butang sendiri): server simpan PIN tanpa ubah nombor pendaftaran
+  newBox.addEventListener("submit", async e => {
+    e.preventDefault(); if (busy || !ctx) return;
+    const pin = pinNew.value.trim();
+    if (!/^\d{4}$/.test(pin)){ say("err", "pinNeed"); pinNew.focus(); return; }
+    busy = true; say("info", "platSaving");
+    try {
+      const r = await hantar({ semakPin: true, pin });
+      if (!r.ok){ if (!salahPin(r)) say("err", "platErr"); return; }
+      PINS[ctx.kod] = pin; simpanPins(); pinNew.value = ""; ctx.pinAda = true; tandaPin(ctx.kod, true);
+      if (Array.isArray(r.plat)) ctx.plat = r.plat;
+      lastMsg = null; render(); say("ok", "pinCreated");
       setTimeout(() => inp.focus(), 30);
     } catch (e){ say("err", "platErr"); }
     finally { busy = false; }

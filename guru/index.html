@@ -414,6 +414,15 @@ document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",
 /* ---------- render ---------- */
 function allGroups(){ const ids=new Set(todayGroups.map(g=>g.id)); return todayGroups.concat(pending.filter(g=>g.date===today() && !ids.has(g.id))); }
 function groupNumber(){ return allGroups().reduce((m,g)=>Math.max(m,Number(g.number)||0),0)+1; }
+/* Nama pendek untuk WhatsApp: buang "BIN/BINTI ..." (nama bapa).
+   Jika dua murid dalam KELAS yang sama ada nama pendek yang sama -> guna nama penuh. */
+const pendek=n=>{ const m=String(n||"").trim().match(/^(.+?)\s+(BIN|BINTI|BT\.?|BTE|B\.|A\/L|A\/P|ANAK)\s+\S/i); return m?m[1].trim():String(n||"").trim(); };
+function namaMesej(k){
+  const sp=pendek(k.name); if(sp===String(k.name||"").trim()) return sp;
+  const kl=String(k.kelas||"").trim().toUpperCase(), up=sp.toUpperCase(), full=String(k.name).trim().toUpperCase();
+  const sama=murid.some(s=>String(s.kelas||"").trim().toUpperCase()===kl && String(s.nama||"").trim().toUpperCase()!==full && pendek(s.nama).toUpperCase()===up);
+  return sama?k.name:sp;
+}
 function messageText(){
   const items=resolved(); if(!items.length) return "";
   const head=`*Group ${groupNumber()}*\n`, ib=absentIb();
@@ -421,7 +430,7 @@ function messageText(){
   const lines=[]; let n=0;
   for(const it of items){
     if(!it.kids.length){ lines.push(`${++n}. (no. pendaftaran ${it.plate} tiada dalam data)`); continue; }
-    for(const k of it.kids){ if(kidState(it,k,ib)) continue; lines.push(`${++n}. ${k.name}${k.kelas?` (${k.kelas})`:""}`); }
+    for(const k of it.kids){ if(kidState(it,k,ib)) continue; lines.push(`${++n}. ${namaMesej(k)}${k.kelas?` (${k.kelas})`:""}`); }
   }
   return head+"\n"+lines.join("\n");
 }
