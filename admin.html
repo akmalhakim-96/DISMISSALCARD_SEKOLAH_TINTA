@@ -71,6 +71,17 @@ input:focus,textarea:focus,select:focus{outline:3px solid var(--cyan);outline-of
 .msg.err{background:var(--red-bg);color:#6b1a1f}
 .msg.ok{background:var(--green-bg);color:#17401a}
 .msg.info{background:#eaf1ff;color:#1b2d6b}
+.ntauto{display:flex;gap:8px;align-items:flex-start;font-weight:500;margin-top:12px;line-height:1.45}
+.ntauto input{width:18px;height:18px;margin:2px 0 0;flex:none}
+.ntjd{margin-top:12px;border:1px solid #e3e7ef;border-radius:12px;padding:8px 12px}
+.ntjd summary{cursor:pointer;font-weight:700;font-size:14px;padding:4px 0}
+.ntjd table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+.ntjd td{padding:5px 6px;border-top:1px solid #eef1f6;vertical-align:top}
+.ntjd td:first-child{white-space:nowrap;width:1%;color:#556}
+.ntjd tr.y td:last-child{color:#17401a;font-weight:600}
+.ntjd tr.n td:last-child{color:#8a1c24}
+.ntjd tr.x td{color:#99a}
+.ntjd tr.hi td{background:#fffbe6}
 .login{max-width:420px;margin:60px auto}
 .logoBox{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
 .lprev{width:150px;height:110px;border-radius:14px;background:repeating-conic-gradient(#eef1f8 0 25%,#fff 0 50%) 0/18px 18px;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden}
@@ -260,6 +271,12 @@ body.pvOpen{overflow:hidden}
     <label for="ntCuti">Tarikh cuti (tiada notifikasi) — satu tarikh atau julat setiap baris</label>
     <textarea id="ntCuti" rows="4" placeholder="20/03/2027&#10;24/05/2027 - 07/06/2027"></textarea>
     <div class="msg info" id="ntCutiSt" style="margin-top:6px"></div>
+    <label class="ntauto"><input type="checkbox" id="ntAuto" checked><span>Ikut <b>cuti umum <span id="ntNegeri">Selangor</span></b> secara automatik (dari kalendar cuti Malaysia Google — cuti sekolah KPM tetap perlu dimasukkan di atas)</span></label>
+    <div class="d" id="ntAutoSt" style="margin:4px 0 0;font-size:12.5px"></div>
+    <details class="ntjd" id="ntJdBox" open>
+      <summary>📅 Jadual 30 hari akan datang</summary>
+      <div id="ntJadual"></div>
+    </details>
     <label for="ntTajuk">Tajuk notifikasi</label>
     <input id="ntTajuk" maxlength="80">
     <label for="ntIsi">Isi notifikasi — <code>{nama}</code> = nama anak (contoh: ALI &amp; SITI)</label>
@@ -573,21 +590,22 @@ function ntIsi(n){
   const hari = Array.isArray(n.hari) ? n.hari : [1, 2, 3, 4, 5];
   $("ntHari").querySelectorAll("input").forEach(i => { i.checked = hari.indexOf(Number(i.value)) >= 0; });
   $("ntCuti").value = n.cuti || ""; $("ntTajuk").value = n.tajuk || ""; $("ntIsi").value = n.isi || "";
+  $("ntAuto").checked = n.cutiAuto !== false;
   ntStatus();
 }
 function ntBaca(){
   return { aktif: document.querySelector("input[name=ntAktif]:checked").value === "1", masa: $("ntMasa").value || "15:15",
     hari: [...$("ntHari").querySelectorAll("input:checked")].map(i => Number(i.value)),
-    cuti: $("ntCuti").value.trim(), tajuk: $("ntTajuk").value.trim(), isi: $("ntIsi").value.trim() };
+    cuti: $("ntCuti").value.trim(), cutiAuto: $("ntAuto").checked, tajuk: $("ntTajuk").value.trim(), isi: $("ntIsi").value.trim() };
 }
 function ntJulat(teks){
   const tkh = s => { s = s.trim(); let m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/); if (m) return m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0");
     m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? s : ""; };
-  let ok = 0, salah = [];
+  let ok = 0, salah = [], julat = [];
   teks.split(/[\n,;]+/).forEach(b => { b = b.trim(); if (!b) return;
     const p = b.split(/\s*(?:-|–|hingga|sampai|to)\s+|\s+(?:-|–)\s*/i);
-    if (tkh(p[0]) && (!p[1] || tkh(p[1]))) ok++; else salah.push(b); });
-  return { ok, salah };
+    if (tkh(p[0]) && (!p[1] || tkh(p[1]))){ ok++; const a = tkh(p[0]), z = p[1] ? tkh(p[1]) : a; julat.push(a <= z ? [a, z] : [z, a]); } else salah.push(b); });
+  return { ok, salah, julat };
 }
 function ntStatus(){
   const n = ntBaca(), j = ntJulat(n.cuti);
@@ -601,10 +619,36 @@ function ntStatus(){
   if (NT_INFO.jam === false) st += "<br>⚠ Belum disediakan: dalam Sheet, menu 🚗 Dismissal Card → 🔔 Sediakan notifikasi waktu balik.";
   if (NT_INFO.terakhir) st += "<br>Terakhir dihantar: " + escH(NT_INFO.terakhir);
   $("ntSt").className = "msg " + (n.aktif && NT_INFO.jam !== false ? "ok" : "info"); $("ntSt").innerHTML = st;
+  if (NT_INFO.negeri) $("ntNegeri").textContent = NT_INFO.negeri;
+  const cu = Array.isArray(NT_INFO.cutiUmum) ? NT_INFO.cutiUmum : null;
+  $("ntAutoSt").textContent = !n.cutiAuto ? "Dimatikan: notifikasi tetap dihantar pada cuti umum melainkan tarikh itu disenaraikan di atas."
+    : cu ? (NT_INFO.cutiUmumInfo || "") + (cu.length ? "" : " (tiada cuti umum dalam 70 hari akan datang)")
+    : "Senarai cuti umum akan dipaparkan selepas Code.gs terkini di-deploy.";
+  ntJadual(n, j.julat, cu || []);
+}
+/** Jadual 30 hari: kira dari tetapan dalam borang (belum disimpan pun dikira) */
+function ntJadual(n, julat, cu){
+  const f = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const HP = ["Aha", "Isn", "Sel", "Rab", "Kha", "Jum", "Sab"], BL = ["Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ogo", "Sep", "Okt", "Nov", "Dis"];
+  const ikut = {}; cu.forEach(x => { ikut[x.d] = x; });
+  const [h, m] = n.masa.split(":").map(Number), masa = ((h % 12) || 12) + ":" + String(m).padStart(2, "0") + (h < 12 ? " PG" : " PTG");
+  const kini = new Date(); let baris = "", hantar = 0;
+  for (let i = 0; i < 30; i++){
+    const d = new Date(kini.getFullYear(), kini.getMonth(), kini.getDate() + i), k = f(d), u = d.getDay() || 7;
+    let kls, teks;
+    if (!n.aktif){ kls = "x"; teks = "– Notifikasi dimatikan"; }
+    else if (n.hari.indexOf(u) < 0){ kls = "x"; teks = "– Bukan hari dipilih"; }
+    else if (julat.some(r => k >= r[0] && k <= r[1])){ kls = "n"; teks = "✕ Cuti (senarai di atas)"; }
+    else if (n.cutiAuto && ikut[k]){ kls = "n"; teks = "✕ Cuti umum: " + escH(ikut[k].n) + (ikut[k].t ? " (tarikh belum pasti)" : ""); }
+    else { kls = "y"; teks = "✓ Dihantar " + masa; hantar++; }
+    baris += `<tr class="${kls}${i === 0 ? " hi" : ""}"><td>${HP[d.getDay()]} ${d.getDate()} ${BL[d.getMonth()]}${i === 0 ? " (hari ini)" : ""}</td><td>${teks}</td></tr>`;
+  }
+  $("ntJadual").innerHTML = `<div class="d" style="margin:4px 0 0;font-size:12.5px">${hantar} hari notifikasi dalam 30 hari akan datang.</div><table>${baris}</table>`;
 }
 ["ntMasa", "ntCuti", "ntTajuk", "ntIsi"].forEach(id => $(id).addEventListener("input", ntStatus));
 document.querySelectorAll("input[name=ntAktif]").forEach(r => r.addEventListener("change", ntStatus));
 $("ntHari").addEventListener("change", ntStatus);
+$("ntAuto").addEventListener("change", ntStatus);
 $("ntNow").addEventListener("click", async () => {
   if (dirty){ alert("Simpan perubahan dahulu."); return; }
   if (!confirm("Hantar notifikasi waktu balik SEKARANG kepada semua phone berdaftar?")) return;

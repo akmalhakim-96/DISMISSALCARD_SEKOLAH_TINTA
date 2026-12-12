@@ -18,6 +18,7 @@
 | **v15** | (commit selepas v14) | v14 + **telefon utama PIN** (butang Cipta PIN, hanya phone pencipta nampak Tambah) + nama pendek dalam mesej WhatsApp guru + **popup pasang app** selepas video, dikawal admin (Hidup / Ikut tarikh / Mati) + gambar Langkah 2 video dikemas kini + butang **Tidak hadir / Hadir semula terus pada Kad Digital** |
 | **v16** | (commit selepas v15) | v15 + **ibu bapa tukar Kod Khas sendiri** (telefon utama + PIN, kod unik, tidak disimpan dalam Sheet, lajur KOD IBU BAPA kuning untuk admin, menu Reset Kod Khas ibu bapa) |
 | **v17** | (commit selepas v16) | v16 + **notifikasi waktu balik** (Web Push tanpa Firebase, app dipasang sahaja, Isnin–Jumaat 3:15 PTG, nama anak & langkau yang tidak hadir, tetapan admin: masa/hari/tarikh cuti/teks/Hantar sekarang) |
+| **v18** | (commit selepas v17) | v17 + **cuti umum Selangor automatik** (kalendar cuti Malaysia Google, cuti ganti hari Ahad dianggarkan, boleh dimatikan) + **Jadual 30 hari** di admin (setiap hari: ✓ dihantar / ✕ cuti + sebab) |
 
 ## Kembali ke v7
 

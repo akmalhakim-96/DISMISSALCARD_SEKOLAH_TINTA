@@ -1741,7 +1741,7 @@ function semakPlat() {
    ========================================================= */
 const TAB_LANGGAN = 'LANGGANAN NOTIFIKASI';
 const NOTIS_ASAL = {
-  aktif: true, masa: '15:15', hari: [1, 2, 3, 4, 5], cuti: '',
+  aktif: true, masa: '15:15', hari: [1, 2, 3, 4, 5], cuti: '', cutiAuto: true,
   tajuk: '🚗 Waktu balik — sediakan Kad Digital',
   isi: 'Sediakan Kad Digital {nama} atau letakkan Dismissal Card di dashboard kereta. Tekan untuk buka kad.'
 };
@@ -1770,7 +1770,7 @@ function simpanNotisCfg_(n) {
   const masa = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(n.masa || '')) ? String(n.masa) : NOTIS_ASAL.masa;
   const hari = (Array.isArray(n.hari) ? n.hari : []).map(Number).filter((x, i, a) => x >= 1 && x <= 7 && a.indexOf(x) === i).sort();
   const c = {
-    aktif: n.aktif !== false, masa: masa, hari: hari,
+    aktif: n.aktif !== false, masa: masa, hari: hari, cutiAuto: n.cutiAuto !== false,
     cuti: teks_(n.cuti, 1500).trim(),
     tajuk: teks_(n.tajuk, 80).trim() || NOTIS_ASAL.tajuk,
     isi: teks_(n.isi, 240).trim() || NOTIS_ASAL.isi
@@ -1786,6 +1786,9 @@ function notisAdmin_() {
   c.cutiSah = julatCuti_(c.cuti).length;
   try { c.telefon = bacaLanggan_().length; } catch (e) { c.telefon = 0; }
   c.terakhir = propV_('NOTIS_TERAKHIR_INFO');
+  c.negeri = NEGERI_SEKOLAH;
+  const hari = hariIni_(), had = Utilities.formatDate(new Date(Date.now() + 70 * 86400000), TZ, 'yyyy-MM-dd');
+  try { c.cutiUmum = cutiUmum_(false).filter(x => x.d >= hari && x.d <= had); c.cutiUmumInfo = propV_('CUTI_UMUM_INFO'); } catch (e) { c.cutiUmum = []; }
   try { c.jam = ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'semakNotisWaktuBalik'); } catch (e) { c.jam = null; }
   return c;
 }
@@ -1958,7 +1961,84 @@ function namaHari_(h) { return (h || []).map(x => HARI_NAMA[x]).join(', ') || 't
 function hariSekolahIni_(cfg, kini) {
   const hari = Number(Utilities.formatDate(kini, TZ, 'u')), tkh = Utilities.formatDate(kini, TZ, 'yyyy-MM-dd');
   if ((cfg.hari || []).indexOf(hari) < 0) return false;
-  return !julatCuti_(cfg.cuti).some(j => tkh >= j[0] && tkh <= j[1]);
+  if (julatCuti_(cfg.cuti).some(j => tkh >= j[0] && tkh <= j[1])) return false;
+  if (cfg.cutiAuto !== false && cutiUmum_(false).some(x => x.d === tkh)) return false;
+  return true;
+}
+
+/* ---------- Cuti umum automatik (kalendar cuti Malaysia Google, ICS awam) ----------
+   Hanya cuti umum yang berkuat kuasa di NEGERI_SEKOLAH (atau seluruh negara). Cuti yang jatuh hari Ahad
+   diberi "cuti ganti (anggaran)" pada hari bekerja seterusnya. Dimuat semula sekali sehari; jika gagal,
+   senarai terakhir digunakan. Cuti sekolah KPM tiada dalam kalendar ini: masukkan dalam Tarikh cuti. */
+const NEGERI_SEKOLAH = 'Selangor';
+const ICS_CUTI = 'https://calendar.google.com/calendar/ical/en.malaysia%23holiday%40group.v.calendar.google.com/public/basic.ics';
+let _cutiUmum = null;
+function cutiUmum_(paksa) {
+  if (_cutiUmum && !paksa) return _cutiUmum;
+  let c = null;
+  try { c = JSON.parse(propV_('CUTI_UMUM') || 'null'); } catch (e) { c = null; }
+  if (c && !paksa && Date.now() - c.t < 20 * 3600000) return (_cutiUmum = c.s);
+  try {
+    const r = UrlFetchApp.fetch(ICS_CUTI, { muteHttpExceptions: true });
+    if (r.getResponseCode() === 200) {
+      const s = cutiDariIcs_(r.getContentText(), NEGERI_SEKOLAH);
+      if (s.length) {
+        const props = PropertiesService.getScriptProperties();
+        props.setProperty('CUTI_UMUM', JSON.stringify({ t: Date.now(), s: s }));
+        props.setProperty('CUTI_UMUM_INFO', 'Dikemas kini ' + Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm') + ' · ' + s.length + ' hari cuti umum ' + NEGERI_SEKOLAH);
+        return (_cutiUmum = s);
+      }
+    }
+    console.warn('Kalendar cuti: HTTP ' + r.getResponseCode());
+  } catch (e) { console.warn('Kalendar cuti: ' + e); }
+  return (_cutiUmum = c ? c.s : []);
+}
+/** ICS → [{ d:'yyyy-MM-dd', n:'nama', t?:1 (tentatif), g?:1 (cuti ganti anggaran) }] dari semalam hingga ±400 hari. */
+function cutiDariIcs_(ics, negeri) {
+  const baris = String(ics).replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '').split(/\r?\n/);
+  const nyah = v => String(v || '').replace(/\\n/gi, '\n').replace(/\\([,;\\])/g, '$1');
+  const tkh = v => { const m = String(v).match(/(\d{4})(\d{2})(\d{2})/); return m ? m[1] + '-' + m[2] + '-' + m[3] : ''; };
+  const tambah = (d, n) => { const x = new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10) + n)); return x.toISOString().slice(0, 10); };
+  const mula = tambah(hariIni_(), -1), akhir = tambah(hariIni_(), 400);
+  const ikut = {};
+  let ev = null;
+  baris.forEach(l => {
+    if (l === 'BEGIN:VEVENT') { ev = {}; return; }
+    if (l === 'END:VEVENT') {
+      if (ev && ev.mula) {
+        const desc = nyah(ev.desc), nama = nyah(ev.nama).replace(/\s*\((regional holiday|tentative)\)/gi, '').trim();
+        const tentatif = /tentative/i.test(ev.nama + ' ' + desc);
+        const umum = /^Public holiday/i.test(desc.trim());
+        const m = desc.match(/Public holiday in ([^\n]+)/i);
+        const kena = umum && (!m || m[1].split(/\s*,\s*/).some(x => x.trim().toLowerCase() === negeri.toLowerCase()));
+        if (kena) {
+          const tamat = ev.tamat || tambah(ev.mula, 1);
+          for (let d = ev.mula; d < tamat; d = tambah(d, 1)) {
+            if (d < mula || d > akhir) continue;
+            if (!ikut[d]) ikut[d] = { d: d, n: nama };
+            else if (ikut[d].n.indexOf(nama) < 0) ikut[d].n += ' / ' + nama;
+            if (tentatif) ikut[d].t = 1;
+          }
+        }
+      }
+      ev = null; return;
+    }
+    if (!ev) return;
+    const i = l.indexOf(':'); if (i < 0) return;
+    const k = l.slice(0, i).split(';')[0].toUpperCase(), v = l.slice(i + 1);
+    if (k === 'DTSTART') ev.mula = tkh(v);
+    else if (k === 'DTEND') ev.tamat = tkh(v);
+    else if (k === 'SUMMARY') ev.nama = v;
+    else if (k === 'DESCRIPTION') ev.desc = v;
+  });
+  // Cuti jatuh hari Ahad → cuti ganti pada hari bekerja seterusnya yang bukan cuti (anggaran; sahkan dengan pengumuman rasmi)
+  Object.keys(ikut).sort().forEach(d => {
+    if (new Date(d + 'T00:00:00Z').getUTCDay() !== 0 || ikut[d].g) return;
+    let g = tambah(d, 1);
+    while (ikut[g] || new Date(g + 'T00:00:00Z').getUTCDay() === 0 || new Date(g + 'T00:00:00Z').getUTCDay() === 6) g = tambah(g, 1);
+    ikut[g] = { d: g, n: 'Cuti ganti ' + ikut[d].n + ' (anggaran)', g: 1 };
+  });
+  return Object.keys(ikut).sort().map(d => ikut[d]);
 }
 /** Dijalankan oleh jam setiap 5 minit. Hantar sekali sehari bila masa tiba (dalam 60 minit selepasnya). */
 function semakNotisWaktuBalik() {

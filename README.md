@@ -139,6 +139,10 @@ Ibu bapa yang **pasang app** nampak kad **🔔 Peringatan waktu balik** dalam Ka
 
 **Laman admin → 7. Notifikasi waktu balik:** Hidup / Mati, masa, hari, **tarikh cuti** (satu tarikh atau julat setiap baris, contoh `24/05/2027 - 07/06/2027`), tajuk dan isi (`{nama}` = nama anak), status (bilangan phone, terakhir dihantar) dan butang **📣 Hantar sekarang kepada semua** (contoh balik awal).
 
+**Cuti umum automatik:** kotak **Ikut cuti umum Selangor secara automatik** (asal: hidup). Code.gs membaca kalendar awam *Holidays in Malaysia* Google (`calendar.google.com/.../basic.ics`) sekali sehari, simpan dalam Script Properties `CUTI_UMUM`, dan hanya ambil cuti umum seluruh negara atau yang menyenaraikan Selangor (tukar `NEGERI_SEKOLAH` dalam Code.gs jika perlu). Cuti yang jatuh hari Ahad diberi cuti ganti hari bekerja seterusnya (tanda *anggaran*). Jika kalendar gagal dibaca, senarai terakhir digunakan. **Cuti sekolah KPM tiada dalam kalendar ini** — masukkan dalam Tarikh cuti. Cuti Hari Keputeraan Sultan Selangor (11 Dis) juga tiada dalam kalendar Google; masukkan sendiri.
+
+**Jadual 30 hari:** di bawah tarikh cuti, setiap hari 30 hari akan datang dipaparkan: ✓ Dihantar (masa), ✕ Cuti (senarai admin), ✕ Cuti umum: nama, atau – Bukan hari dipilih / dimatikan. Dikira terus daripada borang, jadi boleh semak sebelum tekan Simpan.
+
 ### Ibu bapa tukar Kod Khas sendiri
 
 Sekolah beri Kod Khas pertama. Ibu bapa yang sudah **cipta PIN** (telefon utama) boleh tekan **🔑 Tukar Kod Khas** dalam Kad Saya (bawah *Kereta pengambil*):
