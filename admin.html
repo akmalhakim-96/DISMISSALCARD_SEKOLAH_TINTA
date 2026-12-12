@@ -27,7 +27,7 @@ header a,header button.out{color:#fff;font:inherit;font-size:13px;font-weight:70
 .card h2 .n{width:28px;height:28px;border-radius:50%;background:var(--navy);color:var(--yellow);font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .card p.d{margin:-6px 0 0;font-size:13px;color:var(--muted);line-height:1.5}
 label{font-size:13px;font-weight:700;display:block;margin-bottom:6px}
-input[type=text],input[type=password],textarea,select{width:100%;border:1.5px solid #c9d2ea;border-radius:10px;padding:10px 12px;font:inherit;font-size:15px;color:var(--ink);background:#fafbff}
+input[type=text],input[type=password],input[type=time],input[type=date],input:not([type]),textarea,select{width:100%;border:1.5px solid #c9d2ea;border-radius:10px;padding:10px 12px;font:inherit;font-size:15px;color:var(--ink);background:#fafbff}
 textarea{min-height:64px;resize:vertical;line-height:1.45}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{border:1.5px solid #c9d2ea;background:#eef3ff;color:#0a3fd0;border-radius:999px;padding:5px 11px;font:700 13px ui-monospace,Menlo,Consolas,monospace;cursor:pointer}
@@ -244,6 +244,33 @@ body.pvOpen{overflow:hidden}
     <div class="msg info" id="popSt"></div>
     <p class="d" style="margin:0">Pautan <b>▶ Tonton video panduan</b> dan kad <b>Pasang app</b> dalam Kad Saya sentiasa ada walaupun popup dimatikan. Perubahan berkuat kuasa dalam masa ±10 minit selepas Simpan.</p>
   </section>
+
+  <!-- 7. Notifikasi waktu balik -->
+  <section class="card" id="ntSec">
+    <h2><span class="n">7</span>Notifikasi waktu balik</h2>
+    <p class="d">Ibu bapa yang <b>pasang app</b> dan tekan <b>🔔 Hidupkan peringatan</b> dalam Kad Saya akan dapat notifikasi di phone setiap hari sekolah pada masa di bawah: sediakan Kad Digital atau letak kad di dashboard. Tekan notifikasi → Kad Digital terus dibuka. Anak yang ditanda <b>tidak hadir</b> tidak disebut; jika semua anak tidak hadir, tiada notifikasi.</p>
+    <div class="radio" role="radiogroup" aria-label="Notifikasi waktu balik">
+      <label><input type="radio" name="ntAktif" value="1" checked> Hidup</label>
+      <label><input type="radio" name="ntAktif" value="0"> Mati</label>
+    </div>
+    <div class="row">
+      <div><label for="ntMasa">Masa notifikasi</label><input type="time" id="ntMasa" value="15:15" step="300"></div>
+      <div><label>Hari</label><div class="radio" id="ntHari"></div></div>
+    </div>
+    <label for="ntCuti">Tarikh cuti (tiada notifikasi) — satu tarikh atau julat setiap baris</label>
+    <textarea id="ntCuti" rows="4" placeholder="20/03/2027&#10;24/05/2027 - 07/06/2027"></textarea>
+    <div class="msg info" id="ntCutiSt" style="margin-top:6px"></div>
+    <label for="ntTajuk">Tajuk notifikasi</label>
+    <input id="ntTajuk" maxlength="80">
+    <label for="ntIsi">Isi notifikasi — <code>{nama}</code> = nama anak (contoh: ALI &amp; SITI)</label>
+    <textarea id="ntIsi" rows="3" maxlength="240"></textarea>
+    <div class="msg info" id="ntSt"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <button class="btn ghost" id="ntNow" type="button">📣 Hantar sekarang kepada semua</button>
+    </div>
+    <div class="msg" id="ntMsg" hidden></div>
+    <p class="d" style="margin:8px 0 0"><b>Sekali sahaja:</b> dalam Google Sheet, menu <b>🚗 Dismissal Card → 🔔 Sediakan notifikasi waktu balik</b> (beri kebenaran). Notifikasi keluar dalam lingkungan masa itu hingga ±5 minit selepasnya. Senarai phone berdaftar dalam tab <b>LANGGANAN NOTIFIKASI</b>.</p>
+  </section>
 </div>
 
 <!-- ===== PRATONTON LANGSUNG ===== -->
@@ -444,6 +471,7 @@ function openEditor(cfg){
   { const pp = CFG.popup || {}; const md = ["on", "auto", "off"].indexOf(pp.mode) >= 0 ? pp.mode : "on";
     document.querySelector(`input[name=popMode][value="${md}"]`).checked = true;
     $("popMula").value = pp.mula || ""; $("popTamat").value = pp.tamat || ""; popStatus(); }
+  ntIsi(CFG.notis);
   loadCurrentLogo(m);
   EM_ASAL = CFG.emailAsal || EM_ASAL;
   setEmail(CFG.email || EM_ASAL);
@@ -465,6 +493,7 @@ function readForm(){
     text, terms: readTerms().filter(t => t.en || t.ms || t.ar).map(t => ({ en: t.en, ms: t.ms, ar: t.ar })),
     address: $("address").value.trim(),
     popup: { mode: document.querySelector("input[name=popMode]:checked").value, mula: $("popMula").value, tamat: $("popTamat").value },
+    notis: ntBaca(),
     email: readEmail()
   };
 }
@@ -533,6 +562,60 @@ $("emTest").addEventListener("click", async () => {
 function updateCardPrev(){
   $("cardPrev").textContent = (($("cardTitle").value.trim() || DC.DEFAULTS.cardTitle) + " " + ($("year").value.trim() || DC.DEFAULTS.year)).toUpperCase();
 }
+/* ---------- notifikasi waktu balik ---------- */
+const NT_HARI = ["", "Isn", "Sel", "Rab", "Kha", "Jum", "Sab", "Aha"];
+$("ntHari").innerHTML = [1, 2, 3, 4, 5, 6, 7].map(h => `<label style="padding:8px 10px"><input type="checkbox" value="${h}"> ${NT_HARI[h]}</label>`).join("");
+let NT_INFO = {};
+function ntIsi(n){
+  n = n || {}; NT_INFO = n;
+  document.querySelector(`input[name=ntAktif][value="${n.aktif === false ? 0 : 1}"]`).checked = true;
+  $("ntMasa").value = n.masa || "15:15";
+  const hari = Array.isArray(n.hari) ? n.hari : [1, 2, 3, 4, 5];
+  $("ntHari").querySelectorAll("input").forEach(i => { i.checked = hari.indexOf(Number(i.value)) >= 0; });
+  $("ntCuti").value = n.cuti || ""; $("ntTajuk").value = n.tajuk || ""; $("ntIsi").value = n.isi || "";
+  ntStatus();
+}
+function ntBaca(){
+  return { aktif: document.querySelector("input[name=ntAktif]:checked").value === "1", masa: $("ntMasa").value || "15:15",
+    hari: [...$("ntHari").querySelectorAll("input:checked")].map(i => Number(i.value)),
+    cuti: $("ntCuti").value.trim(), tajuk: $("ntTajuk").value.trim(), isi: $("ntIsi").value.trim() };
+}
+function ntJulat(teks){
+  const tkh = s => { s = s.trim(); let m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/); if (m) return m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0");
+    m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? s : ""; };
+  let ok = 0, salah = [];
+  teks.split(/[\n,;]+/).forEach(b => { b = b.trim(); if (!b) return;
+    const p = b.split(/\s*(?:-|–|hingga|sampai|to)\s+|\s+(?:-|–)\s*/i);
+    if (tkh(p[0]) && (!p[1] || tkh(p[1]))) ok++; else salah.push(b); });
+  return { ok, salah };
+}
+function ntStatus(){
+  const n = ntBaca(), j = ntJulat(n.cuti);
+  $("ntCutiSt").className = "msg " + (j.salah.length ? "err" : "info");
+  $("ntCutiSt").textContent = j.salah.length ? "✕ Tidak difahami: " + j.salah.join(" | ") + " (guna format 20/03/2027 atau 20/03/2027 - 28/03/2027)"
+    : (j.ok ? j.ok + " tarikh / julat cuti." : "Tiada tarikh cuti.");
+  const [h, m] = n.masa.split(":").map(Number), masa = ((h % 12) || 12) + ":" + String(m).padStart(2, "0") + (h < 12 ? " PG" : " PTG");
+  const hari = n.hari.map(x => NT_HARI[x]).join(", ") || "tiada hari";
+  let st = n.aktif ? "✅ Notifikasi <b>HIDUP</b>: " + hari + ", " + masa : "⏸ Notifikasi <b>DIMATIKAN</b>";
+  if (typeof NT_INFO.telefon === "number") st += " · <b>" + NT_INFO.telefon + "</b> phone berdaftar";
+  if (NT_INFO.jam === false) st += "<br>⚠ Belum disediakan: dalam Sheet, menu 🚗 Dismissal Card → 🔔 Sediakan notifikasi waktu balik.";
+  if (NT_INFO.terakhir) st += "<br>Terakhir dihantar: " + escH(NT_INFO.terakhir);
+  $("ntSt").className = "msg " + (n.aktif && NT_INFO.jam !== false ? "ok" : "info"); $("ntSt").innerHTML = st;
+}
+["ntMasa", "ntCuti", "ntTajuk", "ntIsi"].forEach(id => $(id).addEventListener("input", ntStatus));
+document.querySelectorAll("input[name=ntAktif]").forEach(r => r.addEventListener("change", ntStatus));
+$("ntHari").addEventListener("change", ntStatus);
+$("ntNow").addEventListener("click", async () => {
+  if (dirty){ alert("Simpan perubahan dahulu."); return; }
+  if (!confirm("Hantar notifikasi waktu balik SEKARANG kepada semua phone berdaftar?")) return;
+  const m = $("ntMsg"); busy($("ntNow"), true, "Menghantar…");
+  try {
+    const d = await api("notisSekarang");
+    m.hidden = false; m.className = "msg ok"; m.textContent = "✓ Dihantar ke " + d.n + " phone" + (d.langkau ? " (" + d.langkau + " dilangkau: semua anak tidak hadir)" : "") + ".";
+    if (d.config) ntIsi(d.config.notis);
+  } catch (err){ m.hidden = false; m.className = "msg err"; m.textContent = "✕ " + err.message; }
+  finally { busy($("ntNow"), false); }
+});
 /* ---------- popup ibu bapa: status ---------- */
 function popStatus(){
   const md = document.querySelector("input[name=popMode]:checked").value, a = $("popMula").value, b = $("popTamat").value;
@@ -561,7 +644,7 @@ $("btnSave").addEventListener("click", async () => {
     await autoTerjemah();
     $("btnSave").innerHTML = '<span class="spin"></span>Menyimpan…';
     const d = await api("save", { config: readForm() });
-    CFG = d.config; dirty = false; pvSend();
+    CFG = d.config; dirty = false; pvSend(); if (CFG.notis){ NT_INFO = CFG.notis; ntStatus(); }
     $("saveSt").textContent = "✓ Disimpan. Portal dikemas kini dalam masa ±1 minit.";
   } catch (err){ $("saveSt").textContent = "✕ " + err.message; }
   finally { busy($("btnSave"), false); }

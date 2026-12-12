@@ -439,6 +439,16 @@ html.pv #instCard{display:none!important}
 /* ===== Pasang app ===== */
 .inst{display:flex;gap:12px;align-items:center;padding:14px;border-radius:18px;background:linear-gradient(135deg,#eaf1ff,#f5f0ff);border:1.5px solid #d6e0fb}
 .inst[hidden]{display:none}
+.ntc{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:18px;background:#fff8e6;border:1.5px solid #f1d58a}
+.ntc[hidden]{display:none}
+.ntc b{color:var(--navy);font-size:14.5px}
+.ntc p{margin:0;font-size:12.5px;color:#5b4a12;line-height:1.45}
+.ntc.on{background:#eefaf2;border-color:#a8dcb9}.ntc.on p{color:#1f5a35;font-weight:700}
+.ntb{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ntb .btn{min-height:40px;padding:8px 16px;font-size:14px;width:auto;flex:1 1 auto;margin:0}
+.ntb .link{padding:8px 10px}
+.ntm:empty{display:none}
+.ntm{font-size:12.5px;font-weight:700;line-height:1.45}.ntm.err{color:var(--red-ink)}.ntm.ok{color:#1f6b3c}
 .inst img{width:54px;height:54px;border-radius:14px;background:#fff;box-shadow:0 4px 12px rgba(10,63,208,.15);flex-shrink:0}
 .inst .tx{flex:1;min-width:0}
 .inst b{display:block;color:var(--navy);font-size:14.5px;line-height:1.3}
@@ -637,7 +647,7 @@ html.pv #instCard{display:none!important}
       <img class="ap-ic" src="assets/icon-192.png" alt="">
       <h3 id="apTtl" data-t="apTitle"></h3>
       <p class="ap-d" data-t="apText"></p>
-      <ul><li><span class="e">⚡</span><span data-t="apP1"></span></li><li><span class="e">🚗</span><span data-t="apP2"></span></li><li><span class="e">📶</span><span data-t="apP3"></span></li></ul>
+      <ul><li><span class="e">⚡</span><span data-t="apP1"></span></li><li><span class="e">🚗</span><span data-t="apP2"></span></li><li><span class="e">📶</span><span data-t="apP3"></span></li><li><span class="e">🔔</span><span data-t="apP4"></span></li></ul>
       <p class="ap-how" id="apHow" hidden></p>
       <button class="btn" id="apGo" type="button" data-t="apBtn"></button>
       <button class="ap-later" id="apLater" type="button" data-t="instLater"></button>
@@ -684,6 +694,14 @@ html.pv #instCard{display:none!important}
       <img src="assets/icon-192.png" alt="">
       <div class="tx"><b data-t="instTitle"></b><p data-t="instText"></p></div>
       <div class="bt"><button class="go" type="button" data-inst="go" data-t="instBtn"></button><button class="no" type="button" data-inst="no" data-t="instLater"></button></div>
+    </div>
+    <div class="ntc" id="notisCard" hidden>
+      <b data-t="ntTitle"></b>
+      <p id="ntTxt"></p>
+      <div class="ntb"><button class="btn" id="ntOnBtn" type="button" data-t="ntOn"></button>
+        <button class="btn ghost" id="ntTestBtn" type="button" data-t="ntTest" hidden></button>
+        <button class="link" id="ntOffBtn" type="button" data-t="ntOff" hidden></button></div>
+      <div class="ntm" id="ntMsg" aria-live="polite"></div>
     </div>
     <div class="w-note" id="wChecked"></div>
     <div class="w-note" data-t="wOneDevice"></div>
@@ -1447,6 +1465,7 @@ function renderWallet(){
   const days = last ? Math.floor((Date.now() - last) / 86400000) : 0;
   $("wOld").hidden = days < OLD_DAYS; $("wOld").textContent = t("wOld", { d: days });
   renderInstall();
+  renderNotis(); notisSync();
 }
 function showWallet(){
   addMode = false;
@@ -2029,6 +2048,92 @@ function renderInstall(){
   const can = !isStandalone() && !store.get("dc_installed") && Date.now() > hideUntil && (installEvt || isIOS);
   $("instCard").hidden = !can;
 }
+/* ---------- Notifikasi waktu balik (Web Push) ----------
+   Hanya app yang dipasang. Ibu bapa tekan Hidupkan → phone didaftar (IC + Kod Khas kad dalam phone).
+   Server menghantar setiap hari sekolah pada masa yang ditetapkan admin. */
+var notisSub = null, notisBusy = false, notisSyncT = null;
+const notisBoleh = () => !PREVIEW && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && location.protocol === "https:";
+const notisCfg = () => (CFG.notis && CFG.notis.aktif && CFG.notis.kunci) ? CFG.notis : null;
+const notisKad = () => { const o = [], dah = {}; wallet.filter(usable).forEach(k => { const s = k.ic + ":" + k.kod; if (!dah[s]){ dah[s] = 1; o.push({ ic: k.ic, kod: k.kod }); } }); return o.slice(0, 8); };
+const notisSig = kad => kad.map(k => k.ic + ":" + k.kod).sort().join("|");
+function notisB64(s){ s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+function notisReg(){ return Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(() => rej(new Error("sw")), 8000))]); }
+async function notisSemak(){
+  if (!notisBoleh()) return;
+  try { const reg = await notisReg(); notisSub = await reg.pushManager.getSubscription(); } catch (e){ notisSub = null; }
+  renderNotis(); notisSync();
+}
+function notisHidup(){ return !!notisSub && Notification.permission === "granted" && !!store.get("dc_notis"); }
+function notisMasa(){
+  const c = notisCfg() || {}, [h, m] = String(c.masa || "15:15").split(":").map(Number);
+  const masa = new Date(2000, 0, 1, h, m).toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit", hour12: true });
+  const hr = c.hari || [1, 2, 3, 4, 5], hari = hr.join() === "1,2,3,4,5" ? t("ntDays") : hr.length === 7 ? t("ntDaysAll")
+    : hr.map(x => new Date(2024, 0, x).toLocaleDateString(locale(), { weekday: "short" })).join(", ");   // 1/1/2024 = Isnin
+  return { masa, hari };
+}
+function renderNotis(){
+  const box = $("notisCard"); if (!box) return;
+  const show = notisBoleh() && !!notisCfg() && isStandalone() && wallet.some(usable);
+  box.hidden = !show; if (!show) return;
+  const on = notisHidup(), v = notisMasa();
+  box.classList.toggle("on", on);
+  box.querySelectorAll("[data-t]").forEach(el => { el.textContent = t(el.dataset.t); });
+  $("ntTxt").textContent = Notification.permission === "denied" ? t("ntBlocked") : t(on ? "ntIsOn" : "ntText", v);
+  $("ntOnBtn").hidden = on; $("ntTestBtn").hidden = !on; $("ntOffBtn").hidden = !on;
+  [$("ntOnBtn"), $("ntTestBtn"), $("ntOffBtn")].forEach(b => { b.disabled = notisBusy; });
+}
+function notisSay(cls, key){ const m = $("ntMsg"); m.className = "ntm " + (cls || ""); m.textContent = key ? t(key) : ""; }
+async function notisPost(body){ return (await fetch(API_URL, { method: "POST", body: JSON.stringify(body) })).json(); }
+async function notisDaftar(sub, kad){
+  const r = await notisPost({ action: "notisLanggan", sub: sub.toJSON(), kad, dev: DEV_ID });
+  if (!r.ok) throw new Error(r.error || "x");
+  store.set("dc_notis", notisSig(kad));
+}
+/** Kad dalam phone berubah (tambah / buang anak): kemas kini langganan di server. */
+function notisSync(){
+  clearTimeout(notisSyncT);
+  notisSyncT = setTimeout(async () => {
+    if (!notisSub || !store.get("dc_notis") || notisBusy || !navigator.onLine) return;
+    const kad = notisKad();
+    if (!kad.length){ notisPost({ action: "notisHenti", endpoint: notisSub.endpoint }).catch(() => {}); store.set("dc_notis", ""); renderNotis(); return; }
+    if (notisSig(kad) !== store.get("dc_notis")) try { await notisDaftar(notisSub, kad); } catch (e){}
+  }, 1500);
+}
+$("ntOnBtn").addEventListener("click", async () => {
+  const c = notisCfg(); if (!c || notisBusy) return;
+  notisBusy = true; renderNotis(); notisSay("", "ntBusy");
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted"){ notisSay("err", perm === "denied" ? "ntBlocked" : ""); return; }
+    const reg = await notisReg(), key = notisB64(c.kunci);
+    let sub = await reg.pushManager.getSubscription();
+    if (sub && sub.options && sub.options.applicationServerKey){
+      const ada = new Uint8Array(sub.options.applicationServerKey);
+      if (ada.length !== key.length || ada.some((x, i) => x !== key[i])){ await sub.unsubscribe(); sub = null; }   // kunci sekolah bertukar
+    }
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    await notisDaftar(sub, notisKad());
+    notisSub = sub; notisSay("ok", "");
+  } catch (e){ notisSay("err", "ntErr"); }
+  finally { notisBusy = false; renderNotis(); }
+});
+$("ntTestBtn").addEventListener("click", async () => {
+  if (!notisSub || notisBusy) return;
+  notisBusy = true; renderNotis(); notisSay("", "ntBusy");
+  try {
+    let r = await notisPost({ action: "notisUji", endpoint: notisSub.endpoint });
+    if (!r.ok && r.error === "tiada"){ await notisDaftar(notisSub, notisKad()); r = await notisPost({ action: "notisUji", endpoint: notisSub.endpoint }); }
+    notisSay(r.ok ? "ok" : "err", r.ok ? "ntTestSent" : "ntTestErr");
+  } catch (e){ notisSay("err", "ntTestErr"); }
+  finally { notisBusy = false; renderNotis(); }
+});
+$("ntOffBtn").addEventListener("click", async () => {
+  if (!notisSub || notisBusy) return;
+  notisBusy = true; renderNotis();
+  try { await notisPost({ action: "notisHenti", endpoint: notisSub.endpoint }); } catch (e){}
+  try { await notisSub.unsubscribe(); } catch (e){}
+  notisSub = null; store.set("dc_notis", ""); notisBusy = false; notisSay("", ""); renderNotis();
+});
 const SHARE_SVG = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m8 7 4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
 const ADD_SVG = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>';
 function openIosSheet(){
@@ -2053,7 +2158,7 @@ $("instCard").addEventListener("click", async e => {
 
 /* ---------- app di skrin utama (offline) ---------- */
 if (!PREVIEW && "serviceWorker" in navigator && location.protocol === "https:"){
-  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js?api=" + encodeURIComponent(API_URL)).then(() => notisSemak()).catch(() => {}));
 }
 
 /* ---------- pratonton admin ---------- */

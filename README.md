@@ -121,6 +121,24 @@ Warna kad ikut hari (boleh dimaklumkan kepada guard):
 - **Satu phone untuk satu murid pada satu masa.** Phone terakhir yang masukkan IC + Kod Khas menjadi pemilik kad. Contoh: emak simpan kad, kemudian ayah masukkan IC + kod di phone sendiri. Kad di phone emak **auto log keluar** (dalam masa sehingga 1 jam). Emak boleh tekan **Log masuk semula** dan masukkan Kod Khas; phone ayah pula akan log keluar.
 - Kad disemak dengan enjin **paling kerap sekali sejam** (dan pada hari baharu untuk QR baharu), **satu semakan untuk satu keluarga**. **Jika sekolah tukar Kod Khas, kad dalam phone jadi "Tidak sah" dalam masa sehingga 1 jam.** Jika server sibuk atau tiada internet, kad tetap ditunjuk dari phone.
 
+### Notifikasi waktu balik (3:15 PTG)
+
+Ibu bapa yang **pasang app** nampak kad **🔔 Peringatan waktu balik** dalam Kad Saya. Tekan **Hidupkan peringatan** → benarkan notifikasi. Setiap hari sekolah (asal: **Isnin–Jumaat, 3:15 PTG**) phone mereka berbunyi:
+
+> 🚗 Waktu balik — sediakan Kad Digital
+> Sediakan Kad Digital ZEYRA AZRA & ZAYYAN ARIESH atau letakkan Dismissal Card di dashboard kereta. Tekan untuk buka kad.
+
+- Tekan notifikasi → **Kad Digital terus dibuka**.
+- Anak yang ditanda **tidak hadir** tidak disebut; jika semua anak tidak hadir, tiada notifikasi.
+- Phone yang sudah log keluar (phone lain jadi pemilik kad) tidak menerima notifikasi.
+- Butang **Uji** (hantar notifikasi ujian ke phone itu) dan **Matikan**.
+- Tanpa Firebase / akaun luar: Apps Script sendiri menghantar Web Push (sama seperti app Sukan). Kunci notifikasi dijana sendiri dalam Script Properties (`VAPID_PRIVATE`, `VAPID_PUBLIC`). Phone berdaftar disenaraikan dalam tab **LANGGANAN NOTIFIKASI**.
+- iPhone: perlu iOS 16.4 ke atas dan app dipasang di skrin utama. Android: Chrome.
+
+**Setup (sekali sahaja):** selepas deploy Code.gs, muat semula Sheet → menu **🚗 Dismissal Card → 🔔 Sediakan notifikasi waktu balik** → beri kebenaran. Ini memasang jam yang menyemak setiap 5 minit; notifikasi keluar antara masa ditetapkan hingga ±5 minit selepasnya.
+
+**Laman admin → 7. Notifikasi waktu balik:** Hidup / Mati, masa, hari, **tarikh cuti** (satu tarikh atau julat setiap baris, contoh `24/05/2027 - 07/06/2027`), tajuk dan isi (`{nama}` = nama anak), status (bilangan phone, terakhir dihantar) dan butang **📣 Hantar sekarang kepada semua** (contoh balik awal).
+
 ### Ibu bapa tukar Kod Khas sendiri
 
 Sekolah beri Kod Khas pertama. Ibu bapa yang sudah **cipta PIN** (telefon utama) boleh tekan **🔑 Tukar Kod Khas** dalam Kad Saya (bawah *Kereta pengambil*):

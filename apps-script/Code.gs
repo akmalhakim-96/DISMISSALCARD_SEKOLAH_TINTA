@@ -59,6 +59,7 @@ const KELUARGA_MAKS = 6;      // lebih daripada ini = dianggap kesilapan, beri k
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.action === 'config') return json({ ok: true, config: getConfigPublic() });
+  if (p.action === 'notis') return json(notis_(p.e));
   if (p.action === 'logo') return json(getLogo());
   const ic = normKey(String(p.ic || ''));
   const kod = normKod(String(p.kod || ''));
@@ -198,6 +199,7 @@ function configAdmin_() {
   c.email = getEmailTpl();
   c.emailAsal = EMEL_ASAL;
   try { c.emailKuota = MailApp.getRemainingDailyQuota(); } catch (e) {}
+  c.notis = notisAdmin_();
   return c;
 }
 
@@ -750,6 +752,8 @@ function onOpen() {
     .addItem('🔑 Reset Kod Khas ibu bapa (baris dipilih)', 'resetKodIbuBapa')
     .addItem('🔑 Reset SEMUA Kod Khas ibu bapa…', 'resetSemuaKodIbuBapa')
     .addSeparator()
+    .addItem('🔔 Sediakan notifikasi waktu balik (sekali sahaja)', 'sediakanNotisWaktuBalik')
+    .addSeparator()
     .addItem('Jana semula SEMUA kod…', 'janaSemulaSemuaKod')
     .addItem('Log keluar semua phone parent…', 'resetSemuaPeranti')
     .addToUi();
@@ -786,6 +790,9 @@ function doPost(e) {
     if (body.action === 'plat') return json(simpanPlat_(body));
     if (body.action === 'hadir') return json(simpanHadir_(body));
     if (body.action === 'tukarKod') return json(tukarKod_(body));
+    if (body.action === 'notisLanggan') return json(langganNotis_(body));
+    if (body.action === 'notisHenti') return json(hentiNotis_(body));
+    if (body.action === 'notisUji') return json(ujiNotis_(body));
     if (GURU_TINDAKAN.indexOf(body.action) >= 0) return json(guru_(body));
   } catch (err) {
     return json({ ok: false, error: 'server', mesej: String(err.message || err) });
@@ -811,6 +818,7 @@ function doPost(e) {
       case 'save':
         simpanConfig(body.config);
         if (body.config && body.config.email) simpanEmailTpl(body.config.email);
+        if (body.config && body.config.notis) simpanNotisCfg_(body.config.notis);
         return json({ ok: true, config: configAdmin_() });
       case 'testEmail':
         return json(emelUjian_(body.to, body.email));
@@ -818,6 +826,8 @@ function doPost(e) {
         return json({ ok: true, hasil: terjemah(body.texts, body.dari || 'en') });
       case 'logo':
         return json({ ok: true, config: simpanLogo(body.data, body.shape) });
+      case 'notisSekarang':
+        return json(Object.assign(hantarNotis_(true), { config: configAdmin_() }));
       case 'logoReset':
         return json({ ok: true, config: buangLogo() });
       default:
@@ -838,6 +848,7 @@ function getConfigPublic() {
   const c = cache.get('configPub');
   if (c) return JSON.parse(c);
   const cfg = getConfig();
+  cfg.notis = notisAwam_();
   cache.put('configPub', JSON.stringify(cfg), 600);
   return cfg;
 }
@@ -1715,4 +1726,390 @@ function semakPlat() {
     '📝 ' + guru + ' entri ditambah oleh cikgu (tab ' + TAB_PLAT_GURU + ')\n\n' +
     (contoh.length ? 'Belum ada no. pendaftaran:\n' + contoh.join('\n') + (tiada > contoh.length ? '\n…' : '') : ''),
     SpreadsheetApp.getUi().ButtonSet.OK);
+}
+
+/* =========================================================
+   NOTIFIKASI WAKTU BALIK (Web Push, tanpa Firebase)
+   Ibu bapa yang PASANG APP boleh hidupkan peringatan dalam Kad Saya. Setiap hari sekolah pada masa
+   yang ditetapkan admin (asal: Isnin–Jumaat 3:15 PTG), telefon mereka berbunyi:
+   "Sediakan Kad Digital / letakkan kad di dashboard". Anak yang ditanda tidak hadir tidak disebut;
+   jika semua anak tidak hadir, tiada notifikasi.
+   - Push tanpa kandungan: telefon bertanya mesejnya kepada Web App (?action=notis&e=...).
+   - Kunci VAPID dijana sendiri sekali dan disimpan dalam Script Properties (VAPID_PRIVATE, VAPID_PUBLIC).
+   - Langganan disimpan dalam tab LANGGANAN NOTIFIKASI.
+   - Jam: menu 🔔 Sediakan notifikasi waktu balik (sekali sahaja) memasang semakan setiap 5 minit.
+   ========================================================= */
+const TAB_LANGGAN = 'LANGGANAN NOTIFIKASI';
+const NOTIS_ASAL = {
+  aktif: true, masa: '15:15', hari: [1, 2, 3, 4, 5], cuti: '',
+  tajuk: '🚗 Waktu balik — sediakan Kad Digital',
+  isi: 'Sediakan Kad Digital {nama} atau letakkan Dismissal Card di dashboard kereta. Tekan untuk buka kad.'
+};
+function propV_(k) { return String(PropertiesService.getScriptProperties().getProperty(k) || '').trim(); }
+function notisCfg_() {
+  let c = {};
+  try { c = JSON.parse(propV_('NOTIS_CFG') || '{}'); } catch (e) { c = {}; }
+  return Object.assign({}, NOTIS_ASAL, c);
+}
+/** "20/03/2027" atau "20/03/2027 - 28/03/2027" (satu setiap baris) → [[yyyy-MM-dd, yyyy-MM-dd]] */
+function julatCuti_(teks) {
+  const tkh = s => { const m = String(s).trim().match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/) || String(s).trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return ''; const [y, mo, d] = m[1].length === 4 ? [m[1], m[2], m[3]] : [m[3], m[2], m[1]];
+    return y + '-' + ('0' + mo).slice(-2) + '-' + ('0' + d).slice(-2); };
+  const out = [];
+  String(teks || '').split(/[\n,;]+/).forEach(baris => {
+    const b = baris.trim(); if (!b) return;
+    const p = b.split(/\s*(?:-|–|hingga|sampai|to)\s+|\s+(?:-|–)\s*/i);
+    const a = tkh(p[0]), z = p[1] ? tkh(p[1]) : a;
+    if (a && z) out.push(a <= z ? [a, z] : [z, a]);
+  });
+  return out;
+}
+function simpanNotisCfg_(n) {
+  n = n || {};
+  const masa = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(n.masa || '')) ? String(n.masa) : NOTIS_ASAL.masa;
+  const hari = (Array.isArray(n.hari) ? n.hari : []).map(Number).filter((x, i, a) => x >= 1 && x <= 7 && a.indexOf(x) === i).sort();
+  const c = {
+    aktif: n.aktif !== false, masa: masa, hari: hari,
+    cuti: teks_(n.cuti, 1500).trim(),
+    tajuk: teks_(n.tajuk, 80).trim() || NOTIS_ASAL.tajuk,
+    isi: teks_(n.isi, 240).trim() || NOTIS_ASAL.isi
+  };
+  PropertiesService.getScriptProperties().setProperty('NOTIS_CFG', JSON.stringify(c));
+  CacheService.getScriptCache().remove('configPub');
+  if (c.aktif) { try { pastikanJamNotis_(); } catch (e) { /* menu Sediakan notifikasi akan buat */ } }
+  return c;
+}
+/** Untuk laman admin */
+function notisAdmin_() {
+  const c = notisCfg_();
+  c.cutiSah = julatCuti_(c.cuti).length;
+  try { c.telefon = bacaLanggan_().length; } catch (e) { c.telefon = 0; }
+  c.terakhir = propV_('NOTIS_TERAKHIR_INFO');
+  try { c.jam = ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'semakNotisWaktuBalik'); } catch (e) { c.jam = null; }
+  return c;
+}
+/** Untuk portal ibu bapa: kunci awam + masa sahaja */
+function notisAwam_() {
+  const c = notisCfg_();
+  let kunci = '';
+  try { sediaVapid_(); kunci = propV_('VAPID_PUBLIC'); } catch (e) {}
+  return { aktif: c.aktif && !!kunci, masa: c.masa, hari: c.hari, kunci: kunci };
+}
+
+
+// ---------- kunci & JWT VAPID ----------
+function sediaVapid_() {
+  if (propV_('VAPID_PRIVATE') && propV_('VAPID_PUBLIC')) return;
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    if (propV_('VAPID_PRIVATE') && propV_('VAPID_PUBLIC')) return;
+    const benih = sha256_(baitTeks_([Utilities.getUuid(), Utilities.getUuid(), Utilities.getUuid(), Date.now(), Math.random()].join('|')));
+    const d = bigDari_(benih) % (EC.n - B1_) + B1_;
+    const Q = darabTitik_(d, EC.G);
+    const props = PropertiesService.getScriptProperties();
+    props.setProperty('VAPID_PRIVATE', b64u_(baitDari_(d, 32)));
+    props.setProperty('VAPID_PUBLIC', b64u_([4].concat(baitDari_(Q[0], 32), baitDari_(Q[1], 32))));
+  } finally { lock.releaseLock(); }
+}
+function jwtVapid_(aud) {
+  const cache = CacheService.getScriptCache(), kunci = 'vapid_' + b64u_(sha256_(baitTeks_(aud))).slice(0, 16);
+  const c = cache.get(kunci);
+  if (c) return c;
+  const kepala = b64u_(baitTeks_(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));
+  const isi = b64u_(baitTeks_(JSON.stringify({ aud: aud, exp: Math.floor(Date.now() / 1000) + 4 * 3600, sub: PORTAL_URL })));
+  const tanda = es256_(baitTeks_(kepala + '.' + isi), bigDari_(b64uDec_(propV_('VAPID_PRIVATE'))));
+  const jwt = kepala + '.' + isi + '.' + b64u_(tanda);
+  try { cache.put(kunci, jwt, 2 * 3600); } catch (e) {}
+  return jwt;
+}
+function mintaPush_(ep) {
+  return {
+    url: ep, method: 'post', payload: '', muteHttpExceptions: true,
+    headers: { TTL: '1800', Urgency: 'high', Authorization: 'vapid t=' + jwtVapid_(ep.match(/^https:\/\/[^/]+/)[0]) + ', k=' + propV_('VAPID_PUBLIC') }
+  };
+}
+
+// ---------- langganan ----------
+function tabLanggan_() {
+  const ss = getSS_();
+  let sh = ss.getSheetByName(TAB_LANGGAN);
+  if (!sh) {
+    sh = ss.insertSheet(TAB_LANGGAN);
+    sh.getRange(1, 1, 1, 6).setValues([['ID', 'ENDPOINT', 'IC (KAD DALAM PHONE)', 'PERANTI', 'DIDAFTAR', 'DIKEMASKINI']]);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function bacaLanggan_() {
+  const sh = tabLanggan_();
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return [];
+  return sh.getRange(2, 1, n, 4).getDisplayValues().map((r, i) => ({
+    baris: i + 2, id: String(r[0]), endpoint: String(r[1]),
+    ic: String(r[2]).split(/[;,\s]+/).map(normKey).filter(Boolean), dev: String(r[3])
+  })).filter(x => x.endpoint);
+}
+function idLanggan_(ep) { return b64u_(sha256_(baitTeks_(ep))).slice(0, 22); }
+// Hanya pelayan push pelayar yang dikenali (Chrome/Android, Safari/iPhone, Firefox, Edge).
+const HOS_PUSH = /^https:\/\/(fcm\.googleapis\.com|[a-z0-9-]+\.push\.apple\.com|[a-z0-9.-]*push\.services\.mozilla\.com|[a-z0-9.-]+\.notify\.windows\.com)\//;
+function endpointSah_(ep) { return /^https:\/\/[^\s"<>]{10,900}$/.test(ep) && HOS_PUSH.test(ep) ? ep : ''; }
+function padamLanggan_(senarai) {
+  const sh = tabLanggan_();
+  senarai.map(x => x.baris).sort((a, b) => b - a).forEach(r => sh.deleteRow(r));
+}
+
+/** Ibu bapa hidupkan / kemas kini notifikasi. body: { sub, kad:[{ic,kod}], dev } */
+function langganNotis_(b) {
+  sediaVapid_();
+  const ep = endpointSah_(String((b.sub && b.sub.endpoint) || ''));
+  if (!ep) return { ok: false, error: 'sub' };
+  const dev = String(b.dev || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 64);
+  const kad = (Array.isArray(b.kad) ? b.kad : []).slice(0, 8), ic = [];
+  for (let i = 0; i < kad.length; i++) {
+    const k = normKey(String(kad[i] && kad[i].ic || '')), kd = normKod(String(kad[i] && kad[i].kod || ''));
+    if (!k || !kd) continue;
+    if (terlaluSalah_(k)) return { ok: false, error: 'busy' };
+    const m = cariMurid(k, kd, true);
+    if (!m) { catatSalah_(k); continue; }
+    if (ic.indexOf(m.ic) < 0) ic.push(m.ic);
+  }
+  if (!ic.length) return { ok: false, error: 'notfound' };
+  const id = idLanggan_(ep), kini = new Date();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const sh = tabLanggan_();
+    const ada = bacaLanggan_().filter(x => x.id === id)[0];
+    if (ada) { sh.getRange(ada.baris, 3, 1, 2).setValues([[ic.join(' ; '), dev]]); sh.getRange(ada.baris, 6).setValue(kini); }
+    else {
+      if (sh.getLastRow() > 5000) return { ok: false, error: 'penuh' };
+      sh.appendRow([id, ep, ic.join(' ; '), dev, kini, kini]);
+    }
+  } finally { lock.releaseLock(); }
+  return { ok: true };
+}
+function hentiNotis_(b) {
+  const ep = endpointSah_(String(b.endpoint || ''));
+  if (!ep) return { ok: true };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const s = bacaLanggan_().filter(x => x.id === idLanggan_(ep))[0];
+    if (s) padamLanggan_([s]);
+  } finally { lock.releaseLock(); }
+  return { ok: true };
+}
+/** Telefon bertanya: "apa mesej untuk saya?" (disediakan oleh hantarNotis_ / ujiNotis_) */
+function notis_(ep) {
+  ep = endpointSah_(String(ep || ''));
+  if (!ep) return { notis: [] };
+  const c = CacheService.getScriptCache().get('notis_' + idLanggan_(ep));
+  let n = null;
+  try { n = c ? JSON.parse(c) : null; } catch (e) { n = null; }
+  return { notis: n ? [n] : [] };
+}
+/** Ibu bapa tekan "Uji": satu notifikasi ujian ke telefon itu sahaja (had 5 / 10 minit). */
+function ujiNotis_(b) {
+  sediaVapid_();
+  const ep = endpointSah_(String(b.endpoint || ''));
+  const s = ep ? bacaLanggan_().filter(x => x.id === idLanggan_(ep))[0] : null;
+  if (!s) return { ok: false, error: 'tiada' };
+  const cache = CacheService.getScriptCache(), kHad = 'ujiNotis_' + s.id;
+  const kali = Number(cache.get(kHad) || 0);
+  if (kali >= 5) return { ok: false, error: 'had' };
+  cache.put(kHad, String(kali + 1), 600);
+  const cfg = notisCfg_();
+  cache.put('notis_' + s.id, JSON.stringify({ tajuk: '🔔 Ujian notifikasi Dismissal Card',
+    isi: 'Notifikasi berfungsi. Anda akan diingatkan setiap hari sekolah pukul ' + masaCantik_(cfg.masa) + '.', tag: 'uji', url: './?show=1' }), 1200);
+  const r = UrlFetchApp.fetchAll([mintaPush_(s.endpoint)])[0], c = r.getResponseCode();
+  if (c === 404 || c === 410) {
+    const lock = LockService.getScriptLock(); lock.waitLock(10000);
+    try { padamLanggan_([s]); } finally { lock.releaseLock(); }
+    return { ok: false, error: 'tamat' };
+  }
+  if (c < 200 || c >= 300) { console.warn('Uji push ' + c + ': ' + String(r.getContentText()).slice(0, 200)); return { ok: false, error: 'gagal' }; }
+  return { ok: true };
+}
+function masaCantik_(hhmm) {
+  const [h, m] = String(hhmm).split(':').map(Number);
+  return ((h % 12) || 12) + ':' + ('0' + m).slice(-2) + (h < 12 ? ' PG' : ' PTG');
+}
+
+// ---------- jam: semak setiap 5 minit ----------
+/** Menu: sediakan sekali (beri kebenaran + pasang jam + jana kunci). */
+function sediakanNotisWaktuBalik() {
+  sediaVapid_();
+  tabLanggan_();
+  pastikanJamNotis_();
+  const c = notisCfg_(), ui = uiOrNull_();
+  const msg = '✓ Notifikasi waktu balik sudah sedia.\n\nMasa: ' + masaCantik_(c.masa) + ', ' + namaHari_(c.hari) +
+    (c.aktif ? '' : '\n⚠ Notifikasi sedang DIMATIKAN di laman admin.') +
+    '\n\nIbu bapa yang pasang app boleh tekan "🔔 Hidupkan peringatan" dalam Kad Saya. Ubah masa / hari / tarikh cuti di laman admin.';
+  if (ui) ui.alert('🔔 Notifikasi waktu balik', msg, ui.ButtonSet.OK); else Logger.log(msg);
+}
+function pastikanJamNotis_() {
+  if (ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'semakNotisWaktuBalik')) return;
+  ScriptApp.newTrigger('semakNotisWaktuBalik').timeBased().everyMinutes(5).create();
+}
+const HARI_NAMA = ['', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu', 'Ahad'];
+function namaHari_(h) { return (h || []).map(x => HARI_NAMA[x]).join(', ') || 'tiada hari'; }
+function hariSekolahIni_(cfg, kini) {
+  const hari = Number(Utilities.formatDate(kini, TZ, 'u')), tkh = Utilities.formatDate(kini, TZ, 'yyyy-MM-dd');
+  if ((cfg.hari || []).indexOf(hari) < 0) return false;
+  return !julatCuti_(cfg.cuti).some(j => tkh >= j[0] && tkh <= j[1]);
+}
+/** Dijalankan oleh jam setiap 5 minit. Hantar sekali sehari bila masa tiba (dalam 60 minit selepasnya). */
+function semakNotisWaktuBalik() {
+  const cfg = notisCfg_();
+  if (!cfg.aktif) return;
+  const kini = new Date(), hari = Utilities.formatDate(kini, TZ, 'yyyy-MM-dd'), jam = Utilities.formatDate(kini, TZ, 'HH:mm');
+  if (propV_('NOTIS_TERAKHIR') === hari) return;
+  const [h, m] = cfg.masa.split(':').map(Number), mula = h * 60 + m;
+  const [h2, m2] = jam.split(':').map(Number), skrg = h2 * 60 + m2;
+  if (skrg < mula || skrg > mula + 60) return;
+  if (!hariSekolahIni_(cfg, kini)) return;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return;
+  try {
+    if (propV_('NOTIS_TERAKHIR') === hari) return;
+    PropertiesService.getScriptProperties().setProperty('NOTIS_TERAKHIR', hari);
+  } finally { lock.releaseLock(); }
+  hantarNotis_(false);
+}
+
+// ---------- hantar ----------
+/** Hantar notifikasi waktu balik kepada semua telefon berdaftar. manual = dari laman admin (Hantar sekarang). */
+function hantarNotis_(manual) {
+  if (!propV_('VAPID_PRIVATE')) return { ok: true, n: 0, langkau: 0 };
+  const cfg = notisCfg_(), subs = bacaLanggan_();
+  if (!subs.length) { simpanInfoNotis_(0, 0, 0, manual); return { ok: true, n: 0, langkau: 0 }; }
+  const d = bacaSheet(), c = d.col, hari = hariIni_();
+  const ikutIc = {}, ikutKod = {};
+  for (let r = 1; r < d.values.length; r++) {
+    const row = d.values[r], ic = normKey(row[c.ic]), kod = normKod(row[c.kod]);
+    if (!ic || !kod) continue;
+    const x = { ic: ic, kod: kod, nama: String(row[c.nama]).trim(), namaKad: c.namaKad >= 0 ? String(row[c.namaKad]).trim() : '',
+                th: c.tidakHadir >= 0 && String(row[c.tidakHadir] || '').trim() === hari };
+    ikutIc[ic] = x; (ikutKod[kod] = ikutKod[kod] || []).push(x);
+  }
+  const semuaProp = PropertiesService.getScriptProperties().getProperties();
+  const pemilik = ic => { try { return semuaProp['dev_' + ic] ? JSON.parse(semuaProp['dev_' + ic]).d : ''; } catch (e) { return ''; } };
+  const sasaran = [];
+  let langkau = 0;
+  subs.forEach(s => {
+    const anak = [], dah = {};
+    s.ic.forEach(ic => {
+      const x = ikutIc[ic]; if (!x) return;
+      const o = pemilik(ic);
+      if (s.dev && o && o !== s.dev) return;   // phone ini sudah log keluar (phone lain jadi pemilik)
+      const kel = ikutKod[x.kod].length <= KELUARGA_MAKS ? ikutKod[x.kod] : [x];
+      kel.forEach(y => { if (!dah[y.ic]) { dah[y.ic] = 1; anak.push(y); } });
+    });
+    const hadir = anak.filter(y => !y.th);
+    if (!hadir.length) { langkau++; return; }
+    const nama = hadir.map(y => y.namaKad || namaPendekNotis_(y.nama));
+    const senarai = nama.length > 1 ? nama.slice(0, -1).join(', ') + ' & ' + nama[nama.length - 1] : nama[0];
+    sasaran.push({ s: s, n: { tajuk: cfg.tajuk, isi: cfg.isi.replace(/\{nama\}/g, senarai), tag: 'balik-' + hari, url: './?show=1' } });
+  });
+  const cache = CacheService.getScriptCache();
+  for (let i = 0; i < sasaran.length; i += 50) {
+    const o = {}; sasaran.slice(i, i + 50).forEach(x => { o['notis_' + x.s.id] = JSON.stringify(x.n); });
+    cache.putAll(o, 1800);
+  }
+  let berjaya = 0;
+  const buang = [];
+  // 50 telefon setiap kumpulan, berselang 3 saat: telefon tidak bertanya mesej serentak
+  for (let i = 0; i < sasaran.length; i += 50) {
+    if (i) Utilities.sleep(3000);
+    UrlFetchApp.fetchAll(sasaran.slice(i, i + 50).map(x => mintaPush_(x.s.endpoint))).forEach((r, j) => {
+      const k = r.getResponseCode();
+      if (k >= 200 && k < 300) berjaya++;
+      else if (k === 404 || k === 410) buang.push(sasaran[i + j].s);
+      else console.warn('Push ' + k + ': ' + String(r.getContentText()).slice(0, 200));
+    });
+  }
+  if (buang.length) {
+    const lock = LockService.getScriptLock();
+    if (lock.tryLock(10000)) { try { padamLanggan_(buang); } finally { lock.releaseLock(); } }
+  }
+  simpanInfoNotis_(berjaya, langkau, buang.length, manual);
+  return { ok: true, n: berjaya, langkau: langkau, buang: buang.length };
+}
+function namaPendekNotis_(nama) { return String(nama).split(/\s+(?:BIN|BINTI|BT\.?|BTE|B\.|A\/L|A\/P|ANAK)\s+/i)[0]; }
+function simpanInfoNotis_(n, langkau, buang, manual) {
+  const t = Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm');
+  PropertiesService.getScriptProperties().setProperty('NOTIS_TERAKHIR_INFO', t + (manual ? ' (manual)' : '') + ': ' + n + ' telefon' +
+    (langkau ? ', ' + langkau + ' dilangkau (semua anak tidak hadir)' : '') + (buang ? ', ' + buang + ' langganan lama dibuang' : ''));
+  Logger.log('Notifikasi waktu balik: ' + n + ' telefon');
+}
+
+
+// ---------- bait, pengekodan & lengkung P-256 (ECDSA ES256) — sama seperti app Sukan ----------
+const B0_ = BigInt(0), B1_ = BigInt(1), B2_ = BigInt(2), B3_ = BigInt(3), B8_ = BigInt(8), B255_ = BigInt(255);
+const EC = {
+  p: BigInt('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff'),
+  n: BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551'),
+  G: [BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'),
+      BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5')]
+};
+
+// ---------- bait & pengekodan ----------
+function u8_(b) { return Array.prototype.map.call(b, x => x & 255); }
+function s8_(b) { return b.map(x => (x & 255) > 127 ? (x & 255) - 256 : (x & 255)); }
+function baitTeks_(s) { return u8_(Utilities.newBlob(String(s)).getBytes()); }
+function b64u_(b) { return Utilities.base64EncodeWebSafe(s8_(b)).replace(/=+$/, ''); }
+function b64uDec_(s) { s = String(s); while (s.length % 4) s += '='; return u8_(Utilities.base64DecodeWebSafe(s)); }
+function sha256_(b) { return u8_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s8_(b))); }
+function hmac_(kunci, mesej) { return u8_(Utilities.computeHmacSha256Signature(s8_(mesej), s8_(kunci))); }
+function bigDari_(b) { let x = B0_; b.forEach(v => { x = (x << B8_) + BigInt(v); }); return x; }
+function baitDari_(x, n) { const o = []; for (let i = 0; i < n; i++) { o.unshift(Number(x & B255_)); x >>= B8_; } return o; }
+
+// ---------- lengkung P-256 (ECDSA ES256) ----------
+function modp_(a, m) { const r = a % m; return r < B0_ ? r + m : r; }
+function songsang_(a, m) {
+  let [r0, r1] = [modp_(a, m), m], [s0, s1] = [B1_, B0_];
+  while (r1) { const q = r0 / r1; [r0, r1] = [r1, r0 - q * r1]; [s0, s1] = [s1, s0 - q * s1]; }
+  return modp_(s0, m);
+}
+function tambahTitik_(P, Q) {
+  if (!P) return Q; if (!Q) return P;
+  const p = EC.p;
+  let l;
+  if (P[0] === Q[0]) {
+    if (modp_(P[1] + Q[1], p) === B0_) return null;
+    l = modp_(B3_ * P[0] * P[0] - B3_, p) * songsang_(B2_ * P[1], p) % p;
+  } else {
+    l = modp_(Q[1] - P[1], p) * songsang_(Q[0] - P[0], p) % p;
+  }
+  const x = modp_(l * l - P[0] - Q[0], p);
+  return [x, modp_(l * (P[0] - x) - P[1], p)];
+}
+function darabTitik_(k, P) {
+  let R = null, A = P;
+  while (k > B0_) { if (k & B1_) R = tambahTitik_(R, A); A = tambahTitik_(A, A); k >>= B1_; }
+  return R;
+}
+/** k berketentuan (RFC 6979, HMAC-SHA256): tiada pergantungan pada nombor rawak. */
+function kRfc6979_(d, h) {
+  const n = EC.n, x = baitDari_(d, 32), hb = baitDari_(bigDari_(h) % n, 32);
+  let V = new Array(32).fill(1), K = new Array(32).fill(0);
+  K = hmac_(K, V.concat([0], x, hb)); V = hmac_(K, V);
+  K = hmac_(K, V.concat([1], x, hb)); V = hmac_(K, V);
+  for (;;) {
+    V = hmac_(K, V);
+    const k = bigDari_(V);
+    if (k > B0_ && k < n) return k;
+    K = hmac_(K, V.concat([0])); V = hmac_(K, V);
+  }
+}
+function es256_(mesej, d) {
+  const n = EC.n, h = sha256_(mesej), z = bigDari_(h) % n;
+  for (;;) {
+    const k = kRfc6979_(d, h);
+    const r = darabTitik_(k, EC.G)[0] % n;
+    const s = songsang_(k, n) * (z + r * d) % n;
+    if (r && s) return baitDari_(r, 32).concat(baitDari_(s, 32));
+  }
 }
