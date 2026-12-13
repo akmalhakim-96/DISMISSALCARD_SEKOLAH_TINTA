@@ -123,11 +123,11 @@ Warna kad ikut hari (boleh dimaklumkan kepada guard):
 
 ### Pengumuman kepada ibu bapa
 
-**Laman admin → 7. Pengumuman kepada ibu bapa:** tulis **Tajuk** dan **Mesej** (contoh: balik awal, hujan lebat, tukar pintu pengambilan), pilih **Popup dipaparkan sehingga** (asal: hari ini, maksimum 60 hari) dan tekan **📣 Hantar pengumuman**. Tiada jadual, tiada suis Hidup/Mati, dan tidak perlu tekan Simpan.
+**Laman admin → 7. Pengumuman kepada ibu bapa:** pilih **templat** (pilihan: Balik awal, Hujan lebat, Tukar pintu pengambilan, Lewat balik / aktiviti, Cuti / tiada sekolah, Kesesakan / laluan ditutup, Peringatan Dismissal Card — siap dalam BM, English & Arab; ganti semua `[ ... ]`), pilih **bahasa utama** (BM / English / عربي), tulis **Tajuk** dan **Mesej** (butang **🌐 Terjemah** mengisi dua bahasa lagi; bahasa kosong guna bahasa utama) (contoh: balik awal, hujan lebat, tukar pintu pengambilan), pilih **Popup dipaparkan sehingga** (asal: hari ini, maksimum 60 hari) dan tekan **📣 Hantar pengumuman**. Tiada jadual, tiada suis Hidup/Mati, dan tidak perlu tekan Simpan.
 
 Ibu bapa menerimanya dalam dua cara:
-1. **Popup dalam portal / app** — keluar **sekali** pada setiap phone (atau komputer) yang membuka portal sehingga tarikh itu. Tekan **Faham** → tidak keluar lagi. Pengumuman baharu keluar semula. Jika ibu bapa baharu, pengumuman keluar dahulu, kemudian video panduan.
-2. **Notifikasi phone** — serta-merta kepada ibu bapa yang **pasang app** dan tekan **🔔 Hidupkan** dalam kad **Pengumuman sekolah** (Kad Saya). Tekan notifikasi → app dibuka dan pengumuman dipaparkan. Butang **Uji** dan **Matikan** juga ada. Dalam browser biasa, kad itu menunjukkan butang **📲 Pasang app**.
+1. **Popup dalam portal / app** — dalam bahasa portal ibu bapa (ada butang EN / BM / عربي dalam popup), keluar **sekali** pada setiap phone (atau komputer) yang membuka portal sehingga tarikh itu. Tekan **Faham** → tidak keluar lagi. Pengumuman baharu keluar semula. Jika ibu bapa baharu, pengumuman keluar dahulu, kemudian video panduan.
+2. **Notifikasi phone** — dalam bahasa portal phone itu (disimpan dalam lajur BAHASA tab LANGGANAN NOTIFIKASI; phone lama tanpa bahasa terima bahasa utama), serta-merta kepada ibu bapa yang **pasang app** dan tekan **🔔 Hidupkan** dalam kad **Pengumuman sekolah** (Kad Saya). Tekan notifikasi → app dibuka dan pengumuman dipaparkan. Butang **Uji** dan **Matikan** juga ada. Dalam browser biasa, kad itu menunjukkan butang **📲 Pasang app**.
 
 - Butang **Hentikan popup** di admin menamatkan popup pengumuman semasa lebih awal.
 - Tanpa Firebase / akaun luar: Apps Script sendiri menghantar Web Push. Kunci dijana sendiri dalam Script Properties (`VAPID_PRIVATE`, `VAPID_PUBLIC`); pengumuman disimpan dalam `UMUM`. Phone berdaftar dalam tab **LANGGANAN NOTIFIKASI**.

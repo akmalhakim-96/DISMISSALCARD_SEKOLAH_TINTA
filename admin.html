@@ -71,6 +71,11 @@ input:focus,textarea:focus,select:focus{outline:3px solid var(--cyan);outline-of
 .msg.err{background:var(--red-bg);color:#6b1a1f}
 .msg.ok{background:var(--green-bg);color:#17401a}
 .msg.info{background:#eaf1ff;color:#1b2d6b}
+.umb{border:1px solid #e3e7ef;border-radius:14px;padding:4px 14px 12px;margin-top:12px}
+.umb.utama{border-color:#9fb6f5;background:#f7f9ff}
+.umb h4{margin:10px 0 0;font-size:13.5px;color:var(--navy, #0b1f5c)}
+.umb .kira{font-size:12px;text-align:end;color:#6b7699;margin-top:3px}
+.umb [dir=rtl]{text-align:right}
 .login{max-width:420px;margin:60px auto}
 .logoBox{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
 .lprev{width:150px;height:110px;border-radius:14px;background:repeating-conic-gradient(#eef1f8 0 25%,#fff 0 50%) 0/18px 18px;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden}
@@ -251,11 +256,21 @@ body.pvOpen{overflow:hidden}
     <p class="d">Tulis pengumuman (contoh: balik awal, hujan lebat, tukar pintu pengambilan) dan tekan <b>Hantar</b>. Ibu bapa akan:<br>
       1) nampak <b>popup sekali</b> bila buka portal / app (sehingga tarikh di bawah), dan<br>
       2) terima <b>notifikasi di phone</b> serta-merta jika mereka pasang app dan tekan 🔔 Hidupkan dalam Kad Saya.</p>
-    <label for="umTajuk">Tajuk</label>
-    <input id="umTajuk" maxlength="80" placeholder="Contoh: Balik awal hari ini">
-    <label for="umIsi">Mesej</label>
-    <textarea id="umIsi" rows="4" maxlength="500" placeholder="Contoh: Murid dibenarkan pulang jam 12:30 tengah hari kerana ..."></textarea>
-    <div class="d" id="umKira" style="margin:4px 0 0;font-size:12.5px;text-align:end"></div>
+    <div class="row">
+      <div><label for="umTpl">Guna templat</label>
+        <select id="umTpl"><option value="">— Pilih templat (pilihan) —</option></select></div>
+      <div><label>Bahasa utama</label>
+        <div class="radio" role="radiogroup" aria-label="Bahasa utama">
+          <label><input type="radio" name="umUtama" value="ms" checked> BM</label>
+          <label><input type="radio" name="umUtama" value="en"> English</label>
+          <label><input type="radio" name="umUtama" value="ar"> عربي</label>
+        </div></div>
+    </div>
+    <div id="umBhs"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <button class="btn ghost" id="umTr" type="button">🌐 Terjemah dari bahasa utama</button>
+    </div>
+    <p class="d" style="margin:6px 0 0;font-size:12.5px">Ibu bapa nampak pengumuman dalam bahasa yang mereka pilih di portal. Bahasa yang dibiarkan kosong guna teks bahasa utama. Ganti semua <b>[ ... ]</b> dalam templat sebelum hantar.</p>
     <label for="umSehingga">Popup dipaparkan sehingga (termasuk hari itu)</label>
     <input type="date" id="umSehingga">
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
@@ -555,11 +570,158 @@ $("emTest").addEventListener("click", async () => {
 function updateCardPrev(){
   $("cardPrev").textContent = (($("cardTitle").value.trim() || DC.DEFAULTS.cardTitle) + " " + ($("year").value.trim() || DC.DEFAULTS.year)).toUpperCase();
 }
-/* ---------- pengumuman kepada ibu bapa ---------- */
+/* ---------- pengumuman kepada ibu bapa (3 bahasa + templat) ---------- */
 const hariMYAdmin = (n) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur" }).format(new Date(Date.now() + (n || 0) * 86400000));
+const UM_BHS = [{ k: "ms", n: "Bahasa Melayu" }, { k: "en", n: "English" }, { k: "ar", n: "عربي (Arab)" }];
+const UM_TPL = [
+ {
+  "n": "Balik awal",
+  "ms": [
+   "Balik awal hari ini",
+   "Murid dibenarkan pulang jam [masa] hari ini. Sila ambil anak anda mengikut masa tersebut dan sediakan Dismissal Card."
+  ],
+  "en": [
+   "Early dismissal today",
+   "Pupils will be dismissed at [time] today. Please pick up your child at that time and have your Dismissal Card ready."
+  ],
+  "ar": [
+   "انصراف مبكر اليوم",
+   "سيتم انصراف التلاميذ اليوم الساعة [الوقت]. يرجى استلام طفلكم في ذلك الوقت وتجهيز بطاقة الانصراف."
+  ]
+ },
+ {
+  "n": "Hujan lebat",
+  "ms": [
+   "Hujan lebat — pengambilan murid",
+   "Hujan lebat di kawasan sekolah. Murid akan menunggu di [tempat]. Sila pandu dengan berhati-hati dan sediakan Dismissal Card."
+  ],
+  "en": [
+   "Heavy rain — pupil pick-up",
+   "It is raining heavily around the school. Pupils will wait at [place]. Please drive carefully and have your Dismissal Card ready."
+  ],
+  "ar": [
+   "أمطار غزيرة — استلام التلاميذ",
+   "تهطل أمطار غزيرة حول المدرسة. سينتظر التلاميذ في [المكان]. يرجى القيادة بحذر وتجهيز بطاقة الانصراف."
+  ]
+ },
+ {
+  "n": "Tukar pintu pengambilan",
+  "ms": [
+   "Pintu pengambilan bertukar",
+   "Mulai [tarikh], pengambilan murid dibuat di [pintu]. Sila ikut arahan guru bertugas."
+  ],
+  "en": [
+   "Pick-up gate has changed",
+   "From [date], pupils will be picked up at [gate]. Please follow the instructions of the teacher on duty."
+  ],
+  "ar": [
+   "تغيير بوابة الاستلام",
+   "ابتداءً من [التاريخ]، سيتم استلام التلاميذ من [البوابة]. يرجى اتباع تعليمات المعلم المناوب."
+  ]
+ },
+ {
+  "n": "Lewat balik / aktiviti",
+  "ms": [
+   "Murid balik lewat",
+   "Murid akan balik lewat jam [masa] kerana [aktiviti]. Harap maklum."
+  ],
+  "en": [
+   "Late dismissal",
+   "Pupils will be dismissed late at [time] because of [activity]. Thank you for your understanding."
+  ],
+  "ar": [
+   "انصراف متأخر",
+   "سيتأخر انصراف التلاميذ حتى الساعة [الوقت] بسبب [النشاط]. شكراً لتفهمكم."
+  ]
+ },
+ {
+  "n": "Cuti / tiada sekolah",
+  "ms": [
+   "Tiada sekolah [tarikh]",
+   "Sekolah ditutup pada [tarikh] kerana [sebab]. Sekolah dibuka semula pada [tarikh]."
+  ],
+  "en": [
+   "No school on [date]",
+   "The school is closed on [date] because of [reason]. School reopens on [date]."
+  ],
+  "ar": [
+   "لا دراسة يوم [التاريخ]",
+   "المدرسة مغلقة يوم [التاريخ] بسبب [السبب]. تُستأنف الدراسة يوم [التاريخ]."
+  ]
+ },
+ {
+  "n": "Kesesakan / laluan ditutup",
+  "ms": [
+   "Laluan ke sekolah sesak",
+   "Laluan [jalan] sesak / ditutup. Sila guna laluan alternatif dan datang lebih awal."
+  ],
+  "en": [
+   "Traffic on the way to school",
+   "[Road] is congested / closed. Please use another route and come earlier."
+  ],
+  "ar": [
+   "ازدحام في الطريق إلى المدرسة",
+   "[الطريق] مزدحم / مغلق. يرجى استخدام طريق بديل والحضور مبكراً."
+  ]
+ },
+ {
+  "n": "Peringatan Dismissal Card",
+  "ms": [
+   "Sediakan Dismissal Card",
+   "Pastikan Dismissal Card diletakkan di dashboard kereta atau Kad Digital dibuka semasa mengambil anak. Terima kasih."
+  ],
+  "en": [
+   "Have your Dismissal Card ready",
+   "Please make sure the Dismissal Card is on your car dashboard or the Digital Card is open when picking up your child. Thank you."
+  ],
+  "ar": [
+   "جهّز بطاقة الانصراف",
+   "يرجى التأكد من وضع بطاقة الانصراف على لوحة السيارة أو فتح البطاقة الرقمية عند استلام طفلكم. شكراً لكم."
+  ]
+ }
+];
 let UM = {};
+const umUtama = () => document.querySelector("input[name=umUtama]:checked").value;
+const umEl = (f, k) => $("um" + f + "_" + k);
+function umBina(){
+  const ut = umUtama(), simpan = {};
+  UM_BHS.forEach(b => { const t = umEl("T", b.k); if (t) simpan[b.k] = [t.value, umEl("I", b.k).value]; });
+  const urut = [UM_BHS.find(b => b.k === ut)].concat(UM_BHS.filter(b => b.k !== ut));
+  $("umBhs").innerHTML = urut.map(b => { const d = b.k === "ar" ? ' dir="rtl"' : "";
+    return `<div class="umb${b.k === ut ? " utama" : ""}"><h4>${b.n}${b.k === ut ? " — bahasa utama (wajib)" : " (pilihan)"}</h4>
+      <label for="umT_${b.k}">Tajuk</label><input id="umT_${b.k}" maxlength="80"${d}${b.k === ut ? ' placeholder="Contoh: Balik awal hari ini"' : ""}>
+      <label for="umI_${b.k}">Mesej</label><textarea id="umI_${b.k}" rows="3" maxlength="500"${d}></textarea>
+      <div class="kira" id="umK_${b.k}"></div></div>`; }).join("");
+  UM_BHS.forEach(b => { if (simpan[b.k]){ umEl("T", b.k).value = simpan[b.k][0]; umEl("I", b.k).value = simpan[b.k][1]; } });
+  umKira();
+}
+function umKira(){ UM_BHS.forEach(b => { const e = umEl("I", b.k); if (e) $("umK_" + b.k).textContent = e.value.length + " / 500"; }); }
+$("umBhs").addEventListener("input", umKira);
+document.querySelectorAll("input[name=umUtama]").forEach(r => r.addEventListener("change", umBina));
+$("umTpl").innerHTML += UM_TPL.map((t, i) => `<option value="${i}">${escH(t.n)}</option>`).join("");
+$("umTpl").addEventListener("change", () => {
+  const t = UM_TPL[$("umTpl").value]; if (!t) return;
+  const ada = UM_BHS.some(b => umEl("T", b.k).value.trim() || umEl("I", b.k).value.trim());
+  if (ada && !confirm("Ganti teks yang sudah ditulis dengan templat \"" + t.n + "\"?")){ $("umTpl").value = ""; return; }
+  UM_BHS.forEach(b => { umEl("T", b.k).value = t[b.k][0]; umEl("I", b.k).value = t[b.k][1]; });
+  $("umTpl").value = ""; umKira(); umEl("I", umUtama()).focus();
+});
+$("umTr").addEventListener("click", async () => {
+  const ut = umUtama(), tj = umEl("T", ut).value.trim(), is = umEl("I", ut).value.trim();
+  if (!tj && !is){ alert("Tulis tajuk dan mesej dalam bahasa utama dahulu."); return; }
+  const lain = UM_BHS.filter(b => b.k !== ut);
+  if (lain.some(b => umEl("T", b.k).value.trim() || umEl("I", b.k).value.trim()) && !confirm("Ganti teks dalam bahasa lain dengan terjemahan baharu?")) return;
+  busy($("umTr"), true, "Menterjemah…");
+  try {
+    const d = await api("translate", { texts: [tj, is], dari: ut });
+    lain.forEach(b => { umEl("T", b.k).value = d.hasil[0][b.k] || ""; umEl("I", b.k).value = d.hasil[1][b.k] || ""; });
+    umKira();
+  } catch (err){ alert(err.message); }
+  finally { busy($("umTr"), false); }
+});
 function umIsi(u){
   UM = u || {};
+  if (!$("umBhs").children.length) umBina();
   $("umSehingga").min = hariMYAdmin(0); $("umSehingga").max = hariMYAdmin(60);
   if (!$("umSehingga").value) $("umSehingga").value = hariMYAdmin(0);
   umStatus();
@@ -568,29 +730,34 @@ function umStatus(){
   const s = UM.semasa, fmt = d => d ? d.split("-").reverse().join("/") : "";
   let st = typeof UM.telefon === "number" ? "📱 <b>" + UM.telefon + "</b> phone menerima notifikasi pengumuman." : "";
   if (s){
-    st += "<br>Pengumuman terakhir: <b>" + escH(s.tajuk) + "</b> · dihantar " + escH(s.masa) + " ke " + (s.n || 0) + " phone · popup " +
+    const tj = typeof s.tajuk === "object" ? (s.tajuk[s.utama] || s.tajuk.ms || "") : s.tajuk;
+    st += "<br>Pengumuman terakhir: <b>" + escH(tj) + "</b> · dihantar " + escH(s.masa) + " ke " + (s.n || 0) + " phone · popup " +
       (UM.aktif ? "dipaparkan sehingga <b>" + fmt(s.sehingga) + "</b> <button class=\"btn sm red\" id=\"umTamat\" type=\"button\" style=\"margin-inline-start:6px\">Hentikan popup</button>" : "<b>sudah tamat</b>");
   } else st += "<br>Belum ada pengumuman dihantar.";
   $("umSt").innerHTML = st;
   const b = $("umTamat"); if (b) b.addEventListener("click", umTamat);
-  $("umKira").textContent = $("umIsi").value.length + " / 500";
 }
-$("umIsi").addEventListener("input", umStatus);
 async function umTamat(){
   if (!confirm("Hentikan popup pengumuman ini? Ibu bapa yang belum nampak tidak akan melihatnya lagi.")) return;
   try { const d = await api("umumTamat"); umIsi(d.config.umum); } catch (err){ alert(err.message); }
 }
 $("umHantar").addEventListener("click", async () => {
-  const tajuk = $("umTajuk").value.trim(), isi = $("umIsi").value.trim(), sehingga = $("umSehingga").value || hariMYAdmin(0);
-  const m = $("umMsg");
-  if (!tajuk || !isi){ m.hidden = false; m.className = "msg err"; m.textContent = "✕ Isi tajuk dan mesej dahulu."; return; }
-  if (!confirm("Hantar pengumuman ini kepada SEMUA ibu bapa sekarang?\n\n" + tajuk + "\n" + isi + "\n\nPopup sehingga " + sehingga.split("-").reverse().join("/"))) return;
+  const ut = umUtama(), tajuk = {}, isi = {}, m = $("umMsg");
+  UM_BHS.forEach(b => { tajuk[b.k] = umEl("T", b.k).value.trim(); isi[b.k] = umEl("I", b.k).value.trim(); });
+  const sehingga = $("umSehingga").value || hariMYAdmin(0);
+  if (!tajuk[ut] || !isi[ut]){ m.hidden = false; m.className = "msg err"; m.textContent = "✕ Isi tajuk dan mesej dalam bahasa utama dahulu."; return; }
+  const kurung = UM_BHS.filter(b => /\[[^\]]+\]/.test(tajuk[b.k] + " " + isi[b.k])).map(b => b.n);
+  if (kurung.length && !confirm("⚠ Masih ada [ ... ] yang belum diganti dalam: " + kurung.join(", ") + ".\n\nHantar juga?")) return;
+  const kosong = UM_BHS.filter(b => b.k !== ut && !tajuk[b.k] && !isi[b.k]).map(b => b.n);
+  if (!confirm("Hantar pengumuman ini kepada SEMUA ibu bapa sekarang?\n\n" + tajuk[ut] + "\n" + isi[ut] + "\n\nPopup sehingga " + sehingga.split("-").reverse().join("/") +
+    (kosong.length ? "\n(" + kosong.join(", ") + " kosong — guna bahasa utama)" : ""))) return;
   busy($("umHantar"), true, "Menghantar…");
   try {
-    const d = await api("umumHantar", { umum: { tajuk, isi, sehingga } });
+    const d = await api("umumHantar", { umum: { utama: ut, tajuk, isi, sehingga } });
     m.hidden = false; m.className = "msg ok";
     m.textContent = "✓ Pengumuman dihantar. Notifikasi ke " + d.n + " phone" + (d.buang ? " (" + d.buang + " langganan lama dibuang)" : "") + ". Popup dipaparkan bila ibu bapa buka portal.";
-    $("umTajuk").value = ""; $("umIsi").value = ""; $("umSehingga").value = "";
+    UM_BHS.forEach(b => { umEl("T", b.k).value = ""; umEl("I", b.k).value = ""; }); umKira();
+    $("umSehingga").value = "";
     umIsi(d.config.umum);
   } catch (err){ m.hidden = false; m.className = "msg err"; m.textContent = "✕ " + err.message; }
   finally { busy($("umHantar"), false); }

@@ -1747,13 +1747,26 @@ function umumSemasa_() {
   try { return JSON.parse(propV_('UMUM') || 'null'); } catch (e) { return null; }
 }
 /** Pengumuman yang masih dipaparkan (hari ini <= sehingga) untuk portal; null jika tiada */
+/** Pengumuman 3 bahasa: { utama, tajuk:{en,ms,ar}, isi:{en,ms,ar} }. Bahasa kosong = teks bahasa utama. */
+function umumNorm_(u) {
+  if (!u) return null;
+  const utama = LANG_KOD.indexOf(u.utama) >= 0 ? u.utama : 'ms';
+  const isi3 = v => {
+    const o = {}, asal = typeof v === 'string' ? { [utama]: v } : (v || {});
+    LANG_KOD.forEach(l => { o[l] = String(asal[l] || '').trim(); });
+    const pokok = o[utama] || LANG_KOD.map(l => o[l]).filter(Boolean)[0] || '';
+    LANG_KOD.forEach(l => { if (!o[l]) o[l] = pokok; });
+    return o;
+  };
+  return Object.assign({}, u, { utama: utama, tajuk: isi3(u.tajuk), isi: isi3(u.isi) });
+}
 function umumSah_() {
-  const u = umumSemasa_();
+  const u = umumNorm_(umumSemasa_());
   if (!u || !u.id || !u.sehingga || hariIni_() > u.sehingga) return null;
-  return { id: u.id, tajuk: u.tajuk, isi: u.isi, sehingga: u.sehingga, masa: u.masa };
+  return { id: u.id, utama: u.utama, tajuk: u.tajuk, isi: u.isi, sehingga: u.sehingga, masa: u.masa };
 }
 function umumAdmin_() {
-  const c = { semasa: umumSemasa_(), aktif: !!umumSah_() };
+  const c = { semasa: umumNorm_(umumSemasa_()), aktif: !!umumSah_() };
   try { c.telefon = bacaLanggan_().length; } catch (e) { c.telefon = 0; }
   return c;
 }
@@ -1804,8 +1817,10 @@ function tabLanggan_() {
   let sh = ss.getSheetByName(TAB_LANGGAN);
   if (!sh) {
     sh = ss.insertSheet(TAB_LANGGAN);
-    sh.getRange(1, 1, 1, 6).setValues([['ID', 'ENDPOINT', 'IC (KAD DALAM PHONE)', 'PERANTI', 'DIDAFTAR', 'DIKEMASKINI']]);
+    sh.getRange(1, 1, 1, 7).setValues([['ID', 'ENDPOINT', 'IC (KAD DALAM PHONE)', 'PERANTI', 'DIDAFTAR', 'DIKEMASKINI', 'BAHASA']]);
     sh.setFrozenRows(1);
+  } else if (!String(sh.getRange(1, 7).getDisplayValues()[0][0] || '').trim()) {
+    sh.getRange(1, 7).setValue('BAHASA');   // tab lama (sebelum v23)
   }
   return sh;
 }
@@ -1813,9 +1828,10 @@ function bacaLanggan_() {
   const sh = tabLanggan_();
   const n = sh.getLastRow() - 1;
   if (n < 1) return [];
-  return sh.getRange(2, 1, n, 4).getDisplayValues().map((r, i) => ({
+  return sh.getRange(2, 1, n, 7).getDisplayValues().map((r, i) => ({
     baris: i + 2, id: String(r[0]), endpoint: String(r[1]),
-    ic: String(r[2]).split(/[;,\s]+/).map(normKey).filter(Boolean), dev: String(r[3])
+    ic: String(r[2]).split(/[;,\s]+/).map(normKey).filter(Boolean), dev: String(r[3]),
+    lang: LANG_KOD.indexOf(String(r[6]).trim()) >= 0 ? String(r[6]).trim() : ''
   })).filter(x => x.endpoint);
 }
 function idLanggan_(ep) { return b64u_(sha256_(baitTeks_(ep))).slice(0, 22); }
@@ -1833,6 +1849,7 @@ function langganNotis_(b) {
   const ep = endpointSah_(String((b.sub && b.sub.endpoint) || ''));
   if (!ep) return { ok: false, error: 'sub' };
   const dev = String(b.dev || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 64);
+  const lang = LANG_KOD.indexOf(b.lang) >= 0 ? b.lang : '';
   const kad = (Array.isArray(b.kad) ? b.kad : []).slice(0, 8), ic = [];
   for (let i = 0; i < kad.length; i++) {
     const k = normKey(String(kad[i] && kad[i].ic || '')), kd = normKod(String(kad[i] && kad[i].kod || ''));
@@ -1849,10 +1866,10 @@ function langganNotis_(b) {
   try {
     const sh = tabLanggan_();
     const ada = bacaLanggan_().filter(x => x.id === id)[0];
-    if (ada) { sh.getRange(ada.baris, 3, 1, 2).setValues([[ic.join(' ; '), dev]]); sh.getRange(ada.baris, 6).setValue(kini); }
+    if (ada) { sh.getRange(ada.baris, 3, 1, 2).setValues([[ic.join(' ; '), dev]]); sh.getRange(ada.baris, 6, 1, 2).setValues([[kini, lang]]); }
     else {
       if (sh.getLastRow() > 5000) return { ok: false, error: 'penuh' };
-      sh.appendRow([id, ep, ic.join(' ; '), dev, kini, kini]);
+      sh.appendRow([id, ep, ic.join(' ; '), dev, kini, kini, lang]);
     }
   } finally { lock.releaseLock(); }
   return { ok: true };
@@ -1875,7 +1892,13 @@ function notis_(ep) {
   const c = CacheService.getScriptCache().get('notis_' + idLanggan_(ep));
   let n = null;
   try { n = c ? JSON.parse(c) : null; } catch (e) { n = null; }
-  if (!n) { const u = umumSah_(); if (u) n = { tajuk: u.tajuk, isi: u.isi, tag: 'umum-' + u.id, url: './?umum=' + u.id }; }
+  if (!n) {
+    const u = umumSah_();
+    if (u) {
+      const l = CacheService.getScriptCache().get('umL_' + idLanggan_(ep)) || u.utama;
+      n = { tajuk: u.tajuk[l] || u.tajuk[u.utama], isi: u.isi[l] || u.isi[u.utama], tag: 'umum-' + u.id, url: './?umum=' + u.id };
+    }
+  }
   return { notis: n ? [n] : [] };
 }
 /** Ibu bapa tekan "Uji": satu notifikasi ujian ke telefon itu sahaja (had 5 / 10 minit). */
@@ -1888,8 +1911,12 @@ function ujiNotis_(b) {
   const kali = Number(cache.get(kHad) || 0);
   if (kali >= 5) return { ok: false, error: 'had' };
   cache.put(kHad, String(kali + 1), 600);
-  cache.put('notis_' + s.id, JSON.stringify({ tajuk: '🔔 Ujian notifikasi Dismissal Card',
-    isi: 'Notifikasi berfungsi. Pengumuman sekolah akan dihantar ke phone ini.', tag: 'uji', url: './' }), 120);
+  const UJI = {
+    ms: ['🔔 Ujian notifikasi Dismissal Card', 'Notifikasi berfungsi. Pengumuman sekolah akan dihantar ke phone ini.'],
+    en: ['🔔 Dismissal Card test notification', 'Notifications work. School announcements will be sent to this phone.'],
+    ar: ['🔔 إشعار تجريبي من بطاقة الانصراف', 'الإشعارات تعمل. ستصل إعلانات المدرسة إلى هذا الهاتف.']
+  }[s.lang || 'ms'];
+  cache.put('notis_' + s.id, JSON.stringify({ tajuk: UJI[0], isi: UJI[1], tag: 'uji', url: './' }), 120);
   const r = UrlFetchApp.fetchAll([mintaPush_(s.endpoint)])[0], c = r.getResponseCode();
   if (c === 404 || c === 410) {
     const lock = LockService.getScriptLock(); lock.waitLock(10000);
@@ -1903,14 +1930,17 @@ function ujiNotis_(b) {
 // ---------- hantar pengumuman ----------
 /** Admin: simpan pengumuman & hantar notifikasi kepada semua phone berdaftar. u: { tajuk, isi, sehingga:'yyyy-MM-dd' } */
 function hantarUmum_(u) {
-  const tajuk = teks_(u.tajuk, 80).trim(), isi = teks_(u.isi, 500).trim();
-  if (!tajuk || !isi) return { ok: false, error: 'kosong' };
+  const utama = LANG_KOD.indexOf(u.utama) >= 0 ? u.utama : 'ms';
+  const ambil = (v, had) => { const o = {}, asal = typeof v === 'string' ? { [utama]: v } : (v || {});
+    LANG_KOD.forEach(l => { o[l] = teks_(asal[l], had).trim(); }); return o; };
+  const tajuk = ambil(u.tajuk, 80), isi = ambil(u.isi, 500);
+  if (!tajuk[utama] || !isi[utama]) return { ok: false, error: 'kosong' };
   const hari = hariIni_(), had = Utilities.formatDate(new Date(Date.now() + 60 * 86400000), TZ, 'yyyy-MM-dd');
   let sehingga = /^\d{4}-\d{2}-\d{2}$/.test(String(u.sehingga || '')) ? String(u.sehingga) : hari;
   if (sehingga < hari) sehingga = hari;
   if (sehingga > had) sehingga = had;
   const kini = new Date(), id = kini.getTime().toString(36);
-  const rekod = { id: id, tajuk: tajuk, isi: isi, sehingga: sehingga, masa: Utilities.formatDate(kini, TZ, 'dd/MM/yyyy HH:mm'), n: 0 };
+  const rekod = { id: id, utama: utama, tajuk: tajuk, isi: isi, sehingga: sehingga, masa: Utilities.formatDate(kini, TZ, 'dd/MM/yyyy HH:mm'), n: 0 };
   const props = PropertiesService.getScriptProperties();
   props.setProperty('UMUM', JSON.stringify(rekod));
   CacheService.getScriptCache().remove('configPub');
@@ -1919,6 +1949,11 @@ function hantarUmum_(u) {
   let berjaya = 0, buang = [];
   if (propV_('VAPID_PRIVATE')) {
     const subs = bacaLanggan_();
+    // bahasa setiap phone (untuk notis_ bila phone bertanya mesejnya)
+    const cache = CacheService.getScriptCache();
+    for (let i = 0; i < subs.length; i += 500) {
+      const o = {}; subs.slice(i, i + 500).forEach(x => { o['umL_' + x.id] = x.lang || utama; }); cache.putAll(o, 21600);
+    }
     // 50 telefon setiap kumpulan, berselang 3 saat: telefon tidak bertanya mesej serentak
     for (let i = 0; i < subs.length; i += 50) {
       if (i) Utilities.sleep(3000);
@@ -1936,7 +1971,7 @@ function hantarUmum_(u) {
   }
   rekod.n = berjaya; rekod.buang = buang.length;
   props.setProperty('UMUM', JSON.stringify(rekod));
-  Logger.log('Pengumuman "' + tajuk + '": ' + berjaya + ' telefon');
+  Logger.log('Pengumuman "' + tajuk[utama] + '": ' + berjaya + ' telefon');
   return { ok: true, n: berjaya, buang: buang.length };
 }
 /** Admin: hentikan popup pengumuman semasa (sehingga = semalam) */

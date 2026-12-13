@@ -697,7 +697,11 @@ window.DC = (function () {
     if (cfg.printBack === false) out.printBack = false;
     if (cfg.popup && typeof cfg.popup === "object") out.popup = { mode: cfg.popup.mode || "on", mula: cfg.popup.mula || "", tamat: cfg.popup.tamat || "" };
     if (cfg.notis && typeof cfg.notis === "object") out.notis = { aktif: !!cfg.notis.aktif, masa: String(cfg.notis.masa || "15:15"), hari: Array.isArray(cfg.notis.hari) ? cfg.notis.hari : [1, 2, 3, 4, 5], kunci: String(cfg.notis.kunci || "") };
-    if (cfg.umum && typeof cfg.umum === "object" && cfg.umum.id) out.umum = { id: String(cfg.umum.id), tajuk: String(cfg.umum.tajuk || ""), isi: String(cfg.umum.isi || ""), sehingga: String(cfg.umum.sehingga || "") };
+    if (cfg.umum && typeof cfg.umum === "object" && cfg.umum.id) {
+      const u = cfg.umum, utama = ["en", "ms", "ar"].indexOf(u.utama) >= 0 ? u.utama : "ms";
+      const tiga = v => { const o = {}, asal = typeof v === "string" ? { [utama]: v } : (v || {}); ["en", "ms", "ar"].forEach(l => { o[l] = String(asal[l] || ""); }); return o; };
+      out.umum = { id: String(u.id), utama, tajuk: tiga(u.tajuk), isi: tiga(u.isi), sehingga: String(u.sehingga || "") };
+    }
     if (cfg.text) Object.keys(out.text).forEach(k => {
       const v = cfg.text[k]; if (!v) return;
       LANGS.forEach(L => { if (v[L.code] && String(v[L.code]).trim()) out.text[k][L.code] = v[L.code]; });

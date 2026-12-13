@@ -448,6 +448,10 @@ html.pv #instCard{display:none!important}
 .ntb .btn{min-height:40px;padding:8px 16px;font-size:14px;width:auto;flex:1 1 auto;margin:0}
 .ntb .link{padding:8px 10px}
 .ntm:empty{display:none}
+.um-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.um-lang{display:flex;gap:4px;background:#eef2fb;border-radius:999px;padding:3px}
+.um-lang button{border:0;background:none;font:inherit;font-size:12.5px;font-weight:700;color:#4a5679;padding:5px 10px;border-radius:999px;cursor:pointer}
+.um-lang button.on{background:#fff;color:var(--navy);box-shadow:0 1px 4px rgba(10,63,208,.15)}
 .um-lbl{display:inline-block;background:var(--amber-bg);color:var(--amber-ink);font-weight:800;font-size:12.5px;padding:6px 12px;border-radius:999px;letter-spacing:.02em}
 .apop .um-isi{margin:4px 0 18px;font-size:15.5px;color:#24305a;line-height:1.6;white-space:pre-line;text-align:start;background:#f3f6fc;border-radius:14px;padding:14px 16px;overflow-wrap:anywhere}
 .ntm{font-size:12.5px;font-weight:700;line-height:1.45}.ntm.err{color:var(--red-ink)}.ntm.ok{color:#1f6b3c}
@@ -660,9 +664,9 @@ html.pv #instCard{display:none!important}
   </div>
   <div class="apop" id="umPop" role="dialog" aria-modal="true" aria-labelledby="umPopT" hidden>
     <div class="ap-in">
-      <span class="um-lbl" data-t="umLabel"></span>
-      <h3 id="umPopT"></h3>
-      <p class="um-isi" id="umPopD"></p>
+      <div class="um-top"><span class="um-lbl" data-t="umLabel"></span><div class="um-lang" id="umLang" role="group" aria-label="Language"></div></div>
+      <h3 id="umPopT" dir="auto"></h3>
+      <p class="um-isi" id="umPopD" dir="auto"></p>
       <button class="btn" id="umPopOk" type="button" data-t="umOk"></button>
     </div>
   </div>
@@ -848,17 +852,18 @@ const tx = k => DC.pick(CFG.text[k], lang);
 
 // Butang bahasa
 $("langSw").innerHTML = DC.LANGS.map(L => `<button type="button" data-lang="${L.code}" lang="${L.code}" aria-label="${L.name}">${L.label}</button>`).join("");
-$("langSw").addEventListener("click", e => {
+$("umLang").innerHTML = $("langSw").innerHTML;   // butang bahasa kecil dalam popup pengumuman
+["langSw", "umLang"].forEach(id => $(id).addEventListener("click", e => {
   const b = e.target.closest("button[data-lang]"); if (!b) return;
   lang = b.dataset.lang; store.set("dc_lang", lang); applyLang();
-});
+}));
 
 let state = "form";   // form | found | wallet
 function applyLang(){
   const L = DC.LANGS.find(x => x.code === lang);
   document.documentElement.lang = lang;
   document.documentElement.dir = L.dir;
-  document.querySelectorAll("#langSw button").forEach(b => {
+  document.querySelectorAll("#langSw button, #umLang button").forEach(b => {
     const on = b.dataset.lang === lang; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
   });
   $("langSw").setAttribute("aria-label", t("langLabel"));
@@ -874,8 +879,9 @@ function applyLang(){
   if (!$("notFound").hidden && lastErr) showError(lastErr.title, lastErr.items, true);
   renderTries();
   $("lvClose").setAttribute("aria-label", t("liveClose"));
-  if (state === "wallet") renderWallet();
+  if (state === "wallet") renderWallet(); else notisSync();
   if (state === "found") renderSaveBtn();
+  if (!$("umPop").hidden) isiUmum();
   if (!$("live").hidden) renderLvSave();
   if (!$("live").hidden){ renderLive(true); tickLive(); }
 }
@@ -2077,7 +2083,7 @@ var notisSub = null, notisBusy = false, notisSyncT = null;
 const notisBoleh = () => !PREVIEW && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && location.protocol === "https:";
 const notisCfg = () => (CFG.notis && CFG.notis.aktif && CFG.notis.kunci) ? CFG.notis : null;
 const notisKad = () => { const o = [], dah = {}; wallet.filter(usable).forEach(k => { const s = k.ic + ":" + k.kod; if (!dah[s]){ dah[s] = 1; o.push({ ic: k.ic, kod: k.kod }); } }); return o.slice(0, 8); };
-const notisSig = kad => kad.map(k => k.ic + ":" + k.kod).sort().join("|");
+const notisSig = kad => kad.map(k => k.ic + ":" + k.kod).sort().join("|") + "#" + lang;   // bahasa berubah → daftar semula
 function notisB64(s){ s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
 function notisReg(){ return Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(() => rej(new Error("sw")), 8000))]); }
 async function notisSemak(){
@@ -2117,7 +2123,7 @@ function renderNotis(){
 function notisSay(cls, key){ const m = $("ntMsg"); m.className = "ntm " + (cls || ""); m.textContent = key ? t(key) : ""; }
 async function notisPost(body){ return (await fetch(API_URL, { method: "POST", body: JSON.stringify(body) })).json(); }
 async function notisDaftar(sub, kad){
-  const r = await notisPost({ action: "notisLanggan", sub: sub.toJSON(), kad, dev: DEV_ID });
+  const r = await notisPost({ action: "notisLanggan", sub: sub.toJSON(), kad, dev: DEV_ID, lang });
   if (!r.ok) throw new Error(r.error || "x");
   store.set("dc_notis", notisSig(kad));
 }
@@ -2159,18 +2165,22 @@ $("ntOnBtn").addEventListener("click", () => { hidupkanNotis(); });
    ibu bapa tekan Faham. ?umum=ID (dari notifikasi) paparkan semula walaupun sudah dibaca. */
 var umPaksa = (new URLSearchParams(location.search)).get("umum") || "", umT = null;
 function umBoleh(){
-  const u = CFG.umum; if (PREVIEW || !u || !u.id || !u.tajuk) return false;
+  const u = CFG.umum; if (PREVIEW || !u || !u.id || !u.tajuk) return false;   // tajuk = { en, ms, ar }
   if (u.sehingga && hariMY() > u.sehingga) return false;
   if (store.get("dc_umum") === u.id && umPaksa !== u.id) return false;
   if (!$("live").hidden || !$("vidBox").hidden || !$("appPop").hidden || !$("iosSheet").hidden || !$("umPop").hidden || $("platDlg").open) return false;
   return true;
 }
 function jadualUmum(ms){ clearTimeout(umT); umT = setTimeout(bukaUmum, ms == null ? 400 : ms); }
+/** Teks pengumuman dalam bahasa portal (kosong → bahasa utama admin) */
+function isiUmum(){
+  const u = CFG.umum, pilih = o => o[lang] || o[u.utama] || o.ms || o.en || o.ar || "";
+  $("umPopT").textContent = pilih(u.tajuk); $("umPopD").textContent = pilih(u.isi);
+  $("umPopOk").textContent = t("umOk"); $("umPop").querySelector(".um-lbl").textContent = t("umLabel");
+}
 function bukaUmum(){
   if (!umBoleh()) return;
-  $("umPopT").textContent = CFG.umum.tajuk; $("umPopD").textContent = CFG.umum.isi;
-  $("umPopOk").textContent = t("umOk"); $("umPop").querySelector(".um-lbl").textContent = t("umLabel");
-  $("umPop").hidden = false; $("umPopOk").focus();
+  isiUmum(); $("umPop").hidden = false; $("umPopOk").focus();
 }
 var umSelepas = null;
 function tutupUmum(){

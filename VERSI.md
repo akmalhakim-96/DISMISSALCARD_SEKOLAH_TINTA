@@ -23,6 +23,7 @@
 | **v20** | (commit selepas v19) | v19 + kad **🔔 Peringatan waktu balik** juga dipaparkan dalam browser dengan mesej "hanya berfungsi dalam app yang dipasang" + butang **📲 Pasang app** |
 | **v21** | (commit selepas v20) | v20 + **popup automatik "Hidupkan peringatan"** bila app dibuka dan peringatan belum hidup (Nanti = esok semula; jika disekat: panduan Settings phone, 3 hari sekali; dikesan semula bila dimatikan) |
 | **v22** | (commit selepas v21) | v21 tetapi **notifikasi harian 3:15 dibuang** dan diganti **pengumuman manual**: admin tulis tajuk + mesej → Hantar; ibu bapa nampak popup sekali dalam portal/app (sehingga tarikh dipilih) + notifikasi phone bagi yang hidupkan 🔔. Popup paksa "Hidupkan peringatan", cuti, Jadual 30 hari dibuang |
+| **v23** | (commit selepas v22) | v22 + pengumuman **3 bahasa** (bahasa utama + butang Terjemah; ibu bapa nampak ikut bahasa portal, notifikasi ikut bahasa phone) + **7 templat siap** (Balik awal, Hujan lebat, Tukar pintu, Lewat balik, Cuti, Kesesakan, Peringatan kad) + amaran `[ ... ]` belum diganti |
 
 ## Kembali ke v7
 
