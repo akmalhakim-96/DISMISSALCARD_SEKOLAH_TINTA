@@ -121,29 +121,18 @@ Warna kad ikut hari (boleh dimaklumkan kepada guard):
 - **Satu phone untuk satu murid pada satu masa.** Phone terakhir yang masukkan IC + Kod Khas menjadi pemilik kad. Contoh: emak simpan kad, kemudian ayah masukkan IC + kod di phone sendiri. Kad di phone emak **auto log keluar** (dalam masa sehingga 1 jam). Emak boleh tekan **Log masuk semula** dan masukkan Kod Khas; phone ayah pula akan log keluar.
 - Kad disemak dengan enjin **paling kerap sekali sejam** (dan pada hari baharu untuk QR baharu), **satu semakan untuk satu keluarga**. **Jika sekolah tukar Kod Khas, kad dalam phone jadi "Tidak sah" dalam masa sehingga 1 jam.** Jika server sibuk atau tiada internet, kad tetap ditunjuk dari phone.
 
-### Notifikasi waktu balik (3:15 PTG)
+### Pengumuman kepada ibu bapa
 
-Ibu bapa yang **pasang app** nampak kad **🔔 Peringatan waktu balik** dalam Kad Saya. Tekan **Hidupkan peringatan** → benarkan notifikasi. Setiap hari sekolah (asal: **Isnin–Jumaat, 3:15 PTG**) phone mereka berbunyi:
+**Laman admin → 7. Pengumuman kepada ibu bapa:** tulis **Tajuk** dan **Mesej** (contoh: balik awal, hujan lebat, tukar pintu pengambilan), pilih **Popup dipaparkan sehingga** (asal: hari ini, maksimum 60 hari) dan tekan **📣 Hantar pengumuman**. Tiada jadual, tiada suis Hidup/Mati, dan tidak perlu tekan Simpan.
 
-> 🚗 Waktu balik — sediakan Kad Digital
-> Sediakan Kad Digital ZEYRA AZRA & ZAYYAN ARIESH atau letakkan Dismissal Card di dashboard kereta. Tekan untuk buka kad.
+Ibu bapa menerimanya dalam dua cara:
+1. **Popup dalam portal / app** — keluar **sekali** pada setiap phone (atau komputer) yang membuka portal sehingga tarikh itu. Tekan **Faham** → tidak keluar lagi. Pengumuman baharu keluar semula. Jika ibu bapa baharu, pengumuman keluar dahulu, kemudian video panduan.
+2. **Notifikasi phone** — serta-merta kepada ibu bapa yang **pasang app** dan tekan **🔔 Hidupkan** dalam kad **Pengumuman sekolah** (Kad Saya). Tekan notifikasi → app dibuka dan pengumuman dipaparkan. Butang **Uji** dan **Matikan** juga ada. Dalam browser biasa, kad itu menunjukkan butang **📲 Pasang app**.
 
-- Tekan notifikasi → **Kad Digital terus dibuka**.
-- Anak yang ditanda **tidak hadir** tidak disebut; jika semua anak tidak hadir, tiada notifikasi.
-- Phone yang sudah log keluar (phone lain jadi pemilik kad) tidak menerima notifikasi.
-- Butang **Uji** (hantar notifikasi ujian ke phone itu) dan **Matikan**.
-- Tanpa Firebase / akaun luar: Apps Script sendiri menghantar Web Push (sama seperti app Sukan). Kunci notifikasi dijana sendiri dalam Script Properties (`VAPID_PRIVATE`, `VAPID_PUBLIC`). Phone berdaftar disenaraikan dalam tab **LANGGANAN NOTIFIKASI**.
+- Butang **Hentikan popup** di admin menamatkan popup pengumuman semasa lebih awal.
+- Tanpa Firebase / akaun luar: Apps Script sendiri menghantar Web Push. Kunci dijana sendiri dalam Script Properties (`VAPID_PRIVATE`, `VAPID_PUBLIC`); pengumuman disimpan dalam `UMUM`. Phone berdaftar dalam tab **LANGGANAN NOTIFIKASI**.
 - iPhone: perlu iOS 16.4 ke atas dan app dipasang di skrin utama. Android: Chrome.
-
-**Setup (sekali sahaja):** selepas deploy Code.gs, muat semula Sheet → menu **🚗 Dismissal Card → 🔔 Sediakan notifikasi waktu balik** → beri kebenaran. Ini memasang jam yang menyemak setiap 5 minit; notifikasi keluar antara masa ditetapkan hingga ±5 minit selepasnya.
-
-**Laman admin → 7. Notifikasi waktu balik:** Hidup / Mati, masa, hari, **tarikh cuti** (satu tarikh atau julat setiap baris, contoh `24/05/2027 - 07/06/2027`), tajuk dan isi (`{nama}` = nama anak), status (bilangan phone, terakhir dihantar) dan butang **📣 Hantar sekarang kepada semua** (contoh balik awal).
-
-**Popup Hidupkan peringatan:** bila ibu bapa buka app (ikon skrin utama) dan peringatan belum hidup pada phone itu, popup **🔔 Hidupkan peringatan waktu balik?** keluar (selepas Kad Digital ditutup jika ia terbuka). **Hidupkan sekarang** → soalan Allow phone. **Nanti** → keluar semula esok. Jika notifikasi disekat, popup tunjuk panduan Settings phone (paling kerap 3 hari sekali). Status disemak setiap kali app dibuka, jadi jika ibu bapa matikan notifikasi kemudian, popup keluar semula.
-
-**Cuti umum automatik:** kotak **Ikut cuti umum Selangor secara automatik** (asal: hidup). Code.gs membaca kalendar awam *Holidays in Malaysia* Google (`calendar.google.com/.../basic.ics`) sekali sehari, simpan dalam Script Properties `CUTI_UMUM`, dan hanya ambil cuti umum seluruh negara atau yang menyenaraikan Selangor (tukar `NEGERI_SEKOLAH` dalam Code.gs jika perlu). Cuti yang jatuh hari Ahad diberi cuti ganti hari bekerja seterusnya (tanda *anggaran*). Jika kalendar gagal dibaca, senarai terakhir digunakan. **Cuti sekolah KPM tiada dalam kalendar ini** — masukkan dalam Tarikh cuti. Cuti Hari Keputeraan Sultan Selangor (11 Dis) juga tiada dalam kalendar Google; masukkan sendiri.
-
-**Jadual 30 hari:** di bawah tarikh cuti, setiap hari 30 hari akan datang dipaparkan: ✓ Dihantar (masa), ✕ Cuti (senarai admin), ✕ Cuti umum: nama, atau – Bukan hari dipilih / dimatikan. Dikira terus daripada borang, jadi boleh semak sebelum tekan Simpan.
+- Notifikasi harian waktu balik 3:15 (v17–v21) telah dibuang. Jam lama dalam Apps Script membuang dirinya sendiri; menu "Sediakan notifikasi waktu balik" tiada lagi.
 
 ### Ibu bapa tukar Kod Khas sendiri
 

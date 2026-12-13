@@ -448,7 +448,8 @@ html.pv #instCard{display:none!important}
 .ntb .btn{min-height:40px;padding:8px 16px;font-size:14px;width:auto;flex:1 1 auto;margin:0}
 .ntb .link{padding:8px 10px}
 .ntm:empty{display:none}
-#ntPopMsg{margin:0 0 10px}
+.um-lbl{display:inline-block;background:var(--amber-bg);color:var(--amber-ink);font-weight:800;font-size:12.5px;padding:6px 12px;border-radius:999px;letter-spacing:.02em}
+.apop .um-isi{margin:4px 0 18px;font-size:15.5px;color:#24305a;line-height:1.6;white-space:pre-line;text-align:start;background:#f3f6fc;border-radius:14px;padding:14px 16px;overflow-wrap:anywhere}
 .ntm{font-size:12.5px;font-weight:700;line-height:1.45}.ntm.err{color:var(--red-ink)}.ntm.ok{color:#1f6b3c}
 .inst img{width:54px;height:54px;border-radius:14px;background:#fff;box-shadow:0 4px 12px rgba(10,63,208,.15);flex-shrink:0}
 .inst .tx{flex:1;min-width:0}
@@ -657,15 +658,12 @@ html.pv #instCard{display:none!important}
       <button class="ap-later" id="apLater" type="button" data-t="instLater"></button>
     </div>
   </div>
-  <div class="apop" id="ntPop" role="dialog" aria-modal="true" aria-labelledby="ntPopT" hidden>
+  <div class="apop" id="umPop" role="dialog" aria-modal="true" aria-labelledby="umPopT" hidden>
     <div class="ap-in">
-      <img class="ap-ic" src="assets/icon-192.png" alt="">
-      <h3 id="ntPopT"></h3>
-      <p class="ap-d" id="ntPopD"></p>
-      <p class="ap-how" id="ntPopHow" hidden></p>
-      <p class="ntm" id="ntPopMsg" aria-live="polite"></p>
-      <button class="btn" id="ntPopGo" type="button"></button>
-      <button class="ap-later" id="ntPopLater" type="button" data-t="instLater"></button>
+      <span class="um-lbl" data-t="umLabel"></span>
+      <h3 id="umPopT"></h3>
+      <p class="um-isi" id="umPopD"></p>
+      <button class="btn" id="umPopOk" type="button" data-t="umOk"></button>
     </div>
   </div>
   <dialog class="pdlg" id="platDlg">
@@ -948,7 +946,7 @@ function loadConfig(){
     const oldVer = Number(CFG.logoVer) || 0, oldShape = CFG.logoShape;
     store.set("dc_config", d.config || {});
     CFG = DC.merge(d.config);
-    applyLang();
+    applyLang(); jadualUmum(800);
     if ((Number(CFG.logoVer) || 0) !== oldVer || CFG.logoShape !== oldShape) initLogo();
   }).catch(() => {});
 }
@@ -2039,7 +2037,7 @@ function closeLive(fromHistory){
   try { if (wakeLock) wakeLock.release(); } catch (e){}
   wakeLock = null;
   if (!fromHistory && history.state && history.state.live) history.back();
-  jadualNtPop(600);
+  jadualUmum(500);
 }
 $("lvClose").addEventListener("click", () => closeLive(false));
 window.addEventListener("popstate", () => closeLive(true));
@@ -2085,7 +2083,7 @@ function notisReg(){ return Promise.race([navigator.serviceWorker.ready, new Pro
 async function notisSemak(){
   if (!notisBoleh()) return;
   try { const reg = await notisReg(); notisSub = await reg.pushManager.getSubscription(); } catch (e){ notisSub = null; }
-  renderNotis(); notisSync(); jadualNtPop();
+  renderNotis(); notisSync();
 }
 function notisHidup(){ return !!notisSub && Notification.permission === "granted" && !!store.get("dc_notis"); }
 function notisMasa(){
@@ -2155,46 +2153,36 @@ async function hidupkanNotis(){
   return hasil;
 }
 $("ntOnBtn").addEventListener("click", () => { hidupkanNotis(); });
+
+/* ---------- Pengumuman sekolah (popup sekali pada setiap phone) ----------
+   Admin hantar dari laman admin; config.umum = { id, tajuk, isi, sehingga }. Dipaparkan sekali sehingga
+   ibu bapa tekan Faham. ?umum=ID (dari notifikasi) paparkan semula walaupun sudah dibaca. */
+var umPaksa = (new URLSearchParams(location.search)).get("umum") || "", umT = null;
+function umBoleh(){
+  const u = CFG.umum; if (PREVIEW || !u || !u.id || !u.tajuk) return false;
+  if (u.sehingga && hariMY() > u.sehingga) return false;
+  if (store.get("dc_umum") === u.id && umPaksa !== u.id) return false;
+  if (!$("live").hidden || !$("vidBox").hidden || !$("appPop").hidden || !$("iosSheet").hidden || !$("umPop").hidden || $("platDlg").open) return false;
+  return true;
+}
+function jadualUmum(ms){ clearTimeout(umT); umT = setTimeout(bukaUmum, ms == null ? 400 : ms); }
+function bukaUmum(){
+  if (!umBoleh()) return;
+  $("umPopT").textContent = CFG.umum.tajuk; $("umPopD").textContent = CFG.umum.isi;
+  $("umPopOk").textContent = t("umOk"); $("umPop").querySelector(".um-lbl").textContent = t("umLabel");
+  $("umPop").hidden = false; $("umPopOk").focus();
+}
+var umSelepas = null;
+function tutupUmum(){
+  if (CFG.umum) store.set("dc_umum", CFG.umum.id);
+  umPaksa = ""; $("umPop").hidden = true;
+  if (umSelepas){ const f = umSelepas; umSelepas = null; setTimeout(f, 350); }
+}
+$("umPopOk").addEventListener("click", tutupUmum);
+$("umPop").addEventListener("click", e => { if (e.target.id === "umPop") tutupUmum(); });
 // kembali dari Settings phone / buka semula app: semak semula status peringatan
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && isStandalone()) notisSemak(); });
 
-/* ---------- Popup automatik: minta hidupkan peringatan bila app dibuka ----------
-   Keluar dalam app yang dipasang jika peringatan belum hidup pada phone ini. Nanti = esok semula.
-   Jika notifikasi disekat: panduan tetapan phone, paling kerap sekali setiap 3 hari. */
-var ntPopT = null;
-function ntPopBoleh(){
-  if (PREVIEW || !isStandalone() || !notisBoleh() || !notisCfg() || !wallet.some(usable) || notisBusy || notisHidup()) return false;
-  if (Date.now() < (store.get("dc_ntpop") || 0)) return false;
-  // jangan bertindih dengan paparan lain
-  if (!$("live").hidden || !$("vidBox").hidden || !$("appPop").hidden || !$("iosSheet").hidden || !$("ntPop").hidden || $("platDlg").open) return false;
-  return state === "wallet";
-}
-function jadualNtPop(ms){ clearTimeout(ntPopT); ntPopT = setTimeout(bukaNtPop, ms == null ? 1200 : ms); }
-function bukaNtPop(){
-  if (!ntPopBoleh()) return;
-  const v = notisMasa(), sekat = Notification.permission === "denied";
-  const nama = [...new Set(wallet.filter(usable).map(k => (k.namaKad || k.nama || "").trim()).filter(Boolean))].slice(0, 4).join(" & ");
-  $("ntPopT").textContent = t(sekat ? "ntPopBlockT" : "ntPopT");
-  $("ntPopD").innerHTML = DC.rich(t(sekat ? "ntPopBlockD" : "ntPopD", { hari: v.hari, masa: v.masa, nama: nama }));
-  $("ntPopHow").hidden = !sekat; if (sekat) $("ntPopHow").innerHTML = DC.rich(t(isIOS ? "ntPopHowIos" : "ntPopHowAnd"));
-  $("ntPopGo").textContent = t(sekat ? "ntPopRetry" : "ntPopGo");
-  $("ntPopMsg").textContent = ""; $("ntPopMsg").className = "ntm";
-  if (sekat) store.set("dc_ntpop", Date.now() + 3 * 86400000);   // panduan disekat: paling kerap 3 hari sekali
-  $("ntPop").hidden = false; $("ntPopGo").focus();
-}
-function tutupNtPop(){ $("ntPop").hidden = true; }
-$("ntPopLater").addEventListener("click", () => {
-  if (Notification.permission !== "denied") store.set("dc_ntpop", hujungHari());
-  tutupNtPop();
-});
-$("ntPopGo").addEventListener("click", async () => {
-  $("ntPopGo").disabled = true; $("ntPopMsg").className = "ntm"; $("ntPopMsg").textContent = t("ntBusy");
-  const r = await hidupkanNotis();
-  $("ntPopGo").disabled = false;
-  if (r === "ok"){ tutupNtPop(); notisSay("ok", "ntPopDone"); return; }
-  if (r === "denied"){ store.set("dc_ntpop", 0); tutupNtPop(); bukaNtPop(); return; }   // terus tunjuk panduan tetapan
-  $("ntPopMsg").className = "ntm err"; $("ntPopMsg").textContent = r === "default" ? "" : t("ntErr");
-});
 $("ntTestBtn").addEventListener("click", async () => {
   if (!notisSub || notisBusy) return;
   notisBusy = true; renderNotis(); notisSay("", "ntBusy");
@@ -2234,7 +2222,7 @@ $("iosCopy").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(url); } catch (e){ try { prompt("", url); } catch (x){} }
   $("iosCopy").textContent = t("instCopied");
 });
-$("iosClose").addEventListener("click", () => { $("iosSheet").hidden = true; });
+$("iosClose").addEventListener("click", () => { $("iosSheet").hidden = true; jadualUmum(500); });
 $("iosSheet").addEventListener("click", e => { if (e.target.id === "iosSheet") $("iosSheet").hidden = true; });
 async function pasangApp(){
   if (installEvt){
@@ -2300,6 +2288,7 @@ function closeVideo(){
   vidEl.pause(); vidBox.hidden = true; $("vidSound").hidden = true; document.body.style.overflow = "";
   store.set("dc_vid", 1);
   if (popSiri){ popSiri = false; setTimeout(bukaAppPop, 350); }   // popup kedua: pasang app
+  jadualUmum(900);
 }
 
 /* ---------- Popup ibu bapa (admin: Hidup / Ikut tarikh / Mati) ----------
@@ -2321,7 +2310,7 @@ function bukaAppPop(){
   $("appPop").hidden = false; $("apGo").focus();
 }
 function tutupAppPop(hariLagi){
-  $("appPop").hidden = true;
+  $("appPop").hidden = true; jadualUmum(500);
   store.set("dc_apop", Date.now() + hariLagi * 86400000);
 }
 $("apLater").addEventListener("click", () => tutupAppPop(3));            // tanya semula selepas 3 hari
@@ -2340,9 +2329,13 @@ function mulaPopup(){
   let siap = false;
   const go = () => {
     if (siap) return; siap = true;
-    if (!popupAktif()) return;
-    if (!wallet.length && !store.get("dc_vid")){ popSiri = true; openVideo(); }
-    else bukaAppPop();
+    const lanjut = () => {
+      if (!popupAktif()) return;
+      if (!wallet.length && !store.get("dc_vid")){ popSiri = true; openVideo(); }
+      else bukaAppPop();
+    };
+    if (umBoleh()){ umSelepas = lanjut; bukaUmum(); }   // pengumuman sekolah dahulu
+    else lanjut();
   };
   const p = loadConfig();
   if (p) p.then(go, go);

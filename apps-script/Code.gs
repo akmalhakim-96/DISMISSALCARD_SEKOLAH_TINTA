@@ -199,7 +199,7 @@ function configAdmin_() {
   c.email = getEmailTpl();
   c.emailAsal = EMEL_ASAL;
   try { c.emailKuota = MailApp.getRemainingDailyQuota(); } catch (e) {}
-  c.notis = notisAdmin_();
+  c.umum = umumAdmin_();
   return c;
 }
 
@@ -752,8 +752,6 @@ function onOpen() {
     .addItem('🔑 Reset Kod Khas ibu bapa (baris dipilih)', 'resetKodIbuBapa')
     .addItem('🔑 Reset SEMUA Kod Khas ibu bapa…', 'resetSemuaKodIbuBapa')
     .addSeparator()
-    .addItem('🔔 Sediakan notifikasi waktu balik (sekali sahaja)', 'sediakanNotisWaktuBalik')
-    .addSeparator()
     .addItem('Jana semula SEMUA kod…', 'janaSemulaSemuaKod')
     .addItem('Log keluar semua phone parent…', 'resetSemuaPeranti')
     .addToUi();
@@ -818,7 +816,6 @@ function doPost(e) {
       case 'save':
         simpanConfig(body.config);
         if (body.config && body.config.email) simpanEmailTpl(body.config.email);
-        if (body.config && body.config.notis) simpanNotisCfg_(body.config.notis);
         return json({ ok: true, config: configAdmin_() });
       case 'testEmail':
         return json(emelUjian_(body.to, body.email));
@@ -826,8 +823,11 @@ function doPost(e) {
         return json({ ok: true, hasil: terjemah(body.texts, body.dari || 'en') });
       case 'logo':
         return json({ ok: true, config: simpanLogo(body.data, body.shape) });
-      case 'notisSekarang':
-        return json(Object.assign(hantarNotis_(true), { config: configAdmin_() }));
+      case 'umumHantar':
+        return json(Object.assign(hantarUmum_(body.umum || {}), { config: configAdmin_() }));
+      case 'umumTamat':
+        tamatUmum_();
+        return json({ ok: true, config: configAdmin_() });
       case 'logoReset':
         return json({ ok: true, config: buangLogo() });
       default:
@@ -849,6 +849,7 @@ function getConfigPublic() {
   if (c) return JSON.parse(c);
   const cfg = getConfig();
   cfg.notis = notisAwam_();
+  cfg.umum = umumSah_();
   cache.put('configPub', JSON.stringify(cfg), 600);
   return cfg;
 }
@@ -1729,75 +1730,38 @@ function semakPlat() {
 }
 
 /* =========================================================
-   NOTIFIKASI WAKTU BALIK (Web Push, tanpa Firebase)
-   Ibu bapa yang PASANG APP boleh hidupkan peringatan dalam Kad Saya. Setiap hari sekolah pada masa
-   yang ditetapkan admin (asal: Isnin–Jumaat 3:15 PTG), telefon mereka berbunyi:
-   "Sediakan Kad Digital / letakkan kad di dashboard". Anak yang ditanda tidak hadir tidak disebut;
-   jika semua anak tidak hadir, tiada notifikasi.
+   PENGUMUMAN KEPADA IBU BAPA (manual) + notifikasi phone (Web Push, tanpa Firebase)
+   Admin tulis pengumuman di laman admin (bahagian 7) dan tekan Hantar:
+   1) Popup dalam portal/app: keluar SEKALI pada setiap phone yang membuka portal sehingga tarikh
+      "Papar sehingga" (dibaca daripada ?action=config → umum).
+   2) Notifikasi phone: serta-merta kepada ibu bapa yang pasang app dan tekan 🔔 Hidupkan dalam Kad Saya.
    - Push tanpa kandungan: telefon bertanya mesejnya kepada Web App (?action=notis&e=...).
    - Kunci VAPID dijana sendiri sekali dan disimpan dalam Script Properties (VAPID_PRIVATE, VAPID_PUBLIC).
    - Langganan disimpan dalam tab LANGGANAN NOTIFIKASI.
-   - Jam: menu 🔔 Sediakan notifikasi waktu balik (sekali sahaja) memasang semakan setiap 5 minit.
+   - Tiada jadual / jam: notifikasi harian waktu balik (v17–v21) telah dibuang.
    ========================================================= */
 const TAB_LANGGAN = 'LANGGANAN NOTIFIKASI';
-const NOTIS_ASAL = {
-  aktif: true, masa: '15:15', hari: [1, 2, 3, 4, 5], cuti: '', cutiAuto: true,
-  tajuk: '🚗 Waktu balik — sediakan Kad Digital',
-  isi: 'Sediakan Kad Digital {nama} atau letakkan Dismissal Card di dashboard kereta. Tekan untuk buka kad.'
-};
 function propV_(k) { return String(PropertiesService.getScriptProperties().getProperty(k) || '').trim(); }
-function notisCfg_() {
-  let c = {};
-  try { c = JSON.parse(propV_('NOTIS_CFG') || '{}'); } catch (e) { c = {}; }
-  return Object.assign({}, NOTIS_ASAL, c);
+/** Pengumuman terakhir (walaupun sudah tamat) */
+function umumSemasa_() {
+  try { return JSON.parse(propV_('UMUM') || 'null'); } catch (e) { return null; }
 }
-/** "20/03/2027" atau "20/03/2027 - 28/03/2027" (satu setiap baris) → [[yyyy-MM-dd, yyyy-MM-dd]] */
-function julatCuti_(teks) {
-  const tkh = s => { const m = String(s).trim().match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/) || String(s).trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    if (!m) return ''; const [y, mo, d] = m[1].length === 4 ? [m[1], m[2], m[3]] : [m[3], m[2], m[1]];
-    return y + '-' + ('0' + mo).slice(-2) + '-' + ('0' + d).slice(-2); };
-  const out = [];
-  String(teks || '').split(/[\n,;]+/).forEach(baris => {
-    const b = baris.trim(); if (!b) return;
-    const p = b.split(/\s*(?:-|–|hingga|sampai|to)\s+|\s+(?:-|–)\s*/i);
-    const a = tkh(p[0]), z = p[1] ? tkh(p[1]) : a;
-    if (a && z) out.push(a <= z ? [a, z] : [z, a]);
-  });
-  return out;
+/** Pengumuman yang masih dipaparkan (hari ini <= sehingga) untuk portal; null jika tiada */
+function umumSah_() {
+  const u = umumSemasa_();
+  if (!u || !u.id || !u.sehingga || hariIni_() > u.sehingga) return null;
+  return { id: u.id, tajuk: u.tajuk, isi: u.isi, sehingga: u.sehingga, masa: u.masa };
 }
-function simpanNotisCfg_(n) {
-  n = n || {};
-  const masa = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(n.masa || '')) ? String(n.masa) : NOTIS_ASAL.masa;
-  const hari = (Array.isArray(n.hari) ? n.hari : []).map(Number).filter((x, i, a) => x >= 1 && x <= 7 && a.indexOf(x) === i).sort();
-  const c = {
-    aktif: n.aktif !== false, masa: masa, hari: hari, cutiAuto: n.cutiAuto !== false,
-    cuti: teks_(n.cuti, 1500).trim(),
-    tajuk: teks_(n.tajuk, 80).trim() || NOTIS_ASAL.tajuk,
-    isi: teks_(n.isi, 240).trim() || NOTIS_ASAL.isi
-  };
-  PropertiesService.getScriptProperties().setProperty('NOTIS_CFG', JSON.stringify(c));
-  CacheService.getScriptCache().remove('configPub');
-  if (c.aktif) { try { pastikanJamNotis_(); } catch (e) { /* menu Sediakan notifikasi akan buat */ } }
-  return c;
-}
-/** Untuk laman admin */
-function notisAdmin_() {
-  const c = notisCfg_();
-  c.cutiSah = julatCuti_(c.cuti).length;
+function umumAdmin_() {
+  const c = { semasa: umumSemasa_(), aktif: !!umumSah_() };
   try { c.telefon = bacaLanggan_().length; } catch (e) { c.telefon = 0; }
-  c.terakhir = propV_('NOTIS_TERAKHIR_INFO');
-  c.negeri = NEGERI_SEKOLAH;
-  const hari = hariIni_(), had = Utilities.formatDate(new Date(Date.now() + 70 * 86400000), TZ, 'yyyy-MM-dd');
-  try { c.cutiUmum = cutiUmum_(false).filter(x => x.d >= hari && x.d <= had); c.cutiUmumInfo = propV_('CUTI_UMUM_INFO'); } catch (e) { c.cutiUmum = []; }
-  try { c.jam = ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'semakNotisWaktuBalik'); } catch (e) { c.jam = null; }
   return c;
 }
-/** Untuk portal ibu bapa: kunci awam + masa sahaja */
+/** Untuk portal ibu bapa: kunci awam sahaja (untuk butang 🔔 Hidupkan) */
 function notisAwam_() {
-  const c = notisCfg_();
   let kunci = '';
   try { sediaVapid_(); kunci = propV_('VAPID_PUBLIC'); } catch (e) {}
-  return { aktif: c.aktif && !!kunci, masa: c.masa, hari: c.hari, kunci: kunci };
+  return { aktif: !!kunci, kunci: kunci };
 }
 
 
@@ -1904,13 +1868,14 @@ function hentiNotis_(b) {
   } finally { lock.releaseLock(); }
   return { ok: true };
 }
-/** Telefon bertanya: "apa mesej untuk saya?" (disediakan oleh hantarNotis_ / ujiNotis_) */
+/** Telefon bertanya: "apa mesej untuk saya?" — ujian (jika baru ditekan) atau pengumuman semasa */
 function notis_(ep) {
   ep = endpointSah_(String(ep || ''));
   if (!ep) return { notis: [] };
   const c = CacheService.getScriptCache().get('notis_' + idLanggan_(ep));
   let n = null;
   try { n = c ? JSON.parse(c) : null; } catch (e) { n = null; }
+  if (!n) { const u = umumSah_(); if (u) n = { tajuk: u.tajuk, isi: u.isi, tag: 'umum-' + u.id, url: './?umum=' + u.id }; }
   return { notis: n ? [n] : [] };
 }
 /** Ibu bapa tekan "Uji": satu notifikasi ujian ke telefon itu sahaja (had 5 / 10 minit). */
@@ -1923,9 +1888,8 @@ function ujiNotis_(b) {
   const kali = Number(cache.get(kHad) || 0);
   if (kali >= 5) return { ok: false, error: 'had' };
   cache.put(kHad, String(kali + 1), 600);
-  const cfg = notisCfg_();
   cache.put('notis_' + s.id, JSON.stringify({ tajuk: '🔔 Ujian notifikasi Dismissal Card',
-    isi: 'Notifikasi berfungsi. Anda akan diingatkan setiap hari sekolah pukul ' + masaCantik_(cfg.masa) + '.', tag: 'uji', url: './?show=1' }), 1200);
+    isi: 'Notifikasi berfungsi. Pengumuman sekolah akan dihantar ke phone ini.', tag: 'uji', url: './' }), 120);
   const r = UrlFetchApp.fetchAll([mintaPush_(s.endpoint)])[0], c = r.getResponseCode();
   if (c === 404 || c === 410) {
     const lock = LockService.getScriptLock(); lock.waitLock(10000);
@@ -1935,195 +1899,59 @@ function ujiNotis_(b) {
   if (c < 200 || c >= 300) { console.warn('Uji push ' + c + ': ' + String(r.getContentText()).slice(0, 200)); return { ok: false, error: 'gagal' }; }
   return { ok: true };
 }
-function masaCantik_(hhmm) {
-  const [h, m] = String(hhmm).split(':').map(Number);
-  return ((h % 12) || 12) + ':' + ('0' + m).slice(-2) + (h < 12 ? ' PG' : ' PTG');
-}
 
-// ---------- jam: semak setiap 5 minit ----------
-/** Menu: sediakan sekali (beri kebenaran + pasang jam + jana kunci). */
-function sediakanNotisWaktuBalik() {
-  sediaVapid_();
-  tabLanggan_();
-  pastikanJamNotis_();
-  const c = notisCfg_(), ui = uiOrNull_();
-  const msg = '✓ Notifikasi waktu balik sudah sedia.\n\nMasa: ' + masaCantik_(c.masa) + ', ' + namaHari_(c.hari) +
-    (c.aktif ? '' : '\n⚠ Notifikasi sedang DIMATIKAN di laman admin.') +
-    '\n\nIbu bapa yang pasang app boleh tekan "🔔 Hidupkan peringatan" dalam Kad Saya. Ubah masa / hari / tarikh cuti di laman admin.';
-  if (ui) ui.alert('🔔 Notifikasi waktu balik', msg, ui.ButtonSet.OK); else Logger.log(msg);
-}
-function pastikanJamNotis_() {
-  if (ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'semakNotisWaktuBalik')) return;
-  ScriptApp.newTrigger('semakNotisWaktuBalik').timeBased().everyMinutes(5).create();
-}
-const HARI_NAMA = ['', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu', 'Ahad'];
-function namaHari_(h) { return (h || []).map(x => HARI_NAMA[x]).join(', ') || 'tiada hari'; }
-function hariSekolahIni_(cfg, kini) {
-  const hari = Number(Utilities.formatDate(kini, TZ, 'u')), tkh = Utilities.formatDate(kini, TZ, 'yyyy-MM-dd');
-  if ((cfg.hari || []).indexOf(hari) < 0) return false;
-  if (julatCuti_(cfg.cuti).some(j => tkh >= j[0] && tkh <= j[1])) return false;
-  if (cfg.cutiAuto !== false && cutiUmum_(false).some(x => x.d === tkh)) return false;
-  return true;
-}
-
-/* ---------- Cuti umum automatik (kalendar cuti Malaysia Google, ICS awam) ----------
-   Hanya cuti umum yang berkuat kuasa di NEGERI_SEKOLAH (atau seluruh negara). Cuti yang jatuh hari Ahad
-   diberi "cuti ganti (anggaran)" pada hari bekerja seterusnya. Dimuat semula sekali sehari; jika gagal,
-   senarai terakhir digunakan. Cuti sekolah KPM tiada dalam kalendar ini: masukkan dalam Tarikh cuti. */
-const NEGERI_SEKOLAH = 'Selangor';
-const ICS_CUTI = 'https://calendar.google.com/calendar/ical/en.malaysia%23holiday%40group.v.calendar.google.com/public/basic.ics';
-let _cutiUmum = null;
-function cutiUmum_(paksa) {
-  if (_cutiUmum && !paksa) return _cutiUmum;
-  let c = null;
-  try { c = JSON.parse(propV_('CUTI_UMUM') || 'null'); } catch (e) { c = null; }
-  if (c && !paksa && Date.now() - c.t < 20 * 3600000) return (_cutiUmum = c.s);
-  try {
-    const r = UrlFetchApp.fetch(ICS_CUTI, { muteHttpExceptions: true });
-    if (r.getResponseCode() === 200) {
-      const s = cutiDariIcs_(r.getContentText(), NEGERI_SEKOLAH);
-      if (s.length) {
-        const props = PropertiesService.getScriptProperties();
-        props.setProperty('CUTI_UMUM', JSON.stringify({ t: Date.now(), s: s }));
-        props.setProperty('CUTI_UMUM_INFO', 'Dikemas kini ' + Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm') + ' · ' + s.length + ' hari cuti umum ' + NEGERI_SEKOLAH);
-        return (_cutiUmum = s);
-      }
+// ---------- hantar pengumuman ----------
+/** Admin: simpan pengumuman & hantar notifikasi kepada semua phone berdaftar. u: { tajuk, isi, sehingga:'yyyy-MM-dd' } */
+function hantarUmum_(u) {
+  const tajuk = teks_(u.tajuk, 80).trim(), isi = teks_(u.isi, 500).trim();
+  if (!tajuk || !isi) return { ok: false, error: 'kosong' };
+  const hari = hariIni_(), had = Utilities.formatDate(new Date(Date.now() + 60 * 86400000), TZ, 'yyyy-MM-dd');
+  let sehingga = /^\d{4}-\d{2}-\d{2}$/.test(String(u.sehingga || '')) ? String(u.sehingga) : hari;
+  if (sehingga < hari) sehingga = hari;
+  if (sehingga > had) sehingga = had;
+  const kini = new Date(), id = kini.getTime().toString(36);
+  const rekod = { id: id, tajuk: tajuk, isi: isi, sehingga: sehingga, masa: Utilities.formatDate(kini, TZ, 'dd/MM/yyyy HH:mm'), n: 0 };
+  const props = PropertiesService.getScriptProperties();
+  props.setProperty('UMUM', JSON.stringify(rekod));
+  CacheService.getScriptCache().remove('configPub');
+  try { buangJamNotis_(); } catch (e) {}
+  // notifikasi phone
+  let berjaya = 0, buang = [];
+  if (propV_('VAPID_PRIVATE')) {
+    const subs = bacaLanggan_();
+    // 50 telefon setiap kumpulan, berselang 3 saat: telefon tidak bertanya mesej serentak
+    for (let i = 0; i < subs.length; i += 50) {
+      if (i) Utilities.sleep(3000);
+      UrlFetchApp.fetchAll(subs.slice(i, i + 50).map(x => mintaPush_(x.endpoint))).forEach((r, j) => {
+        const k = r.getResponseCode();
+        if (k >= 200 && k < 300) berjaya++;
+        else if (k === 404 || k === 410) buang.push(subs[i + j]);
+        else console.warn('Push ' + k + ': ' + String(r.getContentText()).slice(0, 200));
+      });
     }
-    console.warn('Kalendar cuti: HTTP ' + r.getResponseCode());
-  } catch (e) { console.warn('Kalendar cuti: ' + e); }
-  return (_cutiUmum = c ? c.s : []);
-}
-/** ICS → [{ d:'yyyy-MM-dd', n:'nama', t?:1 (tentatif), g?:1 (cuti ganti anggaran) }] dari semalam hingga ±400 hari. */
-function cutiDariIcs_(ics, negeri) {
-  const baris = String(ics).replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '').split(/\r?\n/);
-  const nyah = v => String(v || '').replace(/\\n/gi, '\n').replace(/\\([,;\\])/g, '$1');
-  const tkh = v => { const m = String(v).match(/(\d{4})(\d{2})(\d{2})/); return m ? m[1] + '-' + m[2] + '-' + m[3] : ''; };
-  const tambah = (d, n) => { const x = new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10) + n)); return x.toISOString().slice(0, 10); };
-  const mula = tambah(hariIni_(), -1), akhir = tambah(hariIni_(), 400);
-  const ikut = {};
-  let ev = null;
-  baris.forEach(l => {
-    if (l === 'BEGIN:VEVENT') { ev = {}; return; }
-    if (l === 'END:VEVENT') {
-      if (ev && ev.mula) {
-        const desc = nyah(ev.desc), nama = nyah(ev.nama).replace(/\s*\((regional holiday|tentative)\)/gi, '').trim();
-        const tentatif = /tentative/i.test(ev.nama + ' ' + desc);
-        const umum = /^Public holiday/i.test(desc.trim());
-        const m = desc.match(/Public holiday in ([^\n]+)/i);
-        const kena = umum && (!m || m[1].split(/\s*,\s*/).some(x => x.trim().toLowerCase() === negeri.toLowerCase()));
-        if (kena) {
-          const tamat = ev.tamat || tambah(ev.mula, 1);
-          for (let d = ev.mula; d < tamat; d = tambah(d, 1)) {
-            if (d < mula || d > akhir) continue;
-            if (!ikut[d]) ikut[d] = { d: d, n: nama };
-            else if (ikut[d].n.indexOf(nama) < 0) ikut[d].n += ' / ' + nama;
-            if (tentatif) ikut[d].t = 1;
-          }
-        }
-      }
-      ev = null; return;
+    if (buang.length) {
+      const lock = LockService.getScriptLock();
+      if (lock.tryLock(10000)) { try { padamLanggan_(buang); } finally { lock.releaseLock(); } }
     }
-    if (!ev) return;
-    const i = l.indexOf(':'); if (i < 0) return;
-    const k = l.slice(0, i).split(';')[0].toUpperCase(), v = l.slice(i + 1);
-    if (k === 'DTSTART') ev.mula = tkh(v);
-    else if (k === 'DTEND') ev.tamat = tkh(v);
-    else if (k === 'SUMMARY') ev.nama = v;
-    else if (k === 'DESCRIPTION') ev.desc = v;
-  });
-  // Cuti jatuh hari Ahad → cuti ganti pada hari bekerja seterusnya yang bukan cuti (anggaran; sahkan dengan pengumuman rasmi)
-  Object.keys(ikut).sort().forEach(d => {
-    if (new Date(d + 'T00:00:00Z').getUTCDay() !== 0 || ikut[d].g) return;
-    let g = tambah(d, 1);
-    while (ikut[g] || new Date(g + 'T00:00:00Z').getUTCDay() === 0 || new Date(g + 'T00:00:00Z').getUTCDay() === 6) g = tambah(g, 1);
-    ikut[g] = { d: g, n: 'Cuti ganti ' + ikut[d].n + ' (anggaran)', g: 1 };
-  });
-  return Object.keys(ikut).sort().map(d => ikut[d]);
-}
-/** Dijalankan oleh jam setiap 5 minit. Hantar sekali sehari bila masa tiba (dalam 60 minit selepasnya). */
-function semakNotisWaktuBalik() {
-  const cfg = notisCfg_();
-  if (!cfg.aktif) return;
-  const kini = new Date(), hari = Utilities.formatDate(kini, TZ, 'yyyy-MM-dd'), jam = Utilities.formatDate(kini, TZ, 'HH:mm');
-  if (propV_('NOTIS_TERAKHIR') === hari) return;
-  const [h, m] = cfg.masa.split(':').map(Number), mula = h * 60 + m;
-  const [h2, m2] = jam.split(':').map(Number), skrg = h2 * 60 + m2;
-  if (skrg < mula || skrg > mula + 60) return;
-  if (!hariSekolahIni_(cfg, kini)) return;
-  const lock = LockService.getScriptLock();
-  if (!lock.tryLock(5000)) return;
-  try {
-    if (propV_('NOTIS_TERAKHIR') === hari) return;
-    PropertiesService.getScriptProperties().setProperty('NOTIS_TERAKHIR', hari);
-  } finally { lock.releaseLock(); }
-  hantarNotis_(false);
-}
-
-// ---------- hantar ----------
-/** Hantar notifikasi waktu balik kepada semua telefon berdaftar. manual = dari laman admin (Hantar sekarang). */
-function hantarNotis_(manual) {
-  if (!propV_('VAPID_PRIVATE')) return { ok: true, n: 0, langkau: 0 };
-  const cfg = notisCfg_(), subs = bacaLanggan_();
-  if (!subs.length) { simpanInfoNotis_(0, 0, 0, manual); return { ok: true, n: 0, langkau: 0 }; }
-  const d = bacaSheet(), c = d.col, hari = hariIni_();
-  const ikutIc = {}, ikutKod = {};
-  for (let r = 1; r < d.values.length; r++) {
-    const row = d.values[r], ic = normKey(row[c.ic]), kod = normKod(row[c.kod]);
-    if (!ic || !kod) continue;
-    const x = { ic: ic, kod: kod, nama: String(row[c.nama]).trim(), namaKad: c.namaKad >= 0 ? String(row[c.namaKad]).trim() : '',
-                th: c.tidakHadir >= 0 && String(row[c.tidakHadir] || '').trim() === hari };
-    ikutIc[ic] = x; (ikutKod[kod] = ikutKod[kod] || []).push(x);
   }
-  const semuaProp = PropertiesService.getScriptProperties().getProperties();
-  const pemilik = ic => { try { return semuaProp['dev_' + ic] ? JSON.parse(semuaProp['dev_' + ic]).d : ''; } catch (e) { return ''; } };
-  const sasaran = [];
-  let langkau = 0;
-  subs.forEach(s => {
-    const anak = [], dah = {};
-    s.ic.forEach(ic => {
-      const x = ikutIc[ic]; if (!x) return;
-      const o = pemilik(ic);
-      if (s.dev && o && o !== s.dev) return;   // phone ini sudah log keluar (phone lain jadi pemilik)
-      const kel = ikutKod[x.kod].length <= KELUARGA_MAKS ? ikutKod[x.kod] : [x];
-      kel.forEach(y => { if (!dah[y.ic]) { dah[y.ic] = 1; anak.push(y); } });
-    });
-    const hadir = anak.filter(y => !y.th);
-    if (!hadir.length) { langkau++; return; }
-    const nama = hadir.map(y => y.namaKad || namaPendekNotis_(y.nama));
-    const senarai = nama.length > 1 ? nama.slice(0, -1).join(', ') + ' & ' + nama[nama.length - 1] : nama[0];
-    sasaran.push({ s: s, n: { tajuk: cfg.tajuk, isi: cfg.isi.replace(/\{nama\}/g, senarai), tag: 'balik-' + hari, url: './?show=1' } });
-  });
-  const cache = CacheService.getScriptCache();
-  for (let i = 0; i < sasaran.length; i += 50) {
-    const o = {}; sasaran.slice(i, i + 50).forEach(x => { o['notis_' + x.s.id] = JSON.stringify(x.n); });
-    cache.putAll(o, 1800);
-  }
-  let berjaya = 0;
-  const buang = [];
-  // 50 telefon setiap kumpulan, berselang 3 saat: telefon tidak bertanya mesej serentak
-  for (let i = 0; i < sasaran.length; i += 50) {
-    if (i) Utilities.sleep(3000);
-    UrlFetchApp.fetchAll(sasaran.slice(i, i + 50).map(x => mintaPush_(x.s.endpoint))).forEach((r, j) => {
-      const k = r.getResponseCode();
-      if (k >= 200 && k < 300) berjaya++;
-      else if (k === 404 || k === 410) buang.push(sasaran[i + j].s);
-      else console.warn('Push ' + k + ': ' + String(r.getContentText()).slice(0, 200));
-    });
-  }
-  if (buang.length) {
-    const lock = LockService.getScriptLock();
-    if (lock.tryLock(10000)) { try { padamLanggan_(buang); } finally { lock.releaseLock(); } }
-  }
-  simpanInfoNotis_(berjaya, langkau, buang.length, manual);
-  return { ok: true, n: berjaya, langkau: langkau, buang: buang.length };
+  rekod.n = berjaya; rekod.buang = buang.length;
+  props.setProperty('UMUM', JSON.stringify(rekod));
+  Logger.log('Pengumuman "' + tajuk + '": ' + berjaya + ' telefon');
+  return { ok: true, n: berjaya, buang: buang.length };
 }
-function namaPendekNotis_(nama) { return String(nama).split(/\s+(?:BIN|BINTI|BT\.?|BTE|B\.|A\/L|A\/P|ANAK)\s+/i)[0]; }
-function simpanInfoNotis_(n, langkau, buang, manual) {
-  const t = Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm');
-  PropertiesService.getScriptProperties().setProperty('NOTIS_TERAKHIR_INFO', t + (manual ? ' (manual)' : '') + ': ' + n + ' telefon' +
-    (langkau ? ', ' + langkau + ' dilangkau (semua anak tidak hadir)' : '') + (buang ? ', ' + buang + ' langganan lama dibuang' : ''));
-  Logger.log('Notifikasi waktu balik: ' + n + ' telefon');
+/** Admin: hentikan popup pengumuman semasa (sehingga = semalam) */
+function tamatUmum_() {
+  const u = umumSemasa_(); if (!u) return;
+  u.sehingga = Utilities.formatDate(new Date(Date.now() - 86400000), TZ, 'yyyy-MM-dd');
+  PropertiesService.getScriptProperties().setProperty('UMUM', JSON.stringify(u));
+  CacheService.getScriptCache().remove('configPub');
 }
+/** Jam lama notifikasi harian (v17–v21): buang jika masih ada. */
+function buangJamNotis_() {
+  ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'semakNotisWaktuBalik') ScriptApp.deleteTrigger(t); });
+}
+/** Dipanggil oleh jam lama jika masih wujud selepas kemas kini: buang dirinya sendiri, tiada notifikasi dihantar. */
+function semakNotisWaktuBalik() { try { buangJamNotis_(); } catch (e) {} }
 
 
 // ---------- bait, pengekodan & lengkung P-256 (ECDSA ES256) — sama seperti app Sukan ----------

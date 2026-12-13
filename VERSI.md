@@ -22,6 +22,7 @@
 | **v19** | (commit selepas v18) | v18 + **jalur Pasang app sentiasa ada** di atas Kad Saya bila dibuka dalam browser (Nanti = hari ini sahaja) + panduan pasang ikut phone: Chrome Android, Samsung Internet, iPhone, dan browser dalam WhatsApp/Facebook (butang Salin link) |
 | **v20** | (commit selepas v19) | v19 + kad **🔔 Peringatan waktu balik** juga dipaparkan dalam browser dengan mesej "hanya berfungsi dalam app yang dipasang" + butang **📲 Pasang app** |
 | **v21** | (commit selepas v20) | v20 + **popup automatik "Hidupkan peringatan"** bila app dibuka dan peringatan belum hidup (Nanti = esok semula; jika disekat: panduan Settings phone, 3 hari sekali; dikesan semula bila dimatikan) |
+| **v22** | (commit selepas v21) | v21 tetapi **notifikasi harian 3:15 dibuang** dan diganti **pengumuman manual**: admin tulis tajuk + mesej → Hantar; ibu bapa nampak popup sekali dalam portal/app (sehingga tarikh dipilih) + notifikasi phone bagi yang hidupkan 🔔. Popup paksa "Hidupkan peringatan", cuti, Jadual 30 hari dibuang |
 
 ## Kembali ke v7
 

@@ -1,7 +1,7 @@
 /* Service worker: membolehkan portal & Kad Digital dibuka walaupun tiada internet.
    Strategi: rangkaian dahulu, jika gagal guna salinan simpanan.
    Panggilan ke Apps Script (domain lain) tidak disentuh. */
-const CACHE = "dc-v31";
+const CACHE = "dc-v32";
 const CORE = ["./", "index.html", "assets/i18n.js", "assets/qrcode.js", "assets/logo.png", "assets/hero-bg.webp",
               "assets/icon-192.png", "assets/icon-512.png", "assets/apple-touch-icon.png", "assets/favicon.png",
               "assets/OpenSans-Bold.woff", "manifest.webmanifest"];
@@ -29,7 +29,7 @@ self.addEventListener("fetch", e => {
 /* ---------- Notifikasi waktu balik (Web Push) ----------
    Push tanpa kandungan: tanya Apps Script mesej untuk phone ini. Jika gagal, papar mesej umum. */
 const API = new URL(self.location.href).searchParams.get("api") || "";
-const UMUM = { tajuk: "🚗 Waktu balik — sediakan Kad Digital", isi: "Sediakan Kad Digital atau letakkan Dismissal Card di dashboard kereta. Tekan untuk buka kad.", tag: "balik", url: "./?show=1" };
+const UMUM = { tajuk: "📣 Pengumuman Dismissal Card", isi: "Ada pengumuman daripada sekolah. Tekan untuk baca.", tag: "umum", url: "./" };
 function mesejPush(e){
   if (e.data){ try { const d = e.data.json(); return Promise.resolve(d.notis || [d]); } catch (x){} }
   if (!API) return Promise.resolve([]);
