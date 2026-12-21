@@ -207,6 +207,10 @@ Untuk kereta yang ada 2 anak atau lebih, tetapi seorang tidak ke sekolah:
 5. Adik-beradik yang sama emel & Kod Khas menerima **satu emel** sahaja.
 6. **Kod berubah?** Emel TIDAK dihantar automatik. Lajur **STATUS EMEL** menunjukkan `⚠ KOD BERUBAH – PERLU HANTAR` dan baris jadi **oren**; mesej amaran muncul bila kod diubah, bila menu jana kod digunakan, dan bila Sheet dibuka. Hantar melalui menu *yang belum dihantar / kod berubah*.
 7. Kuota Google: ±100 penerima sehari (Gmail biasa) atau ±1500 (Google Workspace). Baki dihantar esok dengan menu *yang belum dihantar*.
+8. **Hantar dari laman admin (cara mudah untuk cikgu):** laman admin → 5. Emel → butang **📧 Hantar emel (belum dihantar / kod berubah)**. Status menunjukkan berapa emel belum dihantar dan baki kuota hari ini.
+   - Emel dihantar dari **akaun yang deploy Web App**, jadi cikgu **tidak perlu** beri kebenaran Google (Allow) sendiri. Akses dikawal oleh kata laluan admin.
+   - Satu tekan menghantar sehingga ±4.5 minit (had Google 6 minit). Jika masih ada baki, tekan butang sekali lagi; emel yang sudah dihantar tidak dihantar semula.
+   - Simpan perubahan templat dahulu: butang ini guna templat yang sudah disimpan.
 
 ## App Dismissal guru (`/guru/`)
 

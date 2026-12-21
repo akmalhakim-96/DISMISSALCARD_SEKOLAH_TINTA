@@ -230,7 +230,17 @@ body.pvOpen{overflow:hidden}
       <div style="display:flex;gap:8px;flex-wrap:wrap"><input type="text" id="emTo" placeholder="emel anda" style="flex:1;min-width:200px"><button class="btn sm" id="emTest" type="button">📧 Hantar ujian</button></div>
       <div class="msg" id="emMsg" hidden style="margin-top:10px"></div>
     </div>
-    <div class="msg info" id="emKuota">Kuota emel Google: ±100 penerima sehari (Gmail biasa) atau ±1500 (Google Workspace). Jika murid ramai, hantar berperingkat; menu "yang belum dihantar" akan sambung esok.</div>
+    <div class="fld" id="ehSec">
+      <label>Hantar emel Kod Khas kepada ibu bapa</label>
+      <small>Hantar kepada ibu bapa yang <b>belum menerima emel</b> atau yang <b>Kod Khas berubah</b>. Emel dihantar dari akaun sekolah yang deploy sistem, jadi cikgu tidak perlu beri kebenaran Google sendiri. Emel yang sudah dihantar tidak akan dihantar semula. Lajur TARIKH EMEL dalam Sheet dikemas kini.</small>
+      <div class="msg info" id="ehSt">Menyemak senarai emel…</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button class="btn sm" id="ehHantar" type="button">📧 Hantar emel (belum dihantar / kod berubah)</button>
+        <button class="btn ghost sm" id="ehSemak" type="button">↻ Semak semula</button>
+      </div>
+      <div class="msg" id="ehMsg" hidden style="margin-top:10px"></div>
+    </div>
+    <div class="msg info" id="emKuota">Kuota emel Google: ±100 penerima sehari (Gmail biasa) atau ±1500 (Google Workspace). Jika murid ramai, hantar berperingkat; butang "Hantar emel" di atas akan sambung esok.</div>
   </section>
 
   <!-- 6. Popup ibu bapa -->
@@ -313,6 +323,7 @@ let CFG = null, dirty = false;
 const ERR = {
   nopass: "Kata laluan admin belum ditetapkan. Buka Google Sheet → menu 🚗 Dismissal Card → Tetapkan kata laluan admin…",
   wrongpass: "Kata laluan salah.",
+  sibuk: "Emel sedang dihantar oleh pengguna lain. Tunggu sebentar dan tekan Semak semula.",
   locked: "Terlalu banyak cubaan salah. Cuba semula selepas 15 minit.",
   server: "Ralat pelayan: ",
   net: "Tidak dapat disambung ke Apps Script. Semak internet, atau pastikan Apps Script sudah di-deploy semula (New version)."
@@ -484,7 +495,8 @@ function openEditor(cfg){
   loadCurrentLogo(m);
   EM_ASAL = CFG.emailAsal || EM_ASAL;
   setEmail(CFG.email || EM_ASAL);
-  if (typeof CFG.emailKuota === "number") $("emKuota").innerHTML = "Baki kuota emel hari ini: <b>" + CFG.emailKuota + "</b>. (Gmail biasa ±100 penerima sehari; Google Workspace ±1500.) Jika murid ramai, hantar berperingkat; menu \"yang belum dihantar\" akan sambung esok.";
+  ehSemak();
+  if (typeof CFG.emailKuota === "number") $("emKuota").innerHTML = "Baki kuota emel hari ini: <b>" + CFG.emailKuota + "</b>. (Gmail biasa ±100 penerima sehari; Google Workspace ±1500.) Jika murid ramai, hantar berperingkat; butang \"Hantar emel\" di atas akan sambung esok.";
   $("vLogin").hidden = true; $("vEdit").hidden = false; $("bar").hidden = false; $("btnOut").hidden = false;
   dirty = false; $("saveSt").textContent = "Semua perubahan disimpan.";
   pvStart();
@@ -566,6 +578,56 @@ $("emTest").addEventListener("click", async () => {
     m.hidden = false; m.className = "msg ok"; m.textContent = "✓ Emel ujian dihantar ke " + to + ". Semak inbox (atau folder Spam).";
   } catch (err){ m.hidden = false; m.className = "msg err"; m.textContent = "✕ " + err.message; }
   finally { busy($("emTest"), false); }
+});
+/* ---------- hantar emel Kod Khas dari laman admin ---------- */
+function ehLangkau(l){
+  l = l || {}; const a = [];
+  if (l.tiadaEmel) a.push(l.tiadaEmel + " murid tiada emel");
+  if (l.tiadaKod) a.push(l.tiadaKod + " murid tiada Kod Khas (jana kod dahulu)");
+  if (l.kodIB) a.push(l.kodIB + " murid sudah tukar Kod Khas sendiri");
+  return a.length ? '<br><span style="font-size:12.5px;opacity:.85">Dilangkau: ' + a.join(" · ") + ".</span>" : "";
+}
+let EH = null;
+function ehPapar(d){
+  EH = d; const st = $("ehSt"), b = $("ehHantar");
+  const kuota = d.kuota >= 0 ? d.kuota : null;
+  const kTxt = kuota === null ? "" : "<br>Baki kuota emel hari ini: <b>" + kuota + "</b>" + (d.akaun ? " (akaun penghantar: " + escH(d.akaun) + ")" : "") + ".";
+  if (d.tiadaLajur){ st.className = "msg err"; st.innerHTML = "Lajur EMAIL tidak dijumpai dalam Sheet murid."; b.disabled = true; return; }
+  if (!d.belum){ st.className = "msg ok"; st.innerHTML = "✓ Semua emel sudah dihantar. Tiada emel baharu untuk dihantar." + ehLangkau(d.langkau) + kTxt; b.disabled = true; return; }
+  st.className = "msg info";
+  st.innerHTML = "<b>" + d.belum + "</b> emel belum dihantar (" + d.murid + " murid; adik-beradik digabungkan)." + ehLangkau(d.langkau) + kTxt +
+    (kuota !== null && d.belum > kuota ? "<br>⚠ Hanya " + kuota + " emel boleh dihantar hari ini. Selebihnya esok." : "");
+  b.disabled = kuota === 0;
+}
+async function ehSemak(){
+  const st = $("ehSt"); st.className = "msg info"; st.textContent = "Menyemak senarai emel…";
+  try { ehPapar(await api("emelStatus")); }
+  catch (err){ st.className = "msg err"; st.textContent = "✕ " + err.message; }
+}
+$("ehSemak").addEventListener("click", ehSemak);
+$("ehHantar").addEventListener("click", async () => {
+  const m = $("ehMsg");
+  if (dirty){ m.hidden = false; m.className = "msg err"; m.textContent = "Simpan perubahan templat emel dahulu (butang Simpan di bawah), kemudian hantar."; return; }
+  const n = EH && EH.belum || 0, k = EH && EH.kuota >= 0 ? EH.kuota : n;
+  if (!confirm("Hantar " + Math.min(n, k) + " emel Kod Khas kepada ibu bapa sekarang?\n\nEmel menggunakan templat yang sudah disimpan. Proses boleh ambil masa beberapa minit — jangan tutup halaman ini.")) return;
+  busy($("ehHantar"), true, "Menghantar… (jangan tutup halaman)"); $("ehSemak").disabled = true;
+  m.hidden = false; m.className = "msg info"; m.textContent = "Sedang menghantar emel. Ini boleh ambil masa sehingga 5 minit…";
+  try {
+    const d = await api("emelHantar");
+    let t = "✓ " + d.dihantar + " emel dihantar.";
+    if (d.baki > 0){
+      t += " Masih ada " + d.baki + " belum dihantar — " +
+        (d.sebab === "kuota" ? "kuota emel hari ini sudah habis, tekan butang ini semula esok." :
+         d.sebab === "masa" ? "tekan butang Hantar sekali lagi untuk sambung." :
+         "lihat ralat di bawah.");
+    }
+    if (d.nGagal) t += "\n\nGagal (" + d.nGagal + "):\n" + d.gagal.join("\n");
+    m.className = d.nGagal || (d.baki > 0 && !d.sebab) || d.sebab === "ralat" ? "msg err" : d.baki > 0 ? "msg info" : "msg ok";
+    m.style.whiteSpace = "pre-line"; m.textContent = t;
+  } catch (err){
+    m.className = "msg err"; m.textContent = "✕ " + err.message + " (Emel yang sudah keluar telah direkod. Tekan Semak semula untuk lihat baki.)";
+  }
+  finally { busy($("ehHantar"), false); $("ehSemak").disabled = false; if (EH) ehPapar(EH); ehSemak(); }
 });
 function updateCardPrev(){
   $("cardPrev").textContent = (($("cardTitle").value.trim() || DC.DEFAULTS.cardTitle) + " " + ($("year").value.trim() || DC.DEFAULTS.year)).toUpperCase();

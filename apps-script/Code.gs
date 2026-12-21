@@ -445,12 +445,62 @@ function hantarEmelDipilih() {
 
 /** Menu: hantar kepada yang belum pernah dihantar, atau Kod Khas sudah berubah sejak emel terakhir. */
 function hantarEmelBelum() {
-  const d = sediaLajurEmel_(), c = d.col;
-  hantarEmel_(d, (r, row) => {
-    const cat = String(row[c.emelTarikh] || '');
+  const d = sediaLajurEmel_();
+  hantarEmel_(d, belumEmel_(d.col), 'Hantar emel (belum dihantar / kod berubah)');
+}
+/** Baris yang belum pernah dihantar emel, atau Kod Khas berubah sejak emel terakhir. */
+function belumEmel_(c) {
+  return (r, row) => {
+    const cat = c.emelTarikh >= 0 ? String(row[c.emelTarikh] || '') : '';
     const kod = normKod(row[c.kod]);
     return !cat || (kod && cat.indexOf('(' + kod + ')') < 0);
-  }, 'Hantar emel (belum dihantar / kod berubah)');
+  };
+}
+
+/* ---------- Hantar emel dari laman admin (berjalan sebagai akaun yang deploy Web App) ---------- */
+const EMEL_HAD_MS = 270000;   // berhenti selepas ±4.5 minit (had Google 6 minit setiap permintaan)
+function kuotaEmel_() { try { return MailApp.getRemainingDailyQuota(); } catch (e) { return -1; } }
+function akaunEmel_() { try { return Session.getEffectiveUser().getEmail() || ''; } catch (e) { return ''; } }
+/** Status untuk laman admin: berapa emel belum dihantar + baki kuota. */
+function statusEmel_() {
+  const d = bacaSheet();
+  if (d.col.emel < 0) return { ok: true, tiadaLajur: true, kuota: kuotaEmel_(), akaun: akaunEmel_() };
+  const k = kumpulEmel_(d, belumEmel_(d.col));
+  return { ok: true, belum: k.senarai.length, murid: k.senarai.reduce((a, g) => a + g.murid.length, 0),
+           langkau: k.langkau, kuota: kuotaEmel_(), akaun: akaunEmel_() };
+}
+/** Hantar emel 'belum dihantar / kod berubah' dari laman admin. Berhenti ikut kuota & had masa; tekan semula untuk baki. */
+function hantarEmelAdmin_() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(2000)) return { ok: false, error: 'sibuk' };
+  try {
+    const mula = Date.now();
+    const d = sediaLajurEmel_(), c = d.col;
+    const k = kumpulEmel_(d, belumEmel_(c));
+    const tpl = getEmailTpl();
+    let kuota = kuotaEmel_(); if (kuota < 0) kuota = 100;
+    let ok = 0, cuba = 0, gagal = [], sebab = '';
+    for (let i = 0; i < k.senarai.length; i++) {
+      if (cuba >= kuota) { sebab = 'kuota'; break; }
+      if (Date.now() - mula > EMEL_HAD_MS) { sebab = 'masa'; break; }
+      const g = k.senarai[i];
+      cuba++;
+      try {
+        hantarSatu_(tpl, g);
+        const cap = Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm') + ' (' + g.kod + ')';
+        g.baris.forEach(b => d.sh.getRange(b, c.emelTarikh + 1).setValue(cap));
+        ok++;
+      } catch (err) {
+        gagal.push(g.to.join(', ') + ': ' + (err.message || err));
+        if (/permission|kebenaran|quota|limit/i.test(String(err.message || err))) { sebab = 'ralat'; break; }
+      }
+    }
+    try { SpreadsheetApp.flush(); } catch (e) {}
+    try { log_('Emel admin: ' + ok + ' dihantar, ' + gagal.length + ' gagal'); } catch (e) {}
+    return { ok: true, dihantar: ok, gagal: gagal.slice(0, 10), nGagal: gagal.length,
+             baki: k.senarai.length - ok, sebab: sebab, langkau: k.langkau,
+             kuota: kuotaEmel_(), akaun: akaunEmel_() };
+  } finally { lock.releaseLock(); }
 }
 
 /** Menu: emel contoh kepada diri sendiri. */
@@ -819,6 +869,10 @@ function doPost(e) {
         return json({ ok: true, config: configAdmin_() });
       case 'testEmail':
         return json(emelUjian_(body.to, body.email));
+      case 'emelStatus':
+        return json(statusEmel_());
+      case 'emelHantar':
+        return json(hantarEmelAdmin_());
       case 'translate':
         return json({ ok: true, hasil: terjemah(body.texts, body.dari || 'en') });
       case 'logo':
