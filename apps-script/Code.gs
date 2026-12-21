@@ -1446,7 +1446,9 @@ function kodLemah_(k) {
   const s = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ', r = s.split('').reverse().join('');
   return s.indexOf(k) >= 0 || r.indexOf(k) >= 0;   // 123456, ABCDEF, 654321
 }
+const KOD_TUKAR_IB = false;   // ibu bapa tidak boleh tukar Kod Khas (kod yang sudah ditukar sebelum ini kekal sah)
 function tukarKod_(body) {
+  if (!KOD_TUKAR_IB) return { ok: false, error: 'ditutup' };
   const cache = CacheService.getScriptCache();
   const ic = normKey(String(body.ic || '')), kod = normKod(String(body.kod || ''));
   if (!ic || !kod) return { ok: false, error: 'format' };

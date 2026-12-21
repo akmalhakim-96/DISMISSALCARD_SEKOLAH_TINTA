@@ -425,6 +425,8 @@ html.pv #instCard{display:none!important}
 .plock,.pnew{display:flex;flex-direction:column;gap:8px}
 .plock .pl-n{margin:0;font-size:13px;line-height:1.5;font-weight:700;color:var(--navy);background:#eef3ff;border-radius:10px;padding:10px 12px}
 .plock small,.pnew small{font-size:12px;color:var(--muted);line-height:1.45}
+.pwhy{font-size:13px;line-height:1.55;color:#3d3000;background:#fff;border:1px dashed #e0c25a;border-radius:10px;padding:9px 11px}
+.plock .pwhy{color:var(--navy);border-color:#b9c8f0}
 .pnew{background:#fff8e1;border:1.5px solid #f3dc8a;border-radius:12px;padding:10px 12px}
 .pnew label{font-size:13px;font-weight:800;color:#5b4400;margin:0}
 .pnew input,.plock input{letter-spacing:6px!important;text-transform:none!important}
@@ -1597,12 +1599,12 @@ function tandaPin(kod, ada){
 }
 function platEditor(root, onSaved){
   root.innerHTML = `<div class="pchips"></div>
-    <div class="plock" hidden><p class="pl-n"></p>
+    <div class="plock" hidden><div class="pwhy pw-l"></div><p class="pl-n"></p>
       <button class="link pl-tk" type="button"></button>
       <form class="prow pin-f" novalidate hidden><input class="pin-i" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">
         <button class="btn" type="submit" data-t="pinUnlock"></button></form>
       <small class="pl-f"></small></div>
-    <form class="pnew" novalidate hidden><label class="pn-l"></label>
+    <form class="pnew" novalidate hidden><div class="pwhy pw-n"></div><label class="pn-l"></label>
       <div class="prow"><input class="pin-n" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password">
         <button class="btn" type="submit" data-t="pinCreate"></button></div>
       <small class="pn-h"></small></form>
@@ -1625,6 +1627,7 @@ function platEditor(root, onSaved){
     q(".pl-n").textContent = t("pinLocked"); q(".pl-f").textContent = t("pinForgot"); q(".pl-tk").textContent = t("pinNewPhone");
     if (m !== "locked"){ q(".pin-f").hidden = true; q(".pl-tk").hidden = false; }
     q(".pn-l").textContent = t("pinNewLabel"); q(".pn-h").innerHTML = DC.rich(t("pinNewHint"));
+    q(".pw-n").innerHTML = DC.rich(t("pinWhyNew")); q(".pw-l").innerHTML = DC.rich(t("pinWhyLocked"));
     q(".po-t").textContent = t("pinOpen"); openBox.querySelector("button").textContent = t("pinRelock");
     if (lastMsg) say(lastMsg[0], lastMsg[1]);
     else if (ctx && !ctx.plat.length && m !== "locked") say("info", "platNeed");
@@ -1796,6 +1799,7 @@ function renderWPlat(){
   if (kcPesan){ const b = wPlatEd[kcPesan]; if (b) b.wrap.querySelector(".kcbox").kcSay("ok", t("kcDone", { k: kcPesan })); kcPesan = null; }   // mesej selepas tukar kod
 }
 let kcPesan = null;
+const KOD_TUKAR = false;
 /* Tukar Kod Khas: hanya telefon utama (PIN diingat pada phone ini). Kod baharu tidak disimpan dalam Sheet. */
 function kodEditor(root, kod){
   root.innerHTML = `<button class="link kc-l" type="button"></button>
@@ -1808,7 +1812,8 @@ function kodEditor(root, kod){
   let busy = false;
   root.kcSay = (cls, txt) => { msg.className = "kcmsg " + (cls || ""); msg.textContent = txt || ""; };
   root.kcRender = () => {
-    const utama = !!PINS[kod] && wallet.some(k => k.kod === kod && k.ok !== false && k.pinAda);
+    // Ditutup: ibu bapa tidak boleh tukar Kod Khas (kod sekolah sahaja). Tukar KOD_TUKAR = true untuk buka semula.
+    const utama = KOD_TUKAR && !!PINS[kod] && wallet.some(k => k.kod === kod && k.ok !== false && k.pinAda);
     root.hidden = !utama;
     q(".kc-l").textContent = t("kcLink"); q(".kc-t").textContent = t("kcTitle"); q(".kc-i").textContent = t("kcInfo");
     q(".kc-w").textContent = t("kcWarn"); q(".kc-n1").textContent = t("kcNew"); q(".kc-n2").textContent = t("kcNew2");

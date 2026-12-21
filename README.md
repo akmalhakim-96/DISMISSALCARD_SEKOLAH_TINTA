@@ -136,6 +136,8 @@ Ibu bapa menerimanya dalam dua cara:
 
 ### Ibu bapa tukar Kod Khas sendiri
 
+> **DITUTUP (v25):** ibu bapa tidak lagi boleh tukar Kod Khas. Butang *Tukar Kod Khas* tidak dipaparkan dan server menolak permintaan (`KOD_TUKAR_IB = false` dalam Code.gs, `KOD_TUKAR = false` dalam index.html). Kod yang sudah ditukar sebelum ini **kekal sah**; guna menu **Reset Kod Khas ibu bapa** untuk kembalikan kod sekolah, kemudian hantar emel semula. Penerangan di bawah untuk rujukan sahaja.
+
 Sekolah beri Kod Khas pertama. Ibu bapa yang sudah **cipta PIN** (telefon utama) boleh tekan **🔑 Tukar Kod Khas** dalam Kad Saya (bawah *Kereta pengambil*):
 
 - Kod baharu 6–20 huruf/nombor, ditaip 2 kali. Kod terlalu mudah (123456, AAAAAA) ditolak.
