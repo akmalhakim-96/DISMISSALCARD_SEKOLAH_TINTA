@@ -275,7 +275,7 @@ window.DC = (function () {
       apP3: "Kad tetap boleh dibuka walaupun **internet lemah**.",
       apBtn: "Pasang sekarang",
       apHowAndroid: "Tekan menu **⋮** di penjuru atas pelayar, kemudian pilih **Tambah ke skrin utama** atau **Pasang app**.",
-      vidWatch: "▶ Tonton video panduan ibu bapa (3 minit)",
+      vidWatch: "▶ Tonton video panduan ibu bapa (3 minit, English)",
       vidSkip: "Langkau",
       vidSound: "🔊 Tekan untuk bunyi",
       vidGo: "Mula sekarang",

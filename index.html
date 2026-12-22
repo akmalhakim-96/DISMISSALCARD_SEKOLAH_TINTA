@@ -648,7 +648,7 @@ html.pv #instCard{display:none!important}
   <div class="vidbox" id="vidBox" role="dialog" aria-modal="true" aria-labelledby="vidTtl" hidden>
     <div class="vtop"><b id="vidTtl" data-t="vidTitle"></b><button class="vskip" id="vidSkip" type="button" data-t="vidSkip"></button></div>
     <div class="vwrap">
-      <video id="vidEl" playsinline preload="none" controls poster="assets/panduan-poster.jpg"></video>
+      <video id="vidEl" playsinline preload="none" controls poster="assets/panduan-en-poster.jpg"></video>
       <button class="vsound" id="vidSound" type="button" data-t="vidSound" hidden></button>
     </div>
     <button class="btn vgo" id="vidGo" type="button" data-t="vidGo" hidden></button>
@@ -2289,9 +2289,8 @@ let pvLogo = false;
 const vidBox = $("vidBox"), vidEl = $("vidEl");
 function openVideo(){
   if (PREVIEW) return;
-  // Video ikut bahasa portal: BM = video BM; English & Arab = video English
-  const vf = lang === "ms" ? "assets/panduan" : "assets/panduan-en";
-  if (vidEl.getAttribute("src") !== vf + ".mp4"){ vidEl.poster = vf + "-poster.jpg"; vidEl.src = vf + ".mp4"; }
+  // Satu video (English) untuk semua bahasa. Video BM lama kekal di assets/panduan.mp4 jika mahu dikembalikan.
+  if (!vidEl.getAttribute("src")) vidEl.src = "assets/panduan-en.mp4";
   vidBox.hidden = false; $("vidGo").hidden = true; document.body.style.overflow = "hidden";
   vidEl.currentTime = 0; vidEl.muted = false;
   const p = vidEl.play();
