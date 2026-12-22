@@ -7,3 +7,5 @@
 !_templat/templat-google-sheet.csv
 .DS_Store
 node_modules/
+# Local secrets written by `elevenlabs onboard`
+/.env
