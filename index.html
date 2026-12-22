@@ -2289,7 +2289,9 @@ let pvLogo = false;
 const vidBox = $("vidBox"), vidEl = $("vidEl");
 function openVideo(){
   if (PREVIEW) return;
-  if (!vidEl.src) vidEl.src = "assets/panduan.mp4";
+  // Video ikut bahasa portal: BM = video BM; English & Arab = video English
+  const vf = lang === "ms" ? "assets/panduan" : "assets/panduan-en";
+  if (vidEl.getAttribute("src") !== vf + ".mp4"){ vidEl.poster = vf + "-poster.jpg"; vidEl.src = vf + ".mp4"; }
   vidBox.hidden = false; $("vidGo").hidden = true; document.body.style.overflow = "hidden";
   vidEl.currentTime = 0; vidEl.muted = false;
   const p = vidEl.play();

@@ -26,6 +26,7 @@
 | **v23** | (commit selepas v22) | v22 + pengumuman **3 bahasa** (bahasa utama + butang Terjemah; ibu bapa nampak ikut bahasa portal, notifikasi ikut bahasa phone) + **7 templat siap** (Balik awal, Hujan lebat, Tukar pintu, Lewat balik, Cuti, Kesesakan, Peringatan kad) + amaran `[ ... ]` belum diganti |
 | **v24** | (commit selepas v23) | v23 + **butang Hantar emel di laman admin** (belum dihantar / kod berubah): emel keluar dari akaun yang deploy Web App, cikgu tidak perlu Allow sendiri, status baki & kuota, sambung bila tekan semula |
 | **v25** | (commit selepas v24) | v24 + **ibu bapa tidak lagi boleh tukar Kod Khas** (butang dibuang, server tolak; kod yang sudah ditukar kekal sah sehingga admin reset) + **penerangan PIN nombor kereta** ("Apa itu PIN ini?" / "Kenapa terkunci?") dalam 3 bahasa |
+| **v26** | (commit selepas v25) | v25 + **video panduan English** (3 min, suara ElevenLabs Alice, sari kata & gambar skrin English): portal mainkan video ikut bahasa (BM = video BM; English & Arab = video English) |
 
 ## Kembali ke v7
 
