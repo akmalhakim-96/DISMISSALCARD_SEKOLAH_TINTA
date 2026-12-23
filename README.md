@@ -123,7 +123,7 @@ Warna kad ikut hari (boleh dimaklumkan kepada guard):
   - **Telefon lain** (contoh: saudara) boleh log masuk dengan IC + Kod Khas. Ia sah **sehingga 12 malam** hari itu, walaupun tanpa internet.
   - **Satu telefon sementara sahaja pada satu masa.** Bila telefon ketiga log masuk, telefon kedua log keluar (dalam masa kira-kira 5 minit jika app dibuka).
   - Telefon utama nampak notis **Dibuka juga di telefon lain** dengan butang **Keluarkan telefon lain**. Orang yang masih tahu IC + Kod Khas boleh log masuk semula; untuk sekat terus, tukar Kod Khas.
-  - **Tukar telefon:** log masuk di telefon baharu → **Jadikan telefon utama** → masukkan PIN. Telefon lama menjadi sementara.
+  - **Tukar telefon:** log masuk di telefon baharu → masukkan PIN dalam kotak **Telefon sementara** → **Jadikan telefon utama**. Telefon lama menjadi sementara.
   - **Lupa PIN:** menu 🔓 Reset PIN turut mereset telefon utama. Telefon yang cipta PIN baharu menjadi utama.
 - Kad disemak dengan enjin **paling kerap sekali sejam** (dan pada hari baharu untuk QR baharu), **satu semakan untuk satu keluarga**. **Jika sekolah tukar Kod Khas, kad dalam phone jadi "Tidak sah" dalam masa sehingga 1 jam.** Jika server sibuk atau tiada internet, kad tetap ditunjuk dari phone.
 
