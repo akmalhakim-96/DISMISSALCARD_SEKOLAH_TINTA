@@ -1159,8 +1159,8 @@ function fitName(name, font, maxW, maxH, maxSize){
   }
   return { ...pick, CAP, LH };
 }
-/** Nota kecil pada kad: Helvetica tidak menyokong tulisan Arab, jadi guna English untuk Arab. */
-const cardNote = date => (DC.UI[lang].cardNote || DC.UI.en.cardNote).replace("{date}", date);
+/** Teks pada kad bercetak sentiasa English, apa pun bahasa portal. */
+const cardNote = date => DC.UI.en.cardNote.replace("{date}", date);
 
 async function buatKad(d){
   const [{ font: fontBytes }, logo] = await Promise.all([loadLibs(), logoBytesP]);
@@ -1228,7 +1228,7 @@ function drawQrKad(page, tok, x, y, size, font, rgb){
   page.drawRectangle({ x, y, width: size, height: size, color: rgb(1, 1, 1) });
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++)
     if (q.isDark(r, c)) page.drawRectangle({ x: x + (c + 2) * u, y: y + size - (r + 3) * u, width: u, height: u, color: rgb(0, 0, 0) });
-  const label = "Imbas oleh cikgu";
+  const label = "For teacher scan";
   page.drawText(label, { x: x + (size - font.widthOfTextAtSize(label, 8)) / 2, y: y - 7, size: 8, font, color: rgb(0.3, 0.32, 0.38) });
 }
 
