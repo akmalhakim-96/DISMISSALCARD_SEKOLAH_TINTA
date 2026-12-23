@@ -79,21 +79,25 @@ function doGet(e) {
     return json({ ok: false, error: 'notfound' });
   }
 
-  // Satu phone untuk satu murid pada satu masa
+  // Satu telefon utama (kekal) + satu telefon sementara (sah sehingga 12 malam)
   const dev = String(p.dev || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 64);
 
   // Semakan ringan dari Kad Digital (phone parent): sahkan kod masih betul & phone ini masih pemilik
   if (p.semak === '1') {
     if (dev) {
       const o = pemilikPeranti(ic);
-      if (o && o.d !== dev) {
-        return json({ ok: false, error: 'moved', masa: Utilities.formatDate(new Date(o.t), TZ, 'dd/MM/yyyy HH:mm') });
-      }
-      if (!o) tuntutPeranti(ic, dev);
+      if (!o) masukPeranti_([ic], dev);
+      else if (!statusPeranti_(o, dev)) return json(perantiTutup_(o, dev));
     }
     return json({ ok: true, nama: murid.nama, namaKad: murid.namaKad || murid.nama, kelas: murid.kelas,
                   plat: murid.plat.map(cantikPlat), pinAda: pinAda_(murid), qr: qrHariIni_(murid.kod, ic), tidakHadir: thHariIni_(murid),
-                  adik: murid.adik.map(ringkas_) });
+                  peranti: ringkasPeranti_(ic, dev), adik: murid.adik.map(ringkas_) });
+  }
+
+  // Muat turun semula dari Kad Saya: telefon yang sudah log keluar tidak boleh masuk semula tanpa Kod Khas ditaip
+  if (p.muat === '1' && dev) {
+    const o = pemilikPeranti(ic);
+    if (o && !statusPeranti_(o, dev)) return json(perantiTutup_(o, dev));
   }
 
   let chop;
@@ -129,29 +133,96 @@ function doGet(e) {
     return o;
   });
 
-  // phone ini jadi pemilik (semua adik-beradik); phone lain akan log keluar
-  if (dev) [murid].concat(murid.adik).forEach(m => tuntutPeranti(m.ic, dev));
+  // telefon pertama = utama; telefon lain = sementara (menggantikan telefon sementara sebelum ini)
+  if (dev) {
+    masukPeranti_([murid].concat(murid.adik).map(m => m.ic), dev);
+    out.peranti = ringkasPeranti_(ic, dev);
+  }
   [murid].concat(murid.adik).forEach(catatCetak);
   return json(out);
 }
 
 /* =========================================================
-   PERANTI (satu phone untuk satu murid)
+   PERANTI: satu telefon utama + satu telefon sementara setiap murid
+   Rekod dev_<ic> = { d: telefon utama, t: masa, s: telefon sementara, st: masa sementara log masuk }.
+   - Utama: telefon pertama log masuk, atau telefon yang cipta PIN. Tidak log keluar bila orang lain log masuk.
+   - Sementara: sah pada hari log masuk sahaja (tamat 12 malam). Satu pada satu masa: yang baharu ganti yang lama.
+   - Tukar utama: PIN + "Jadikan telefon utama". Telefon utama lama menjadi sementara.
    ========================================================= */
 function pemilikPeranti(ic) {
   const v = PropertiesService.getScriptProperties().getProperty('dev_' + ic);
   try { return v ? JSON.parse(v) : null; } catch (e) { return null; }
 }
-function tuntutPeranti(ic, dev) {
-  const lock = LockService.getScriptLock();
+function hariMasa_(t) { return Utilities.formatDate(new Date(t), TZ, 'yyyy-MM-dd'); }
+function sementaraAktif_(o) { return !!(o && o.s && o.st && hariMasa_(o.st) === hariIni_()); }
+/** 'utama' | 'sementara' | '' (tidak sah) */
+function statusPeranti_(o, dev) {
+  if (!o || !dev) return '';
+  if (o.d === dev) return 'utama';
+  return o.s === dev && sementaraAktif_(o) ? 'sementara' : '';
+}
+function perantiTutup_(o, dev) {
+  if (o.s === dev) return { ok: false, error: 'tamat' };
+  return { ok: false, error: 'moved', masa: sementaraAktif_(o) ? Utilities.formatDate(new Date(o.st), TZ, 'dd/MM/yyyy HH:mm') : '' };
+}
+/** Untuk paparan: u = telefon ini utama; l = masa telefon sementara lain log masuk hari ini. */
+function ringkasPeranti_(ic, dev) {
+  const o = pemilikPeranti(ic);
+  if (!o || !dev) return null;
+  const u = o.d === dev;
+  return { u: u, l: u && sementaraAktif_(o) ? Utilities.formatDate(new Date(o.st), TZ, 'HH:mm') : '' };
+}
+/** Ubah rekod peranti beberapa murid dengan kunci. fn(rekod|null) → rekod baharu. */
+function ubahPeranti_(ics, fn) {
+  const lock = LockService.getScriptLock(), props = PropertiesService.getScriptProperties();
   try {
     lock.waitLock(5000);
-    PropertiesService.getScriptProperties().setProperty('dev_' + ic, JSON.stringify({ d: dev, t: Date.now() }));
+    ics.forEach(ic => {
+      const baru = fn(pemilikPeranti(ic));
+      if (baru) props.setProperty('dev_' + ic, JSON.stringify(baru));
+    });
+    return true;
   } catch (e) {
-    // abaikan: jika gagal, semakan seterusnya akan cuba lagi
+    return false;   // semakan seterusnya akan cuba lagi
   } finally {
     try { lock.releaseLock(); } catch (e) {}
   }
+}
+function masukPeranti_(ics, dev) {
+  const kini = Date.now();
+  return ubahPeranti_(ics, o => {
+    if (!o) return { d: dev, t: kini };
+    if (o.d === dev) { o.t = kini; return o; }
+    o.s = dev; o.st = kini;
+    return o;
+  });
+}
+function jadiUtama_(ics, dev) {
+  const kini = Date.now();
+  return ubahPeranti_(ics, o => !o ? { d: dev, t: kini } : o.d === dev ? o : { d: dev, t: kini, s: o.d, st: kini });
+}
+const devBersih_ = v => String(v || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 64);
+
+/** Ibu bapa: { action:'utama', ic, kod, pin, dev } → telefon ini jadi telefon utama (perlu PIN). */
+function setUtama_(body) {
+  const dev = devBersih_(body.dev);
+  if (!dev) return { ok: false, error: 'format' };
+  const r = simpanPlat_({ ic: body.ic, kod: body.kod, pin: body.pin, semakPin: true, wajibAda: true });
+  if (!r.ok) return r;
+  const m = cariMurid(normKey(String(body.ic)), normKod(String(body.kod)));
+  if (!jadiUtama_([m].concat(m.adik).map(x => x.ic), dev)) return { ok: false, error: 'busy' };
+  return { ok: true, peranti: ringkasPeranti_(m.ic, dev) };
+}
+/** Telefon utama: { action:'keluarkan', ic, kod, dev } → log keluar telefon sementara. */
+function keluarkanSementara_(body) {
+  const ic = normKey(String(body.ic || '')), kod = normKod(String(body.kod || '')), dev = devBersih_(body.dev);
+  if (!ic || !kod || !dev) return { ok: false, error: 'format' };
+  if (terlaluSalah_(ic)) return { ok: false, error: 'busy' };
+  const m = cariMurid(ic, kod);
+  if (!m) { catatSalah_(ic); Utilities.sleep(700); return { ok: false, error: 'notfound' }; }
+  if (statusPeranti_(pemilikPeranti(ic), dev) !== 'utama') return { ok: false, error: 'bukanutama' };
+  const ok = ubahPeranti_([m].concat(m.adik).map(x => x.ic), o => o && o.d === dev ? { d: o.d, t: o.t } : null);
+  return ok ? { ok: true, peranti: ringkasPeranti_(ic, dev) } : { ok: false, error: 'busy' };
 }
 
 /* =========================================================
@@ -838,6 +909,8 @@ function doPost(e) {
   // Tindakan ibu bapa (IC + Kod Khas) dan guru (kunci link) — tidak perlu kata laluan admin
   try {
     if (body.action === 'plat') return json(simpanPlat_(body));
+    if (body.action === 'utama') return json(setUtama_(body));
+    if (body.action === 'keluarkan') return json(keluarkanSementara_(body));
     if (body.action === 'hadir') return json(simpanHadir_(body));
     if (body.action === 'tukarKod') return json(tukarKod_(body));
     if (body.action === 'notisLanggan') return json(langganNotis_(body));
@@ -1364,7 +1437,7 @@ function simpanPlat_(body) {
     cache.remove(kunciSalah);
   } else {
     const p = String(body.pinBaru || body.pin || '');
-    if (!/^\d{4}$/.test(p)) return { ok: false, error: 'pinperlu', pinAda: false };
+    if (body.wajibAda || !/^\d{4}$/.test(p)) return { ok: false, error: 'pinperlu', pinAda: false };
     pinBaru = cincangPin_(kod, p);
   }
 
@@ -1394,7 +1467,13 @@ function simpanPlat_(body) {
     }
     lupusCacheSheet_();
   } finally { lock.releaseLock(); }
-  return { ok: true, plat: (baru || m.plat).map(cantikPlat), pinAda: true };
+  const out = { ok: true, plat: (baru || m.plat).map(cantikPlat), pinAda: true };
+  const dev = devBersih_(body.dev);
+  if (pinBaru && dev) {   // telefon yang cipta PIN = telefon utama
+    jadiUtama_(ahli.map(x => x.ic), dev);
+    out.peranti = ringkasPeranti_(ic, dev);
+  }
+  return out;
 }
 
 /* ---------- Tidak hadir hari ini (ibu bapa tanda pada Kad Saya) ----------
@@ -1438,10 +1517,12 @@ function resetPinPlat() {
   const baris = [];
   for (let i = 1; i < d.values.length; i++) if (normKod(d.values[i][c.kod]) === kod) baris.push(i);
   const nama = baris.map(i => String(d.values[i][c.nama]).trim()).join(', ');
-  if (ui.alert('Reset PIN', 'Kosongkan PIN no. pendaftaran kereta bagi: ' + nama + '?\n\nIbu bapa akan diminta cipta PIN baharu bila buka tetapan no. pendaftaran kereta.', ui.ButtonSet.OK_CANCEL) !== ui.Button.OK) return;
+  if (ui.alert('Reset PIN', 'Kosongkan PIN no. pendaftaran kereta bagi: ' + nama + '?\n\nTelefon utama turut direset. Ibu bapa cipta PIN baharu, dan telefon itu menjadi telefon utama.', ui.ButtonSet.OK_CANCEL) !== ui.Button.OK) return;
   baris.forEach(i => d.sh.getRange(i + 1, c.pinPlat + 1).setValue(''));
   CacheService.getScriptCache().remove('pinSalah_' + kod);
-  ui.alert('✓ PIN dikosongkan bagi: ' + nama);
+  // Telefon utama turut direset: telefon yang cipta PIN baharu akan jadi utama
+  baris.forEach(i => PropertiesService.getScriptProperties().deleteProperty('dev_' + normKey(d.values[i][c.ic])));
+  ui.alert('✓ PIN dan telefon utama direset bagi: ' + nama);
 }
 
 /* ---------- Ibu bapa tukar Kod Khas sendiri ----------

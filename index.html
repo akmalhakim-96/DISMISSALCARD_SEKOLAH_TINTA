@@ -369,6 +369,7 @@ html.pv #instCard{display:none!important}
 .w-add{border:2px dashed #b9c6e6;border-radius:16px;padding:13px;background:transparent;color:var(--blue);font:inherit;font-weight:800;cursor:pointer}
 .w-add:hover{background:#f3f6fc}
 .w-note{font-size:12px;color:var(--muted);text-align:center;line-height:1.5}
+.wper{font-size:13px;line-height:1.5;border-radius:14px;padding:12px 14px;margin-bottom:10px;background:#fff6dc;color:#6b4600}.wper.u{background:#e9f1ff;color:var(--navy)}.wper b{display:block;font-size:14px}.wper .mini{margin-top:9px;background:#fff;color:var(--blue);padding:10px 13px;font-size:13px}.wper form{display:flex;gap:8px;margin-top:9px}.wper input{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid #d8dfee;border-radius:11px;background:#fff}.wper form .mini{margin-top:0;background:var(--blue);color:#fff}.wper .pe{margin-top:7px;font-weight:700;color:#b3261e}
 .w-warn{font-size:12.5px;color:#8a5a00;background:#fff6dc;border-radius:12px;padding:10px 12px}
 .addhead{display:flex;flex-direction:column;gap:6px;margin-bottom:4px}
 .addhead h2{margin:0;font-size:20px;color:var(--navy)}
@@ -696,6 +697,7 @@ html.pv #instCard{display:none!important}
       <div class="bt"><button class="go" type="button" data-inst="go" data-t="instBtn"></button><button class="no" type="button" data-inst="no" data-t="instLater"></button></div>
     </div>
     <div class="w-warn" id="wOld" hidden></div>
+    <div id="wPer"></div>
     <div class="w-list" id="wList"></div>
     <button class="btn ghost" id="wDlAll" type="button">
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
@@ -1499,12 +1501,24 @@ $("btnAgain").addEventListener("click", () => fromWallet ? showWallet() : resetF
    ========================================================= */
 const RECHECK_MS = 3600000;             // semak semula dengan sekolah paling kerap setiap 1 jam (dan bila hari baharu: QR baharu)
 const STALE_MS = 24 * 3600000;          // kad tidak boleh ditunjuk jika tidak disahkan > 24 jam
-const DEV_ID = (() => {                 // ID rawak phone ini (satu phone untuk satu murid)
+const DEV_ID = (() => {                 // ID rawak phone ini (satu telefon utama + satu telefon sementara)
   let d = store.get("dc_dev");
   if (!d){ d = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)); store.set("dc_dev", d); }
   return d;
 })();
-const usable = k => k.ok !== false && Date.now() - (k.checked || 0) < STALE_MS;
+/* Telefon utama kekal log masuk. Telefon lain (k.utama === false) sah pada hari log masuk sahaja: tamat 12 malam, walaupun tiada internet. */
+const RECHECK_SEM_MS = 5 * 60000, RECHECK_UTAMA_MS = 15 * 60000;
+const sudahTamat = k => k.utama === false && k.hari !== hariMY();
+function setPer(kod, per){
+  if (!per) return;
+  wallet.forEach(k => { if (k.kod === kod) Object.assign(k, { utama: !!per.u, lain: per.l || "", hari: hariMY() }); });
+}
+function tutupTamat(){
+  let ada = false;
+  wallet.forEach(k => { if (k.ok !== false && sudahTamat(k)){ k.ok = false; k.why = "tamat"; ada = true; } });
+  if (ada) saveWallet();
+}
+const usable = k => k.ok !== false && !sudahTamat(k) && Date.now() - (k.checked || 0) < STALE_MS;
 const OLD_DAYS = 7;                     // amaran jika lama tidak disemak
 const DAY_COLORS = [                     // warna kad ikut hari (Ahad..Sabtu)
   ["#d93b3b", "#a3191f"], ["#1f5fd6", "#0d3a9a"], ["#18a957", "#0b7a3c"], ["#7a3fd0", "#4f1f9a"],
@@ -1526,6 +1540,7 @@ function simpanKad(ic, kod, d){
   if (qr) k.qr = qr;
   const i = wallet.findIndex(x => x.ic === ic);
   if (i >= 0) wallet[i] = k; else wallet.push(k);
+  setPer(kod, d.peranti || (lastFound && lastFound.kod === kod && lastFound.d.peranti));
   saveWallet();
 }
 function renderSaveBtn(){
@@ -1551,14 +1566,56 @@ function fmtWhen(ts){
   const time = d.toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit" });
   return d.toDateString() === now.toDateString() ? time : d.toLocaleDateString(locale(), { day: "numeric", month: "short" }) + ", " + time;
 }
+/* Notis peranti: telefon sementara (tamat 12 malam, butang jadi utama) / telefon utama (ada telefon lain, butang keluarkan). */
+function renderPer(){
+  const box = $("wPer"), fam = [];
+  wallet.forEach(k => {
+    if (k.ok === false || fam.some(f => f.kod === k.kod)) return;
+    if (k.utama === false || (k.utama && k.lain && k.hari === hariMY())) fam.push(k);
+  });
+  const sig = lang + JSON.stringify(fam.map(k => [k.kod, k.utama, k.lain, !!k.pinAda]));
+  if (box.dataset.sig === sig) return;      // jangan padam PIN yang sedang ditaip
+  box.dataset.sig = sig; box.innerHTML = "";
+  fam.forEach(k => {
+    const el = document.createElement("div"); el.className = "wper" + (k.utama ? " u" : "");
+    el.innerHTML = k.utama
+      ? `<b>${esc(t("perLain", { t: k.lain }))}</b>${esc(t("perLainInfo"))}<br><button class="mini" type="button" data-p="kick">${esc(t("perKick"))}</button><div class="pe" aria-live="polite"></div>`
+      : `<b>${esc(t("perTemp"))}</b>${esc(t("perTempInfo"))}${k.pinAda ? `<br><button class="mini" type="button" data-p="buka">${esc(t("perJadi"))}</button>
+         <form novalidate hidden><input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="${esc(t("pinPh"))}" aria-label="PIN"><button class="mini" type="submit">${esc(t("perJadiOk"))}</button></form>` : ""}<div class="pe" aria-live="polite"></div>`;
+    box.appendChild(el);
+    const pe = el.querySelector(".pe"), hantar = async (b, btn) => {
+      btn.disabled = true; pe.textContent = "";
+      try { return await (await fetch(API_URL, { method: "POST", body: JSON.stringify(Object.assign({ ic: k.ic, kod: k.kod, dev: DEV_ID }, b)) })).json(); }
+      catch (e){ return { ok: false, error: "net" }; }
+      finally { btn.disabled = false; }
+    };
+    const siap = r => { setPer(k.kod, r.peranti); saveWallet(); renderWallet(); };
+    const kick = el.querySelector('[data-p="kick"]'), buka = el.querySelector('[data-p="buka"]'), f = el.querySelector("form");
+    if (kick) kick.addEventListener("click", async () => {
+      if (!confirm(t("perKickQ"))) return;
+      const r = await hantar({ action: "keluarkan" }, kick);
+      if (r.ok) siap(r); else if (r.error === "bukanutama") semakSemua(true); else pe.textContent = t("platErr");
+    });
+    if (buka) buka.addEventListener("click", () => { buka.hidden = true; f.hidden = false; f.querySelector("input").focus(); });
+    if (f) f.addEventListener("submit", async e => {
+      e.preventDefault();
+      const pin = f.querySelector("input").value.trim();
+      if (!/^\d{4}$/.test(pin)){ pe.textContent = t("pinNeed"); return; }
+      const r = await hantar({ action: "utama", pin }, f.querySelector("button"));
+      if (r.ok){ PINS[k.kod] = pin; simpanPins(); siap(r); }
+      else pe.textContent = t(r.error === "pin" ? "pinWrong" : r.error === "pinlock" ? "pinLock" : "platErr");
+    });
+  });
+}
 function renderWallet(){
+  tutupTamat(); renderPer();
   const valid = wallet.filter(usable);
   $("wList").innerHTML = wallet.map((k, i) => {
     const bad = k.ok === false, stale = !bad && !usable(k);
-    const pill = bad ? `<span class="pill no">✕ ${esc(k.why === "moved" ? t("wLoggedOut") : t("wInvalid"))}</span>`
+    const pill = bad ? `<span class="pill no">✕ ${esc(k.why === "moved" || k.why === "tamat" ? t("wLoggedOut") : t("wInvalid"))}</span>`
                : stale ? `<span class="pill no">⚠ ${esc(t("wNeedNet"))}</span>`
                : `<span class="pill ok">✓ ${esc(t("wValid"))}</span>`;
-    const why = bad ? (k.why === "moved" ? t("wMoved", { t: k.movedAt ? " (" + k.movedAt + ")" : "" }) : t("wInvalidHint")) : stale ? t("wStale") : "";
+    const why = bad ? (k.why === "tamat" ? t("wTamat") : k.why === "moved" ? t("wMoved", { t: k.movedAt ? " (" + k.movedAt + ")" : "" }) : t("wInvalidHint")) : stale ? t("wStale") : "";
     return `<div class="kid${bad ? " bad" : ""}${!bad && tidakHadir(k) ? " absent" : ""}" data-i="${i}" ${bad ? "" : 'role="button" tabindex="0"'}>
       <span class="av">${esc(initials(k.namaKad || k.nama))}</span>
       <div class="mid"><div class="kn">${esc(k.namaKad || k.nama)}</div>
@@ -1627,10 +1684,10 @@ async function cetakSemua(btn){
   try {
     for (const k of valid){
       if (ada[k.ic]) continue;
-      const d = await (await fetch(API_URL + "?ic=" + encodeURIComponent(k.ic) + "&kod=" + encodeURIComponent(k.kod) + "&dev=" + encodeURIComponent(DEV_ID))).json();
+      const d = await (await fetch(API_URL + "?ic=" + encodeURIComponent(k.ic) + "&kod=" + encodeURIComponent(k.kod) + "&muat=1&dev=" + encodeURIComponent(DEV_ID))).json();
       if (!d.ok){
         if (d.error === "notfound"){ k.ok = false; k.why = "code"; }
-        else if (d.error === "moved"){ k.ok = false; k.why = "moved"; }
+        else if (d.error === "moved" || d.error === "tamat"){ k.ok = false; k.why = d.error; }
         else gagal = true;
         continue;
       }
@@ -1666,7 +1723,7 @@ async function cetakDariWallet(k, btn){
   if (API_URL.indexOf("http") !== 0) return;
   btn.disabled = true; const old = btn.textContent; btn.textContent = "…";
   try {
-    const d = await (await fetch(API_URL + "?ic=" + encodeURIComponent(k.ic) + "&kod=" + encodeURIComponent(k.kod) + "&dev=" + encodeURIComponent(DEV_ID))).json();
+    const d = await (await fetch(API_URL + "?ic=" + encodeURIComponent(k.ic) + "&kod=" + encodeURIComponent(k.kod) + "&muat=1&dev=" + encodeURIComponent(DEV_ID))).json();
     if (d.ok){
       if (d.chop) store.set("dc_wchop", d.chop);
       Object.assign(k, { ok: true, why: "", checked: Date.now() }); saveWallet();
@@ -1674,6 +1731,7 @@ async function cetakDariWallet(k, btn){
       lastFound = { ic: k.ic, kod: k.kod, d };
       await showFound(k.ic, d, true);
     } else if (d.error === "notfound"){ k.ok = false; k.why = "code"; saveWallet(); renderWallet(); }
+    else if (d.error === "moved" || d.error === "tamat"){ k.ok = false; k.why = d.error; saveWallet(); renderWallet(); }
     else alert(t("errBusy"));
   } catch (e){ alert(t("errNet")); }
   finally { btn.disabled = false; btn.textContent = old; }
@@ -1729,7 +1787,12 @@ function platEditor(root, onSaved){
     else if (ctx && !ctx.plat.length && m !== "locked") say("info", "platNeed");
   };
   async function hantar(extra){
-    return (await fetch(API_URL, { method: "POST", body: JSON.stringify(Object.assign({ action: "plat", ic: ctx.ic, kod: ctx.kod }, extra)) })).json();
+    return (await fetch(API_URL, { method: "POST", body: JSON.stringify(Object.assign({ action: "plat", ic: ctx.ic, kod: ctx.kod, dev: DEV_ID }, extra)) })).json();
+  }
+  function terimaPer(r){   // telefon yang cipta PIN jadi telefon utama
+    if (!r.peranti) return;
+    if (lastFound && lastFound.kod === ctx.kod) lastFound.d.peranti = r.peranti;
+    setPer(ctx.kod, r.peranti); saveWallet(); renderPer();
   }
   function salahPin(r){
     if (r.error === "pin" || r.error === "pinlock"){
@@ -1749,7 +1812,7 @@ function platEditor(root, onSaved){
     try {
       const r = await hantar({ plat: list, pin });
       if (!r.ok){ if (!salahPin(r)) say("err", r.error === "bad" ? "platBad" : r.error === "max" ? "platMax" : "platErr"); return false; }
-      ctx.plat = r.plat || []; ctx.pinAda = true; PINS[ctx.kod] = pin; simpanPins(); pinNew.value = "";
+      ctx.plat = r.plat || []; ctx.pinAda = true; PINS[ctx.kod] = pin; simpanPins(); pinNew.value = ""; terimaPer(r);
       tandaPin(ctx.kod, true);
       // kemas kini semua kad sekod (adik-beradik berkongsi plat)
       wallet.forEach(k => { if (k.kod === ctx.kod) k.plat = ctx.plat.slice(); }); saveWallet();
@@ -1784,7 +1847,7 @@ function platEditor(root, onSaved){
     try {
       const r = await hantar({ semakPin: true, pin });
       if (!r.ok){ if (!salahPin(r)) say("err", "platErr"); return; }
-      PINS[ctx.kod] = pin; simpanPins(); pinNew.value = ""; ctx.pinAda = true; tandaPin(ctx.kod, true);
+      PINS[ctx.kod] = pin; simpanPins(); pinNew.value = ""; ctx.pinAda = true; terimaPer(r); tandaPin(ctx.kod, true);
       if (Array.isArray(r.plat)) ctx.plat = r.plat;
       lastMsg = null; render(); say("ok", "pinCreated");
       setTimeout(() => inp.focus(), 30);
@@ -1957,10 +2020,11 @@ $("pdDone").addEventListener("click", () => {
  *  SATU permintaan untuk satu keluarga (kod sama): jawapan server membawa semua adik-beradik. */
 let semakP = null;
 function perluSemak(k){
-  return !k.checked || Date.now() - k.checked > RECHECK_MS || !k.qr || k.qr.d !== hariMY();
+  return !k.checked || Date.now() - k.checked > (k.utama === false ? RECHECK_SEM_MS : k.utama ? RECHECK_UTAMA_MS : RECHECK_MS) || !k.qr || k.qr.d !== hariMY();
 }
 function semakSemua(force){
   if (semakP || API_URL.indexOf("http") !== 0 || !navigator.onLine) return semakP;
+  tutupTamat();
   const due = wallet.filter(k => k.ok !== false && (force || perluSemak(k)));
   if (!due.length) return null;
   const ikutKod = {};
@@ -1993,10 +2057,11 @@ function semakSemua(force){
           if (typeof d.pinAda === "boolean") x.pinAda = d.pinAda;
           if (d.qr && d.qr.t) x.qr = d.qr;
         });
+        setPer(k.kod, d.peranti);
         for (let i = ahli.length - 1; i >= 0; i--) if (siap.has(ahli[i].ic)) ahli.splice(i, 1);
-      } else if (d.error === "moved"){
+      } else if (d.error === "moved" || d.error === "tamat"){
         const masa = d.masa || "";
-        wallet.forEach(x => { if (x.kod === k.kod && x.ok !== false) Object.assign(x, { ok: false, why: "moved", movedAt: masa }); });
+        wallet.forEach(x => { if (x.kod === k.kod && x.ok !== false) Object.assign(x, { ok: false, why: d.error, movedAt: masa }); });
         return;
       } else if (d.error === "notfound"){ Object.assign(k, { ok: false, why: "code" }); }
       else return;                                   // busy / ralat lain: cuba lagi kemudian

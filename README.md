@@ -99,7 +99,7 @@ Beri **Kod Khas yang sama** kepada adik-beradik. Parent masukkan **IC mana-mana 
 - PDF mengandungi 1 halaman untuk setiap anak.
 - **Simpan ke Kad Saya** menyimpan semua anak, dan **Tunjuk Semua Kad** memaparkan semua nama.
 - Anak baharu yang diberi kod keluarga yang sama akan **muncul sendiri** dalam Kad Saya parent pada semakan seterusnya.
-- Bila parent masuk di phone lain, **semua** adik-beradik berpindah ke phone itu.
+- Peraturan telefon utama / sementara (di bawah) terpakai kepada **semua** adik-beradik sekali gus.
 
 Menu dalam Sheet:
 - **👨‍👩‍👧 Satukan kod adik-beradik (baris dipilih):** pilih baris adik-beradik (Ctrl/⌘ + klik), tekan menu. Mereka diberi satu kod rawak baharu yang sama.
@@ -118,7 +118,13 @@ Warna kad ikut hari (boleh dimaklumkan kepada guard):
 |---|---|---|---|---|---|---|
 | Merah | Biru | Hijau | Ungu | Oren | Biru kehijauan | Merah jambu |
 
-- **Satu phone untuk satu murid pada satu masa.** Phone terakhir yang masukkan IC + Kod Khas menjadi pemilik kad. Contoh: emak simpan kad, kemudian ayah masukkan IC + kod di phone sendiri. Kad di phone emak **auto log keluar** (dalam masa sehingga 1 jam). Emak boleh tekan **Log masuk semula** dan masukkan Kod Khas; phone ayah pula akan log keluar.
+- **Satu telefon utama + satu telefon sementara.**
+  - **Telefon utama** ialah telefon pertama yang log masuk, atau telefon yang cipta PIN. Ia **kekal log masuk** walaupun orang lain log masuk.
+  - **Telefon lain** (contoh: saudara) boleh log masuk dengan IC + Kod Khas. Ia sah **sehingga 12 malam** hari itu, walaupun tanpa internet.
+  - **Satu telefon sementara sahaja pada satu masa.** Bila telefon ketiga log masuk, telefon kedua log keluar (dalam masa kira-kira 5 minit jika app dibuka).
+  - Telefon utama nampak notis **Dibuka juga di telefon lain** dengan butang **Keluarkan telefon lain**. Orang yang masih tahu IC + Kod Khas boleh log masuk semula; untuk sekat terus, tukar Kod Khas.
+  - **Tukar telefon:** log masuk di telefon baharu → **Jadikan telefon utama** → masukkan PIN. Telefon lama menjadi sementara.
+  - **Lupa PIN:** menu 🔓 Reset PIN turut mereset telefon utama. Telefon yang cipta PIN baharu menjadi utama.
 - Kad disemak dengan enjin **paling kerap sekali sejam** (dan pada hari baharu untuk QR baharu), **satu semakan untuk satu keluarga**. **Jika sekolah tukar Kod Khas, kad dalam phone jadi "Tidak sah" dalam masa sehingga 1 jam.** Jika server sibuk atau tiada internet, kad tetap ditunjuk dari phone.
 
 ### Pengumuman kepada ibu bapa
@@ -233,7 +239,7 @@ membuka WhatsApp dengan mesej siap. Cikgu pilih group WhatsApp dan tekan Send.
      Lupa PIN: pilih baris murid → menu **🚗 Dismissal Card → 🔓 Reset PIN no. pendaftaran (baris dipilih)**.
    - **Telefon utama:** ibu bapa tekan **Cipta PIN** (keluar mesej PIN dicipta). Telefon yang mencipta PIN
      diingati; hanya telefon itu nampak butang **Tambah**. Telefon lain hanya nampak mesej kunci dan pautan kecil
-     **Ini telefon utama yang baharu? Masukkan PIN** (contoh: tukar phone).
+     **Tahu PIN? Masukkan untuk ubah kereta**.
    - **Log masuk kali kedua** (keluarga sudah ada plat, contohnya di telefon lain): tiada popup plat,
      terus papar **Kad Digital** dengan butang **Simpan ke Kad Saya** di bawahnya.
 2. **Cikgu**: plat yang tiada dalam data boleh diisi terus semasa imbas (nama + kelas, boleh tambah
