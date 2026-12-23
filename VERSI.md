@@ -29,6 +29,7 @@
 | **v26** | (commit selepas v25) | v25 + **video panduan English** (3 min, suara ElevenLabs Alice, sari kata & gambar skrin English): portal mainkan video ikut bahasa (BM = video BM; English & Arab = video English) |
 | **v27** | (commit selepas v26) | v26 + **video English menggantikan video BM** untuk semua bahasa (fail BM lama masih disimpan) |
 | **v28** | (commit selepas v27) | v27 + **Mod Jalan** di app guru (kamera kekal hidup: QR dibaca automatik, butang Tangkap plat, hantar bila group penuh) + **QR keluarga pada kad bercetak** (perlu deploy Code.gs terkini; ibu bapa cetak semula) |
+| **v29** | (commit selepas v28) | v28 + **teks kad bercetak sentiasa English** + **cetak kad dari laman admin** (seorang murid, atau semua: poster kelas → kad tanpa adik-beradik → poster SIBLING → kad ikut keluarga). Perlu deploy Code.gs terkini |
 
 ## Kembali ke v7
 

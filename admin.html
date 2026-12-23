@@ -290,6 +290,21 @@ body.pvOpen{overflow:hidden}
     <div class="msg info" id="umSt" style="margin-top:10px"></div>
     <p class="d" style="margin:8px 0 0">Pengumuman tidak perlu ditekan <b>Simpan</b>: ia terus dihantar bila butang Hantar ditekan. Senarai phone yang menerima notifikasi dalam tab <b>LANGGANAN NOTIFIKASI</b>.</p>
   </section>
+
+  <!-- 8. Cetak kad -->
+  <section class="card" id="ctSec">
+    <h2><span class="n">8</span>Cetak kad (PDF)</h2>
+    <p class="d">Muat turun kad <b>seorang murid</b>, atau <b>semua sekali</b> dalam satu PDF. Susunan PDF semua: poster kelas, diikuti kad murid yang tiada adik-beradik; paling akhir poster <b>SIBLING</b> dan kad adik-beradik ikut keluarga (Kod Khas sama). Kad dan poster dalam English.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn ghost" id="ctMuat" type="button">📋 Muat senarai murid</button>
+      <button class="btn" id="ctSemua" type="button" hidden>⬇️ Muat turun semua (bulk)</button>
+    </div>
+    <div class="msg info" id="ctMsg" hidden style="margin-top:10px"></div>
+    <div id="ctBox" hidden style="margin-top:12px">
+      <input type="text" id="ctCari" placeholder="Cari nama atau kelas" aria-label="Cari murid">
+      <div id="ctList" style="max-height:320px;overflow:auto;margin-top:8px"></div>
+    </div>
+  </section>
 </div>
 
 <!-- ===== PRATONTON LANGSUNG ===== -->
@@ -842,7 +857,7 @@ function popStatus(){
 ["popMula", "popTamat"].forEach(id => $(id).addEventListener("input", popStatus));
 document.querySelectorAll("input[name=popMode]").forEach(r => r.addEventListener("change", popStatus));
 function markDirty(){ dirty = true; $("saveSt").textContent = "Ada perubahan belum disimpan."; }
-$("vEdit").addEventListener("input", e => { if (e.target.id !== "logoFile" && !e.target.closest("#ntSec")) markDirty(); updateCardPrev(); });
+$("vEdit").addEventListener("input", e => { if (e.target.id !== "logoFile" && !e.target.closest("#ntSec, #ctSec")) markDirty(); updateCardPrev(); });
 window.addEventListener("beforeunload", e => { if (dirty){ e.preventDefault(); e.returnValue = ""; } });
 
 /* ---------- simpan ---------- */
@@ -956,6 +971,66 @@ $("btnLogoReset").addEventListener("click", async () => {
     logoMsg("✓ Logo asal digunakan semula.", "ok");
   } catch (err){ logoMsg(err.message, "err"); }
   finally { busy($("btnLogoReset"), false); pvSend(); }
+});
+
+/* ---------- cetak kad ---------- */
+let ctData = null;
+const ctEsc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function ctMsg(t, kind){ const m = $("ctMsg"); m.textContent = t; m.className = "msg " + (kind || "info"); m.hidden = !t; }
+function ctPapar(){
+  const q = $("ctCari").value.trim().toLowerCase();
+  const list = ctData.murid.filter(m => !q || (m.namaKad + " " + m.nama + " " + m.kelas).toLowerCase().includes(q))
+    .sort((a, b) => a.kelas.localeCompare(b.kelas, "en", { numeric: true }) || a.namaKad.localeCompare(b.namaKad));
+  $("ctList").innerHTML = list.slice(0, 100).map(m => `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #e6eaf5">
+      <span><b>${ctEsc(m.namaKad)}</b><br><small>${ctEsc(m.kelas)}</small></span>
+      <button class="btn ghost sm" type="button" data-cetak="${m.baris}">⬇️ PDF</button></div>`).join("")
+    + (list.length > 100 ? `<p class="d">${list.length - 100} lagi. Taip nama atau kelas untuk cari.</p>` : "")
+    + (list.length ? "" : `<p class="d">Tiada murid dijumpai.</p>`);
+}
+/** Enjin kad ialah portal dalam iframe pratonton (rupa kad sama dengan yang ibu bapa cetak). */
+async function ctEnjin(){
+  pvSend();
+  for (let i = 0; i < 100; i++){
+    const w = pvFrame.contentWindow;
+    if (w && typeof w.binaCetakan === "function" && w.document.readyState === "complete"){ await new Promise(r => setTimeout(r, 300)); return w; }
+    await new Promise(r => setTimeout(r, 200));
+  }
+  throw new Error("Pratonton portal belum dimuatkan. Muat semula laman admin.");
+}
+async function ctJana(murid, poster, namaFail){
+  const w = await ctEnjin();
+  const bytes = await w.binaCetakan(murid, {
+    chop: ctData.chop, tarikh: ctData.tarikh, poster,
+    ambilPdf: ctData.folder ? async baris => (await api("cetakPdf", { baris })).pdf || {} : null,
+    kemajuan: (n, j) => ctMsg(`Menjana kad ${n} daripada ${j}… jangan tutup halaman ini.`)
+  });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" })); a.download = namaFail;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000);
+}
+$("ctMuat").addEventListener("click", async e => {
+  busy($("ctMuat"), true, "Memuatkan…"); ctMsg("");
+  try {
+    ctData = await api("cetakSenarai");
+    $("ctBox").hidden = false; $("ctSemua").hidden = !ctData.murid.length; ctPapar();
+    ctMsg(`${ctData.murid.length} murid dimuatkan.`);
+  } catch (err){ ctMsg(err.message, "err"); }
+  busy($("ctMuat"), false);
+});
+$("ctCari").addEventListener("input", e => { e.stopPropagation(); ctPapar(); });
+$("ctSemua").addEventListener("click", async () => {
+  busy($("ctSemua"), true, "Menjana…");
+  try { await ctJana(ctData.murid, true, "Dismissal-Cards-All.pdf"); ctMsg(`Siap: ${ctData.murid.length} kad dimuat turun.`); }
+  catch (err){ ctMsg("Gagal menjana PDF. " + err.message, "err"); }
+  busy($("ctSemua"), false);
+});
+$("ctList").addEventListener("click", async e => {
+  const b = e.target.closest("[data-cetak]"); if (!b) return;
+  const m = ctData.murid.find(x => x.baris === Number(b.dataset.cetak)); if (!m) return;
+  busy(b, true, "");
+  try { await ctJana([m], false, m.namaKad.replace(/[^A-Za-z0-9]+/g, "-") + ".pdf"); ctMsg(`Kad ${m.namaKad} dimuat turun.`); }
+  catch (err){ ctMsg("Gagal menjana PDF. " + err.message, "err"); }
+  busy(b, false);
 });
 
 /* ---------- pratonton langsung portal ---------- */

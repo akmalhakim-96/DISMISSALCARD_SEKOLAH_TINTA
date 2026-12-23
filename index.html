@@ -1162,17 +1162,30 @@ function fitName(name, font, maxW, maxH, maxSize){
 /** Teks pada kad bercetak sentiasa English, apa pun bahasa portal. */
 const cardNote = date => DC.UI.en.cardNote.replace("{date}", date);
 
-async function buatKad(d){
+/** Fon, logo & chop dibenam SEKALI setiap dokumen (penting untuk cetakan banyak). */
+async function sediaKad(doc, chopB64){
   const [{ font: fontBytes }, logo] = await Promise.all([loadLibs(), logoBytesP]);
-  const { PDFDocument, rgb, degrees, StandardFonts } = PDFLib;
-  const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
+  return {
+    font: await doc.embedFont(fontBytes, { subset: true }),
+    small: await doc.embedFont(PDFLib.StandardFonts.Helvetica),
+    logoImg: await doc.embedPng(logo),
+    chop: await doc.embedPng(b64ToBytes(chopB64))
+  };
+}
+
+async function buatKad(d){
+  await loadLibs();
+  const doc = await PDFLib.PDFDocument.create();
   doc.setTitle(cardTitle() + " - " + d.namaKad);
   doc.setAuthor("Sekolah Tinta"); doc.setCreator("Sekolah Tinta Dismissal Card Portal");
-  const font = await doc.embedFont(fontBytes, { subset: true });
-  const small = await doc.embedFont(StandardFonts.Helvetica);
-  const logoImg = await doc.embedPng(logo);
-  const chop = await doc.embedPng(b64ToBytes(d.chop));
+  lukisKad(doc, await sediaKad(doc, d.chop), d);
+  return doc.save();
+}
+
+function lukisKad(doc, res, d){
+  const { rgb, degrees } = PDFLib;
+  const { font, small, logoImg, chop } = res;
   const W = 841.89, H = 595.28, black = rgb(0.05, 0.05, 0.05);
   const page = doc.addPage([W, H]); // A4 melintang
   const M = 60; // margin selamat supaya tidak terpotong semasa cetak
@@ -1210,7 +1223,6 @@ async function buatKad(d){
   const note = cardNote(d.tarikh);
   page.drawText(note, { x: (W - small.widthOfTextAtSize(note, 7)) / 2, y: 30, size: 7, font: small, color: rgb(0.55, 0.57, 0.62) });
 
-  return doc.save();
 }
 
 function drawChop(page, img, cx, cy, size, degrees){
@@ -1235,18 +1247,20 @@ function drawQrKad(page, tok, x, y, size, font, rgb){
 /** PDF dari Drive: tambah chop rasmi pada halaman 1. */
 async function copKadDrive(d){
   await loadLibs();
-  const { PDFDocument, degrees, StandardFonts, rgb } = PDFLib;
+  const { PDFDocument, StandardFonts } = PDFLib;
   const doc = await PDFDocument.load(b64ToBytes(d.pdf), { ignoreEncryption: true });
-  const chop = await doc.embedPng(b64ToBytes(d.chop));
-  const small = await doc.embedFont(StandardFonts.Helvetica);
-  const page = doc.getPage(0);
+  const res = { chop: await doc.embedPng(b64ToBytes(d.chop)), small: await doc.embedFont(StandardFonts.Helvetica) };
+  capKadDrive(doc.getPage(0), res, d);
+  return doc.save();
+}
+function capKadDrive(page, res, d){
+  const { degrees, rgb } = PDFLib, { chop, small } = res;
   const { width: pw, height: ph } = page.getSize();
   const c = CHOP_PDF_DRIVE;
   drawChop(page, chop, pw * c.x, ph * c.y, Math.min(pw, ph) * c.saiz, degrees);
   drawQrKad(page, d.qrKad, pw * 0.05, ph * 0.07, Math.min(pw, ph) * 0.24, small, rgb);
   const note = cardNote(d.tarikh);
   page.drawText(note, { x: (pw - small.widthOfTextAtSize(note, 7)) / 2, y: 14, size: 7, font: small, color: rgb(0.55, 0.57, 0.62) });
-  return doc.save();
 }
 
 /** Kad murid + adik-beradik (kod keluarga): satu fail PDF, satu halaman setiap anak. */
@@ -1262,6 +1276,74 @@ async function kadKeluarga(d){
     (await out.copyPages(src, src.getPageIndices())).forEach(pg => out.addPage(pg));
   }
   return out.save();
+}
+
+/* =========================================================
+   CETAKAN DARI ADMIN (dipanggil oleh admin.html melalui iframe pratonton)
+   Susunan: poster kelas -> kad murid tanpa adik-beradik ... -> poster SIBLING -> kad adik-beradik ikut keluarga.
+   ========================================================= */
+/** Susun senarai murid kepada kumpulan kelas (tiada adik-beradik) dan keluarga. */
+function susunKad(murid){
+  const kira = {};
+  murid.forEach(m => { if (m.qrKad) kira[m.qrKad] = (kira[m.qrKad] || 0) + 1; });
+  const kl = m => String(m.kelas || "").toUpperCase().replace(/\s+/g, " ").trim() || "NO CLASS";
+  const banding = (a, b) => a.localeCompare(b, "en", { numeric: true });
+  const ikutKelas = (a, b) => banding(kl(a), kl(b)) || banding(a.namaKad, b.namaKad);
+  const kelas = new Map(), fam = new Map();
+  murid.slice().sort(ikutKelas).forEach(m => {
+    const adik = m.qrKad && kira[m.qrKad] > 1;
+    const map = adik ? fam : kelas, k = adik ? m.qrKad : kl(m);
+    if (!map.has(k)) map.set(k, []);
+    map.get(k).push(m);
+  });
+  return { kelas: [...kelas.entries()], keluarga: [...fam.values()] };
+}
+function posterKad(doc, res, tajuk, sub){
+  const { rgb } = PDFLib, font = res.font, W = 841.89, H = 595.28;
+  const p = doc.addPage([W, H]);
+  p.drawRectangle({ x: 0, y: 0, width: W, height: H, color: rgb(.04, .15, .42) });
+  p.drawRectangle({ x: 36, y: 36, width: W - 72, height: H - 72, borderColor: rgb(1, .79, .16), borderWidth: 8 });
+  const tengah = (t, s, y, col) => p.drawText(t, { x: (W - font.widthOfTextAtSize(t, s)) / 2, y, size: s, font, color: col });
+  tengah(cardTitle().toUpperCase(), 24, H - 110, rgb(1, 1, 1));
+  const s = Math.min(150, (W - 140) / font.widthOfTextAtSize(tajuk, 1));
+  tengah(tajuk, s, H / 2 - s * .36, rgb(1, .79, .16));
+  tengah(sub, 28, 110, rgb(1, 1, 1));
+}
+/** opsyen: { chop, tarikh, poster, ambilPdf(senaraiBaris) -> {baris: base64}, kemajuan(siap, jumlah) } */
+async function binaCetakan(murid, o){
+  await loadLibs();
+  const { PDFDocument } = PDFLib;
+  const doc = await PDFDocument.create();
+  doc.setTitle(cardTitle()); doc.setAuthor("Sekolah Tinta"); doc.setCreator("Sekolah Tinta Dismissal Card Portal");
+  const res = await sediaKad(doc, o.chop);
+  const s = susunKad(murid), semua = [].concat(...s.kelas.map(x => x[1]), ...s.keluarga);
+  let pdf = {}, siap = 0;
+  const kad = async m => {
+    if (o.ambilPdf && !(m.baris in pdf)){
+      const i = semua.indexOf(m), kumpulan = semua.slice(i, i + 5).map(x => x.baris);
+      const hasil = await o.ambilPdf(kumpulan);
+      kumpulan.forEach(b => pdf[b] = hasil[b] || "");
+    }
+    const d = { namaKad: m.namaKad, kelas: m.kelas || "", tarikh: o.tarikh, qrKad: m.qrKad };
+    if (pdf[m.baris]){   // murid ada PDF sendiri dalam Drive: salin halaman, tambah chop & QR
+      const src = await PDFDocument.load(b64ToBytes(pdf[m.baris]), { ignoreEncryption: true });
+      const [page] = await doc.copyPages(src, [0]); doc.addPage(page);
+      capKadDrive(page, res, d);
+      pdf[m.baris] = "";
+    } else lukisKad(doc, res, d);
+    if (o.kemajuan) o.kemajuan(++siap, semua.length);
+    if (siap % 10 === 0) await new Promise(r => setTimeout(r));
+  };
+  const n = x => x + (x === 1 ? " card" : " cards");
+  for (const [nama, list] of s.kelas){
+    if (o.poster) posterKad(doc, res, nama, "Students without siblings · " + n(list.length));
+    for (const m of list) await kad(m);
+  }
+  if (s.keluarga.length){
+    if (o.poster) posterKad(doc, res, "SIBLING", "Grouped by family · " + s.keluarga.length + (s.keluarga.length === 1 ? " family, " : " families, ") + n(s.keluarga.reduce((a, f) => a + f.length, 0)));
+    for (const f of s.keluarga) for (const m of f) await kad(m);
+  }
+  return doc.save();
 }
 
 /* =========================================================

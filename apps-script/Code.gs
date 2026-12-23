@@ -871,6 +871,10 @@ function doPost(e) {
         return json({ ok: true, config: configAdmin_() });
       case 'testEmail':
         return json(emelUjian_(body.to, body.email));
+      case 'cetakSenarai':
+        return json(cetakSenarai_());
+      case 'cetakPdf':
+        return json(cetakPdf_(body.baris));
       case 'emelStatus':
         return json(statusEmel_());
       case 'emelHantar':
@@ -892,6 +896,35 @@ function doPost(e) {
   } catch (err) {
     return json({ ok: false, error: 'server', mesej: String(err.message || err) });
   }
+}
+
+/* ---------- Cetak kad dari laman admin (satu-satu / semua) ----------
+   Hanya dengan kata laluan admin. No. IC dan Kod Khas TIDAK dihantar ke pelayar. */
+function cetakSenarai_() {
+  const d = bacaSheet(false), c = d.col, murid = [];
+  for (let r = 1; r < d.values.length; r++) {
+    const row = d.values[r];
+    const nama = String(row[c.nama]).trim();
+    if (!nama) continue;
+    const kad = c.namaKad >= 0 ? String(row[c.namaKad]).trim() : '';
+    const kod = normKod(row[c.kod]);
+    murid.push({ baris: r + 1, nama: nama, namaKad: kad || nama, kelas: String(row[c.kelas]).trim(),
+                 qrKad: kod ? qrKad_(kod, normKey(row[c.ic])) : '' });
+  }
+  let chop;
+  try { chop = getChop(); } catch (e) { return { ok: false, error: 'nochop' }; }
+  return { ok: true, murid: murid, chop: chop, folder: adaFolder(), tarikh: Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm') };
+}
+/** PDF dari folder Drive (jika sekolah guna), maksimum 5 murid setiap panggilan. */
+function cetakPdf_(baris) {
+  const d = bacaSheet(true), c = d.col, pdf = {};
+  (Array.isArray(baris) ? baris : []).slice(0, 5).forEach(b => {
+    const row = d.values[Number(b) - 1];
+    if (!row || Number(b) < 2) return;
+    const f = cariPdf(normKey(row[c.ic]));
+    if (f) pdf[b] = Utilities.base64Encode(f.getBlob().getBytes());
+  });
+  return { ok: true, pdf: pdf };
 }
 
 function getConfig() {

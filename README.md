@@ -274,6 +274,13 @@ tetapi kesannya hanya nama masuk senarai panggilan.
 Setiap group yang dihantar direkod dalam tab **LOG DISMISSAL** (disimpan 30 hari). Tab **Sejarah** dalam
 app menunjukkan group hari ini daripada semua cikgu, dan nombor group dikongsi antara cikgu.
 
+## Cetak kad dari laman admin
+
+Laman admin → **8 Cetak kad (PDF)** → **Muat senarai murid**. Tekan **PDF** untuk seorang murid, atau
+**Muat turun semua (bulk)**: poster kelas + kad murid yang tiada adik-beradik (ikut kelas), kemudian poster
+**SIBLING** + kad adik-beradik ikut keluarga (Kod Khas sama). Kad dijana dalam pelayar admin; No. IC dan
+Kod Khas tidak dihantar ke pelayar. Perlu Code.gs terkini.
+
 ## Bahasa portal
 
 Portal guna **English** sebagai bahasa utama. Parent boleh tukar ke **BM** atau **عربي** (susun atur kanan-ke-kiri) di penjuru atas. Pilihan bahasa diingat dalam pelayar. Teks antara muka tetap ada dalam `assets/i18n.js`.
