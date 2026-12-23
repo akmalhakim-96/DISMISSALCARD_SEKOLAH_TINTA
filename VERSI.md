@@ -32,6 +32,7 @@
 | **v29** | (commit selepas v28) | v28 + **teks kad bercetak sentiasa English** + **cetak kad dari laman admin** (seorang murid, atau semua: poster kelas → kad tanpa adik-beradik → poster SIBLING → kad ikut keluarga). Perlu deploy Code.gs terkini |
 | **v30** | (commit selepas v29) | v29 + video panduan English dikemas kini: kod QR untuk cikgu, dan kad bercetak kini ada QR |
 | **v31** | (commit selepas v30) | v30 + **telefon utama kekal log masuk**; telefon lain sementara (sah sehingga 12 malam, satu pada satu masa); butang Keluarkan telefon lain dan Jadikan telefon utama. Video panduan English dikemas kini. Perlu deploy Code.gs |
+| **v32** | (commit selepas v31) | v31 + buang ayat berulang "Telefon utama — tidak perlu PIN lagi" selepas masukkan PIN |
 
 ## Kembali ke v7
 

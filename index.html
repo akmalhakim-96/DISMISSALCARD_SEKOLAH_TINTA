@@ -1831,7 +1831,7 @@ function platEditor(root, onSaved){
       if (!r.ok){ if (!salahPin(r)) say("err", "platErr"); return; }
       PINS[ctx.kod] = pin; simpanPins(); pinIn.value = "";
       if (Array.isArray(r.plat)) ctx.plat = r.plat;
-      lastMsg = null; render(); say("ok", "pinOpen");
+      say(); render();   // baris "Telefon utama" sudah dipapar oleh render
       setTimeout(() => inp.focus(), 30);
     } catch (e){ say("err", "platErr"); }
     finally { busy = false; }
