@@ -30,6 +30,7 @@
 | **v27** | (commit selepas v26) | v26 + **video English menggantikan video BM** untuk semua bahasa (fail BM lama masih disimpan) |
 | **v28** | (commit selepas v27) | v27 + **Mod Jalan** di app guru (kamera kekal hidup: QR dibaca automatik, butang Tangkap plat, hantar bila group penuh) + **QR keluarga pada kad bercetak** (perlu deploy Code.gs terkini; ibu bapa cetak semula) |
 | **v29** | (commit selepas v28) | v28 + **teks kad bercetak sentiasa English** + **cetak kad dari laman admin** (seorang murid, atau semua: poster kelas → kad tanpa adik-beradik → poster SIBLING → kad ikut keluarga). Perlu deploy Code.gs terkini |
+| **v30** | (commit selepas v29) | v29 + video panduan English dikemas kini: kod QR untuk cikgu, dan kad bercetak kini ada QR |
 
 ## Kembali ke v7
 
