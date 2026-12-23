@@ -155,6 +155,19 @@ body.typing .sendbar{display:none}
 .qs-frame{position:absolute;width:min(68vw,320px);aspect-ratio:1;border:4px solid var(--sun);border-radius:18px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
 .qs-msg{margin:0;padding:14px 16px calc(16px + env(safe-area-inset-bottom,0px));font-size:15px;line-height:1.45;text-align:center;min-height:64px}
 .qs-msg.ok{color:#9ef0a8}.qs-msg.err{color:#ffb4b4}
+/* Mod Jalan: kamera kekal hidup */
+.qrscan.jalan .qs-frame{box-shadow:none;width:min(62vw,280px)}
+.jl{padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px));display:grid;gap:8px}
+.jl-head{display:flex;justify-content:space-between;align-items:baseline;font:800 20px var(--f-display)}
+.jl-wait{font-size:14px;font-weight:700;color:var(--sun)}
+.jl-list{margin:0;padding:0;list-style:none;font-size:14px;line-height:1.5;max-height:66px;overflow:auto}
+.jl-list li.miss{color:#ffc27a}
+.jl-shot,.jl-wa{display:block;width:100%;border:0;border-radius:14px;padding:16px;font:800 18px var(--f-display);text-align:center;text-decoration:none;cursor:pointer}
+.jl-shot{background:#fff;color:#0b1622}
+.jl-wa{background:#18a957;color:#fff}
+.jl-wa.small{padding:9px;font-size:14px;background:rgba(255,255,255,.14)}
+.jl-pop{position:absolute;left:12px;right:12px;top:12px;border-radius:14px;padding:12px 16px;background:#18a957;font-weight:800;font-size:18px;line-height:1.35}
+.jl-pop.warn{background:#c2620c}.jl-pop.err{background:#c62f2f}
 .sheet-head{display:flex;align-items:center;gap:10px;font:800 19px var(--f-display);color:var(--brand)}
 .fill{border:0;background:var(--sun);color:var(--sun-ink);font:800 13px var(--f-body);border-radius:999px;padding:5px 10px;cursor:pointer;justify-self:start}
 
@@ -240,6 +253,7 @@ body.typing .wrap{padding-bottom:60vh}
         Ambil satu gambar
       </label>
       <input type="file" id="cam" accept="image/*" capture="environment" hidden>
+      <button class="big" id="jalanBtn" type="button">🚶 Mod Jalan (kamera sentiasa hidup)</button>
       <button class="btn" id="qrBtn" type="button" style="padding:12px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v1M14 20h1M17 17h4v4h-4"/></svg>
         Imbas QR ibu bapa (tiada kereta / no. pendaftaran tiada)
       </button>
@@ -331,9 +345,15 @@ body.typing .wrap{padding-bottom:60vh}
 </form>
 <div class="toast" id="toast" hidden></div>
 <div class="qrscan" id="qrScan" hidden role="dialog" aria-modal="true" aria-label="Imbas QR ibu bapa">
-  <div class="qs-bar"><b>Imbas QR ibu bapa</b> <span class="plate" id="qrPlate" hidden></span><button class="qs-x" type="button" id="qrClose" aria-label="Tutup">✕</button></div>
-  <div class="qs-cam"><video id="qrVideo" playsinline muted></video><div class="qs-frame"></div></div>
+  <div class="qs-bar"><b id="qsTitle">Imbas QR ibu bapa</b> <span class="plate" id="qrPlate" hidden></span><button class="qs-x" type="button" id="qrClose" aria-label="Tutup">✕</button></div>
+  <div class="qs-cam"><video id="qrVideo" playsinline muted></video><div class="qs-frame"></div><div class="jl-pop" id="jlPop" hidden aria-live="assertive"></div></div>
   <p class="qs-msg" id="qrMsg"></p>
+  <div class="jl" id="jl" hidden>
+    <div class="jl-head"><span id="jlName">Group 1</span><span class="jl-wait" id="jlWait"></span><span id="jlCount">0 / 10 kereta</span></div>
+    <ul class="jl-list" id="jlList"></ul>
+    <button class="jl-shot" type="button" id="jlShot">📷 Tangkap plat</button>
+    <a class="jl-wa" id="jlWa" href="#" target="_blank" rel="noopener" hidden>Hantar ke WhatsApp</a>
+  </div>
 </div>
 
 <script>
@@ -461,6 +481,7 @@ function renderScan(){
   wd.href=wa.href; wd.classList.toggle("off",!items.length); wd.classList.toggle("full",items.length>=size);
   wd.textContent = items.length ? `WhatsApp (${items.length}/${size})` : "WhatsApp";
   LS.set("dg_batch",batch);
+  renderJalan();
 }
 $("batch").addEventListener("click",e=>{const i=e.target.dataset.rm; if(i!==undefined){batch.splice(+i,1); renderScan(); return;}
   const c=e.target.closest("[data-kid]"); if(!c) return;
@@ -691,14 +712,14 @@ $("multi").addEventListener("change", async e=>{
    QR = kod keluarga yang bertukar setiap hari (tiada IC / Kod Khas). No. pendaftaran tidak disimpan;
    group yang dihantar merekod "PLAT (QR)" dalam log hari ini. */
 let scanStream=null, scanTimer=null, scanCtx=null, detector=null, scanCanvas=null, qrReloaded={}, lastBad=0;
-const kidsForQR = tok => murid.filter(m=>m.q===tok).map(m=>({name:m.nama,kelas:m.kelas}));
+const kidsForQR = tok => murid.filter(m=>m.q===tok||m.qk===tok).map(m=>({name:m.nama,kelas:m.kelas}));
 function qrMsg(cls,txt){ const m=$("qrMsg"); m.className="qs-msg "+(cls||""); m.textContent=txt; }
 function loadJsQR(){ return window.jsQR?Promise.resolve():new Promise((res,rej)=>{ const sc=document.createElement("script"); sc.src="jsQR.js"; sc.onload=res; sc.onerror=rej; document.head.appendChild(sc); }); }
 async function startScan(ctx){
   scanCtx=ctx||null;
   $("qrPlate").hidden=!(ctx&&ctx.key); if(ctx&&ctx.key) $("qrPlate").textContent=pretty(ctx.key);
   $("qrScan").hidden=false; qrMsg("","Halakan kamera ke QR pada Kad Digital di telefon ibu bapa.");
-  try{ scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false}); }
+  try{ scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1920}},audio:false}); }
   catch(e){ qrMsg("err","Kamera tidak dapat dibuka. Benarkan akses kamera untuk laman ini, kemudian cuba lagi."); return; }
   if($("qrScan").hidden){ stopScan(); return; }
   const v=$("qrVideo"); v.srcObject=scanStream; await v.play().catch(()=>{});
@@ -707,7 +728,7 @@ async function startScan(ctx){
   scanLoop();
 }
 function stopScan(){
-  clearTimeout(scanTimer); scanTimer=null;
+  clearTimeout(scanTimer); scanTimer=null; jalan=false; $("qsTitle").textContent="Imbas QR ibu bapa"; $("jl").hidden=true; $("jlPop").hidden=true; $("qrMsg").hidden=false; $("qrScan").classList.remove("jalan");
   if(scanStream){ scanStream.getTracks().forEach(t=>t.stop()); scanStream=null; }
   $("qrVideo").srcObject=null; $("qrScan").hidden=true;
 }
@@ -716,7 +737,7 @@ async function scanFrame(){
   if(detector){ const r=await detector.detect(v); return r.length?r[0].rawValue:null; }
   if(!window.jsQR) return null;
   scanCanvas=scanCanvas||document.createElement("canvas");
-  const w=Math.min(720,v.videoWidth), h=Math.round(v.videoHeight*w/v.videoWidth);
+  const w=Math.min(jalan?1280:720,v.videoWidth), h=Math.round(v.videoHeight*w/v.videoWidth);
   scanCanvas.width=w; scanCanvas.height=h;
   const cx=scanCanvas.getContext("2d",{willReadFrequently:true}); cx.drawImage(v,0,0,w,h);
   const r=window.jsQR(cx.getImageData(0,0,w,h).data,w,h,{inversionAttempts:"attemptBoth"});
@@ -724,7 +745,7 @@ async function scanFrame(){
 }
 async function scanLoop(){
   if($("qrScan").hidden) return;
-  try{ const txt=await scanFrame(); if(txt && handleQR(txt)) return; }catch(e){}
+  try{ const txt=await scanFrame(); if(txt){ if(jalan) jalanQR(txt); else if(handleQR(txt)) return; } }catch(e){}
   scanTimer=setTimeout(scanLoop,180);
 }
 function applyQR(tok,kids){
@@ -735,6 +756,8 @@ function applyQR(tok,kids){
     if(keyOf($("plateIn").value)===ctx.key){ $("plateIn").value=""; showSugs(""); }
     status("ok",`<span class="plate">${esc(pretty(ctx.key))}</span> ${kids.map(k=>esc(k.name)).join(" &amp; ")} · melalui QR (no. pendaftaran tidak disimpan)`);
   } else {
+    const ada=new Set(); resolved().forEach(b=>b.kids.forEach(k=>ada.add(kidKey(k))));
+    if(kids.every(k=>ada.has(kidKey(k)))){ status("warn",`${kids.map(k=>esc(k.name)).join(" &amp; ")} sudah ada dalam group ini.`); return; }
     const key="@qr"+tok;
     if(batch.some(b=>b.key===key)){ status("warn",`${kids.map(k=>esc(k.name)).join(" &amp; ")} sudah ada dalam group ini.`); return; }
     batch.push({key, plate:"QR", kids, qr:true});
@@ -744,7 +767,7 @@ function applyQR(tok,kids){
 }
 function handleQR(raw){
   const tok=String(raw||"").trim().toUpperCase();
-  if(!/^DC1-[0-9A-F]{12}$/.test(tok)){ if(Date.now()-lastBad>2000){ lastBad=Date.now(); qrMsg("err","Ini bukan QR Dismissal Card. Imbas QR pada Kad Digital ibu bapa."); } return false; }
+  if(!/^D[CK]1-[0-9A-F]{12}$/.test(tok)){ if(Date.now()-lastBad>2000){ lastBad=Date.now(); qrMsg("err","Ini bukan QR Dismissal Card. Imbas QR pada Kad Digital ibu bapa."); } return false; }
   const kids=kidsForQR(tok);
   if(kids.length){
     try{ navigator.vibrate && navigator.vibrate(80); }catch(e){}
@@ -759,6 +782,97 @@ function handleQR(raw){
   return false;
 }
 $("qrBtn").addEventListener("click",()=>startScan(null));
+
+/* ---------- Mod Jalan: kamera kekal hidup ----------
+   QR (Kad Digital atau kad bercetak) dibaca automatik. Kereta tanpa QR: tekan "Tangkap plat" sekali,
+   gambar dibaca di belakang sementara cikgu terus berjalan. Bila group penuh: hantar, kemudian sambung. */
+let jalan=false, shots=[], reading=0, popT=null, lastTok="", lastTokAt=0;
+const groupFull = () => batch.length>=(Number(groupSize)||10);
+const namaList = kids => kids.map(k=>esc(pendek(k.name))).join(" &amp; ");
+function jlPop(cls,html,ms){
+  if(!jalan) return;
+  const p=$("jlPop"); p.className="jl-pop "+(cls||""); p.innerHTML=html; p.hidden=false;
+  clearTimeout(popT); popT=setTimeout(()=>p.hidden=true, ms||2500);
+  try{ navigator.vibrate && navigator.vibrate(cls?[60,60,60]:90); }catch(e){}
+}
+function renderJalan(){
+  if(!jalan) return;
+  const size=Number(groupSize)||10, items=resolved(), ib=absentIb(), full=items.length>=size, wait=reading+shots.length;
+  $("jlName").textContent="Group "+groupNumber();
+  $("jlCount").textContent=items.length+" / "+size+" kereta";
+  $("jlWait").textContent=wait?`⏳ membaca ${wait}…`:"";
+  $("jlList").innerHTML=items.map((it,i)=>{ const k=it.kids.filter(x=>!kidState(it,x,ib));
+    return `<li class="${it.kids.length?"":"miss"}">${i+1}. ${it.kids.length?(k.length?namaList(k):"(tidak hadir)"):`${esc(it.plate)}: tiada dalam data`}</li>`; }).reverse().join("");
+  $("jlShot").hidden=full;
+  const wa=$("jlWa"); wa.hidden=!items.length || wait>0; wa.href=$("waBtn").href;
+  wa.classList.toggle("small",!full);
+  wa.textContent= full ? "Group lengkap · Hantar ke WhatsApp" : `Hantar awal (${items.length}/${size})`;
+}
+function startJalan(){
+  jalan=true; lastTok="";
+  $("qrScan").classList.add("jalan"); $("qsTitle").textContent="Mod Jalan"; $("jl").hidden=false; $("qrMsg").hidden=true;
+  renderJalan(); startScan(null).then(()=>{ if(jalan && !scanStream) $("qrMsg").hidden=false; });
+}
+function jalanQR(raw){
+  const tok=String(raw||"").trim().toUpperCase(), now=Date.now();
+  const sama = tok===lastTok && now-lastTokAt<4000; lastTok=tok; lastTokAt=now;
+  if(sama) return;   // QR yang sama masih di depan kamera
+  if(!/^D[CK]1-[0-9A-F]{12}$/.test(tok)){ jlPop("err","Ini bukan QR Dismissal Card."); return; }
+  const kids=kidsForQR(tok);
+  if(!kids.length){
+    if(!qrReloaded[tok]){ qrReloaded[tok]=1; lastTok=""; loadData(); jlPop("warn","Menyemak QR…",1200); }
+    else jlPop("err","QR tidak sah atau lama. Guna Tangkap plat.");
+    return;
+  }
+  if(groupFull()){ jlPop("warn","Group sudah penuh. Hantar dahulu."); return; }
+  const n=batch.length; applyQR(tok,kids);
+  if(batch.length>n) jlPop("",`✓ ${namaList(kids)}`); else jlPop("warn",`${namaList(kids)} sudah ada.`);
+}
+function shotB64(){
+  const v=$("qrVideo"); if(!v.videoWidth) return "";
+  const s=Math.min(1,1400/Math.max(v.videoWidth,v.videoHeight));
+  const c=document.createElement("canvas"); c.width=Math.round(v.videoWidth*s); c.height=Math.round(v.videoHeight*s);
+  c.getContext("2d").drawImage(v,0,0,c.width,c.height);
+  return c.toDataURL("image/jpeg",.85).replace(/^data:[^,]*,/,"");
+}
+function tambahDariShot(p){
+  if(!p){ jlPop("err","Plat tak terbaca. Kalau kereta masih ada, tangkap semula.",4000); return; }
+  if(batch.some(b=>b.key===p) || queue.includes(p)){ jlPop("warn",`${esc(pretty(p))} sudah ada.`); return; }
+  const kids=kidsFor(p);
+  if(groupFull()){ queue.push(p); LS.set("dg_queue",queue); jlPop("warn",`${esc(pretty(p))} disimpan untuk group seterusnya.`); return; }
+  addPlate(p,false,true);
+  if(kids.length) jlPop("",`✓ ${namaList(kids)}<br><small>${esc(pretty(p))}</small>`);
+  else jlPop("warn",`${esc(pretty(p))} tiada dalam data. Imbas QR, atau isi nama selepas tutup kamera.`,4500);
+}
+/* gambar dibaca satu kumpulan demi satu (sehingga 5 sekali) supaya jimat had Gemini */
+async function bacaShots(){
+  if(reading || !shots.length) return;
+  const chunk=shots.splice(0,5); reading=chunk.length; renderJalan();
+  try{
+    const d=await api("bacaPlat",{images:chunk.map(x=>x.img)});
+    chunk.forEach((_,j)=>tambahDariShot(keyOf(d.plates&&d.plates[j])));
+  }catch(err){
+    if(err.code==="rate" && chunk[0].tries<3){
+      chunk.forEach(x=>x.tries++); shots.unshift(...chunk); jlPop("warn","Bacaan sibuk, cuba semula sekejap lagi…",4000);
+      await new Promise(r=>setTimeout(r,15000));
+    } else { jlPop("err",esc(aiMsg(err)),5000); status("warn",`${chunk.length} gambar plat tidak dibaca. ${aiMsg(err)}`); }
+  }
+  reading=0; renderJalan(); bacaShots();
+}
+$("jalanBtn").addEventListener("click",startJalan);
+$("jlShot").addEventListener("click",()=>{
+  const img=shotB64(); if(!img){ jlPop("warn","Kamera belum sedia."); return; }
+  const v=$("qrVideo"); v.style.opacity=".25"; setTimeout(()=>v.style.opacity="",120);
+  shots.push({img,tries:0}); renderJalan(); bacaShots();
+});
+$("jlWa").addEventListener("click",()=>{ sendGroup(); $("jlWa").hidden=true; jlPop("",`Group dihantar. Sambung imbas.`); });
+/* balik dari WhatsApp: sesetengah telefon mematikan kamera, hidupkan semula */
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden || !jalan) return;
+  const t=scanStream&&scanStream.getVideoTracks()[0];
+  if(!t || t.readyState==="ended" || t.muted){ stopScan(); startJalan(); }
+  else $("qrVideo").play().catch(()=>{});
+});
 $("qrClose").addEventListener("click",()=>{ stopScan(); if(scanCtx&&scanCtx.key&&!batch.some(b=>b.key===scanCtx.key)) status("info","Imbasan QR dibatalkan. No. pendaftaran tidak ditambah."); });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !$("qrScan").hidden) stopScan(); });
 

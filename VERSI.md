@@ -28,6 +28,7 @@
 | **v25** | (commit selepas v24) | v24 + **ibu bapa tidak lagi boleh tukar Kod Khas** (butang dibuang, server tolak; kod yang sudah ditukar kekal sah sehingga admin reset) + **penerangan PIN nombor kereta** ("Apa itu PIN ini?" / "Kenapa terkunci?") dalam 3 bahasa |
 | **v26** | (commit selepas v25) | v25 + **video panduan English** (3 min, suara ElevenLabs Alice, sari kata & gambar skrin English): portal mainkan video ikut bahasa (BM = video BM; English & Arab = video English) |
 | **v27** | (commit selepas v26) | v26 + **video English menggantikan video BM** untuk semua bahasa (fail BM lama masih disimpan) |
+| **v28** | (commit selepas v27) | v27 + **Mod Jalan** di app guru (kamera kekal hidup: QR dibaca automatik, butang Tangkap plat, hantar bila group penuh) + **QR keluarga pada kad bercetak** (perlu deploy Code.gs terkini; ibu bapa cetak semula) |
 
 ## Kembali ke v7
 

@@ -112,6 +112,7 @@ function doGet(e) {
     pinAda: pinAda_(murid),
     qr: qrHariIni_(murid.kod, ic),
     tidakHadir: thHariIni_(murid),
+    qrKad: qrKad_(murid.kod, ic),
     tarikh: Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm'),
     chop: chop
   };
@@ -122,6 +123,7 @@ function doGet(e) {
   // Adik-beradik dengan kod keluarga yang sama
   out.adik = murid.adik.map(a => {
     const o = ringkas_(a);
+    o.qrKad = qrKad_(murid.kod, a.ic);
     const f = cariPdf(a.ic);
     if (f) o.pdf = Utilities.base64Encode(f.getBlob().getBytes());
     return o;
@@ -1592,6 +1594,13 @@ function qrToken_(kod, ic, hari) {
   const hex = sig.map(x => ('0' + (x & 255).toString(16)).slice(-2)).join('').slice(0, 12).toUpperCase();
   return (_qrCache[k] = 'DC1-' + hex);
 }
+/* QR pada kad BERCETAK: tetap (tidak bertukar harian). Ikut Kod Khas, jadi kad lama
+   tidak sah lagi bila admin tukar kod keluarga itu. Tidak mengandungi IC atau Kod Khas. */
+function qrKad_(kod, ic) {
+  const ahli = kod.length >= KELUARGA_MIN_KOD ? kod : kod + '|' + ic;
+  const sig = Utilities.computeHmacSha256Signature(ahli + '@kad', qrRahsia_());
+  return 'DK1-' + sig.map(x => ('0' + (x & 255).toString(16)).slice(-2)).join('').slice(0, 12).toUpperCase();
+}
 function qrHariIni_(kod, ic) { const h = hariIni_(); return { t: qrToken_(kod, ic, h), d: h }; }
 
 function guruData_() {
@@ -1603,7 +1612,7 @@ function guruData_() {
     const kad = c.namaKad >= 0 ? String(row[c.namaKad]).trim() : '';
     const kod = normKod(row[c.kod]), q = kod ? qrToken_(kod, normKey(row[c.ic]), hari) : '';
     const th = c.tidakHadir >= 0 && String(row[c.tidakHadir] || '').trim() === hari ? hari : '';
-    murid.push({ id: 'm' + (r + 1), plat: c.plat >= 0 ? platDariSel_(row[c.plat]) : [], nama: kad || nama, kelas: String(row[c.kelas]).trim(), q: q, th: th });
+    murid.push({ id: 'm' + (r + 1), plat: c.plat >= 0 ? platDariSel_(row[c.plat]) : [], nama: kad || nama, kelas: String(row[c.kelas]).trim(), q: q, qk: kod ? qrKad_(kod, normKey(row[c.ic])) : '', th: th });
   }
   return { ok: true, hari: hari, size: Number(getConfig().groupSize) || 10, murid: murid, guru: bacaPlatGuru_() };
 }

@@ -250,6 +250,14 @@ membuka WhatsApp dengan mesej siap. Cikgu pilih group WhatsApp dan tekan Send.
    Properties (`QR_SECRET`). Pustaka: [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT),
    [jsQR](https://github.com/cozmo/jsQR) (Apache-2.0).
 
+**Mod Jalan (kamera sentiasa hidup)**: butang **🚶 Mod Jalan**. QR (Kad Digital atau kad bercetak) dibaca
+automatik; kereta tanpa QR, tekan **Tangkap plat** sekali dan terus berjalan (gambar dibaca di belakang).
+Bila group penuh, tekan **Hantar ke WhatsApp**; kamera sambung untuk group seterusnya.
+
+**QR pada kad bercetak**: PDF dari portal ada QR keluarga (tidak bertukar harian; tidak mengandungi IC atau
+Kod Khas). QR lama tidak sah bila admin tukar Kod Khas keluarga itu. Salinan kad juga boleh diimbas,
+tetapi kesannya hanya nama masuk senarai panggilan.
+
 **Setup (sekali sahaja)**
 1. Tampal `apps-script/Code.gs` terkini → **Deploy → Manage deployments → Edit → New version**.
 2. Muat semula Sheet. Menu **🚗 Dismissal Card → 🔑 Jana link guru baru…** dan salin link

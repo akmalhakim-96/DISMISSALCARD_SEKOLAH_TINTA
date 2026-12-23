@@ -1199,11 +1199,12 @@ async function buatKad(d){
 
   // Kelas
   const kelas = d.kelas.toUpperCase().replace(/\s+/g, " ").trim();
-  const ks = Math.min(50, (W - 2 * M - 30) / font.widthOfTextAtSize(kelas, 1));
+  const ks = Math.min(50, (W - 2 * (d.qrKad ? M + 150 : M) - 30) / font.widthOfTextAtSize(kelas, 1));
   page.drawText(kelas, { x: (W - font.widthOfTextAtSize(kelas, ks)) / 2, y: 182, size: ks, font, color: black });
 
   // Chop rasmi
   drawChop(page, chop, W - M - 75, 112, 104, degrees);
+  drawQrKad(page, d.qrKad, M - 12, 52, 150, small, rgb);
 
   // Nota kecil
   const note = cardNote(d.tarikh);
@@ -1219,6 +1220,18 @@ function drawChop(page, img, cx, cy, size, degrees){
   page.drawImage(img, { x, y, width: size, height: size, rotate: degrees(-12), opacity: 0.92 });
 }
 
+/** QR keluarga pada kad bercetak (untuk diimbas cikgu di dashboard). Dilukis sebagai petak supaya tajam. */
+function drawQrKad(page, tok, x, y, size, font, rgb){
+  if (!tok || typeof qrcode !== "function") return;
+  const q = qrcode(0, "M"); q.addData(tok); q.make();
+  const n = q.getModuleCount(), u = size / (n + 4); // 2 petak putih di setiap tepi
+  page.drawRectangle({ x, y, width: size, height: size, color: rgb(1, 1, 1) });
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++)
+    if (q.isDark(r, c)) page.drawRectangle({ x: x + (c + 2) * u, y: y + size - (r + 3) * u, width: u, height: u, color: rgb(0, 0, 0) });
+  const label = "Imbas oleh cikgu";
+  page.drawText(label, { x: x + (size - font.widthOfTextAtSize(label, 8)) / 2, y: y - 7, size: 8, font, color: rgb(0.3, 0.32, 0.38) });
+}
+
 /** PDF dari Drive: tambah chop rasmi pada halaman 1. */
 async function copKadDrive(d){
   await loadLibs();
@@ -1230,6 +1243,7 @@ async function copKadDrive(d){
   const { width: pw, height: ph } = page.getSize();
   const c = CHOP_PDF_DRIVE;
   drawChop(page, chop, pw * c.x, ph * c.y, Math.min(pw, ph) * c.saiz, degrees);
+  drawQrKad(page, d.qrKad, pw * 0.05, ph * 0.07, Math.min(pw, ph) * 0.24, small, rgb);
   const note = cardNote(d.tarikh);
   page.drawText(note, { x: (pw - small.widthOfTextAtSize(note, 7)) / 2, y: 14, size: 7, font: small, color: rgb(0.55, 0.57, 0.62) });
   return doc.save();
