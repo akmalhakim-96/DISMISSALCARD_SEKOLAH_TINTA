@@ -713,6 +713,8 @@ $("multi").addEventListener("change", async e=>{
    group yang dihantar merekod "PLAT (QR)" dalam log hari ini. */
 let scanStream=null, scanTimer=null, scanCtx=null, detector=null, scanCanvas=null, qrReloaded={}, lastBad=0;
 const kidsForQR = tok => murid.filter(m=>m.q===tok||m.qk===tok).map(m=>({name:m.nama,kelas:m.kelas}));
+// Kad bercetak yang dilaporkan hilang: QR lama dikenal pasti tetapi tidak diterima
+const kadLama = tok => murid.filter(m=>(m.ql||[]).includes(tok)).map(m=>({name:m.nama,kelas:m.kelas}));
 function qrMsg(cls,txt){ const m=$("qrMsg"); m.className="qs-msg "+(cls||""); m.textContent=txt; }
 function loadJsQR(){ return window.jsQR?Promise.resolve():new Promise((res,rej)=>{ const sc=document.createElement("script"); sc.src="jsQR.js"; sc.onload=res; sc.onerror=rej; document.head.appendChild(sc); }); }
 async function startScan(ctx){
@@ -773,6 +775,11 @@ function handleQR(raw){
     try{ navigator.vibrate && navigator.vibrate(80); }catch(e){}
     stopScan(); applyQR(tok,kids); return true;
   }
+  const lama=kadLama(tok);
+  if(lama.length){
+    if(Date.now()-lastBad>2000){ lastBad=Date.now(); qrMsg("err",`KAD LAMA, sudah dibatalkan (${lama.map(k=>pendek(k.name)).join(" & ")}). Minta kad baharu atau Kad Digital.`); try{ navigator.vibrate && navigator.vibrate([60,60,60]); }catch(e){} }
+    return false;
+  }
   if(!qrReloaded[tok]){
     qrReloaded[tok]=1; qrMsg("","Menyemak QR…");
     loadData().then(()=>{ const k=kidsForQR(tok); if(k.length && !$("qrScan").hidden){ stopScan(); applyQR(tok,k); } else if(!$("qrScan").hidden) qrMsg("err","QR tidak sah atau sudah tamat tempoh. Minta ibu bapa buka Kad Digital semula (perlu internet) untuk QR hari ini."); });
@@ -820,6 +827,8 @@ function jalanQR(raw){
   if(!/^D[CK]1-[0-9A-F]{12}$/.test(tok)){ jlPop("err","Ini bukan QR Dismissal Card."); return; }
   const kids=kidsForQR(tok);
   if(!kids.length){
+    const lama=kadLama(tok);
+    if(lama.length){ jlPop("err",`KAD LAMA, sudah dibatalkan<br>${namaList(lama)}`,4000); return; }
     if(!qrReloaded[tok]){ qrReloaded[tok]=1; lastTok=""; loadData(); jlPop("warn","Menyemak QR…",1200); }
     else jlPop("err","QR tidak sah atau lama. Guna Tangkap plat.");
     return;

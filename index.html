@@ -147,6 +147,17 @@ form{display:flex;flex-direction:column;gap:16px}
 .kcmsg{font-size:13px;font-weight:700;line-height:1.45}.kcmsg.err{color:var(--red-ink)}.kcmsg.ok{color:#1f6b3c;background:#eefaf2;border-radius:10px;padding:8px 10px}
 dialog.pdlg{border:none;border-radius:18px;padding:0;width:min(460px,calc(100% - 24px));max-height:calc(100dvh - 24px);box-shadow:0 20px 60px rgba(7,26,92,.35)}
 dialog.pdlg::backdrop{background:rgba(7,26,92,.55)}
+/* ---------- Kad bercetak hilang ---------- */
+.kh-link{display:block;margin:10px auto 0;font-size:14px}
+.kh-link[hidden]{display:none}
+.kh-note{margin:10px 0 0;font-size:13px;color:var(--muted);text-align:center}
+#khDlg .kh-d{margin:0;font-size:14.5px;line-height:1.55;color:#24305a}
+#khDlg .kh-err{margin:0;font-size:13.5px;font-weight:700;color:var(--red-ink)}
+#khDlg .kh-no{align-self:flex-start;background:#eefaf2;color:#1f6b3c;font-size:13px;font-weight:800;border-radius:999px;padding:5px 12px}
+#khDlg .kh-no[hidden],#khAsk[hidden],#khDone[hidden]{display:none}
+#khAsk,#khDone{display:flex;flex-direction:column;gap:10px}
+#khAsk .btn,#khDone .btn{width:100%}
+.btn.red{background:#c62828;color:#fff}
 /* ---------- Video panduan (kali pertama) ---------- */
 .vid-link{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:9px 14px;border-radius:999px;border:1.5px solid rgba(255,201,40,.7);background:rgba(255,201,40,.12);color:var(--yellow);font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;touch-action:manipulation}
 .vid-link:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
@@ -618,6 +629,8 @@ html.pv #instCard{display:none!important}
         <span data-t="btnDownload"></span>
       </a>
     </div>
+    <button class="link kh-link" id="khLink" type="button" data-t="khLink" hidden></button>
+    <p class="kh-note" id="khNote" data-t="khNote" hidden></p>
 
     <!-- Nombor plat kereta pengambil (dibaca oleh app Dismissal guru) -->
     <div class="psum" id="platBox" hidden>
@@ -682,6 +695,19 @@ html.pv #instCard{display:none!important}
       <div class="ptemp" id="pdTemp"></div>
       <div class="platbox" id="pdEd"></div>
       <button class="btn" id="pdDone" type="button"></button>
+    </div>
+  </dialog>
+  <!-- Cetak kali kedua: kad lama hilang? -->
+  <dialog class="pdlg" id="khDlg" aria-labelledby="khT">
+    <div class="pd-in">
+      <span class="kh-no" id="khNo" hidden></span>
+      <h3 id="khT"></h3>
+      <p class="kh-d" id="khD"></p>
+      <p class="pdn" id="khNames"></p>
+      <p class="kh-err" id="khErr" role="alert" hidden></p>
+      <div id="khAsk"><button class="btn red" id="khYes" type="button"></button><button class="btn ghost" id="khSame" type="button" data-t="khSame"></button></div>
+      <div id="khDone" hidden><button class="btn" id="khPrint" type="button" data-t="btnPrint"></button><button class="btn ghost" id="khDl" type="button" data-t="btnDownload"></button></div>
+      <button class="link" id="khClose" type="button" data-t="khClose"></button>
     </div>
   </dialog>
 
@@ -1219,7 +1245,7 @@ function lukisKad(doc, res, d){
 
   // Chop rasmi
   drawChop(page, chop, W - M - 75, 112, 104, degrees);
-  drawQrKad(page, d.qrKad, M - 12, 52, 150, small, rgb);
+  drawQrKad(page, d.qrKad, M - 12, 52, 150, small, rgb, d.noKad);
 
   // Nota kecil
   const note = cardNote(d.tarikh);
@@ -1235,7 +1261,7 @@ function drawChop(page, img, cx, cy, size, degrees){
 }
 
 /** QR keluarga pada kad bercetak (untuk diimbas cikgu di dashboard). Dilukis sebagai petak supaya tajam. */
-function drawQrKad(page, tok, x, y, size, font, rgb){
+function drawQrKad(page, tok, x, y, size, font, rgb, no){
   if (!tok || typeof qrcode !== "function") return;
   const q = qrcode(0, "M"); q.addData(tok); q.make();
   const n = q.getModuleCount(), u = size / (n + 4); // 2 petak putih di setiap tepi
@@ -1244,6 +1270,10 @@ function drawQrKad(page, tok, x, y, size, font, rgb){
     if (q.isDark(r, c)) page.drawRectangle({ x: x + (c + 2) * u, y: y + size - (r + 3) * u, width: u, height: u, color: rgb(0, 0, 0) });
   const label = "For teacher scan";
   page.drawText(label, { x: x + (size - font.widthOfTextAtSize(label, 8)) / 2, y: y - 7, size: 8, font, color: rgb(0.3, 0.32, 0.38) });
+  if (no > 1){   // kad ganti: cikgu boleh cam tanpa imbas
+    const tk = "Card No. " + no, s = size * 0.1;
+    page.drawText(tk, { x: x + (size - font.widthOfTextAtSize(tk, s)) / 2, y: y + size + 3, size: s, font, color: rgb(0.78, 0.13, 0.13) });
+  }
 }
 
 /** PDF dari Drive: tambah chop rasmi pada halaman 1. */
@@ -1260,7 +1290,7 @@ function capKadDrive(page, res, d){
   const { width: pw, height: ph } = page.getSize();
   const c = CHOP_PDF_DRIVE;
   drawChop(page, chop, pw * c.x, ph * c.y, Math.min(pw, ph) * c.saiz, degrees);
-  drawQrKad(page, d.qrKad, pw * 0.05, ph * 0.07, Math.min(pw, ph) * 0.24, small, rgb);
+  drawQrKad(page, d.qrKad, pw * 0.05, ph * 0.07, Math.min(pw, ph) * 0.24, small, rgb, d.noKad);
   const note = cardNote(d.tarikh);
   page.drawText(note, { x: (pw - small.widthOfTextAtSize(note, 7)) / 2, y: 14, size: 7, font: small, color: rgb(0.55, 0.57, 0.62) });
 }
@@ -1326,7 +1356,7 @@ async function binaCetakan(murid, o){
       const hasil = await o.ambilPdf(kumpulan);
       kumpulan.forEach(b => pdf[b] = hasil[b] || "");
     }
-    const d = { namaKad: m.namaKad, kelas: m.kelas || "", tarikh: o.tarikh, qrKad: m.qrKad };
+    const d = { namaKad: m.namaKad, kelas: m.kelas || "", tarikh: o.tarikh, qrKad: m.qrKad, noKad: m.noKad };
     if (pdf[m.baris]){   // murid ada PDF sendiri dalam Drive: salin halaman, tambah chop & QR
       const src = await PDFDocument.load(b64ToBytes(pdf[m.baris]), { ignoreEncryption: true });
       const [page] = await doc.copyPages(src, [0]); doc.addPage(page);
@@ -1435,12 +1465,74 @@ function printCard(){
   };
   fr.src = objectUrl;
 }
-$("btnPrint").addEventListener("click", printCard);
-$("vPrint").addEventListener("click", printCard);
+$("btnPrint").addEventListener("click", () => mauCetak(printCard));
+$("vPrint").addEventListener("click", () => mauCetak(printCard));
+$("btnDownload").addEventListener("click", e => { if (!mauCetak(() => $("btnDownload").click())) e.preventDefault(); });
+
+/* ---------- Cetak kali kedua: kad lama hilang? ----------
+   d.noKad (dari server): 0 = belum pernah dicetak, 1 = kad pertama, 2+ = kad ganti.
+   Kad hilang → server naikkan nombor: QR baharu keluar dan QR lama terus tidak sah (seluruh keluarga).
+   Hanya telefon utama boleh membatalkan kad. Enjin sekolah lama (tiada noKad): cetak seperti biasa. */
+const kadSudah = {};   // keluarga yang sudah cetak / sudah jawab dalam sesi ini: tidak ditanya lagi
+let khNanti = null;
+const khAda = () => !!(lastFound && lastFound.d && lastFound.d.noKad !== undefined && !lastFound.d.kods);
+const khUtama = () => !!(lastFound && lastFound.d.peranti && lastFound.d.peranti.u);
+const khHantar = async body => (await fetch(API_URL, { method: "POST", body: JSON.stringify(Object.assign({ dev: DEV_ID }, body)) })).json();
+/** Pulangkan true jika cetakan diteruskan sekarang; false jika soalan "kad hilang?" dipaparkan dahulu. */
+function mauCetak(teruskan){
+  if (!lastFound || !objectUrl) return false;
+  const d = lastFound.d, k = lastFound.kod;
+  if (khAda() && d.noKad > 0 && !kadSudah[k] && khUtama()){ khBuka(teruskan); return false; }
+  (d.kods || [{ ic: lastFound.ic, kod: k, noKad: d.noKad }]).forEach(x => {
+    if (x.noKad !== 0 || kadSudah[x.kod]) return;
+    khHantar({ action: "kadCetak", ic: x.ic, kod: x.kod }).then(r => { if (r.ok && !d.kods && d.noKad === 0) d.noKad = r.noKad; }).catch(() => {});
+  });
+  kadSudah[k] = 1; (d.kods || []).forEach(x => kadSudah[x.kod] = 1);
+  if (teruskan === printCard) printCard();
+  return true;
+}
+function khRender(siap){
+  const d = lastFound.d, adik = (d.adikAsal || d.adik || []).filter(a => a.nama);
+  $("khT").textContent = t(siap ? "khDoneT" : "khAskT");
+  $("khD").innerHTML = DC.rich(t(siap ? "khDoneD" : "khAskD"));
+  $("khNames").textContent = adik.length ? t(siap ? "khFamDone" : "khFam", { names: [d].concat(adik).map(x => x.namaKad || x.nama).join(", ") }) : "";
+  $("khNo").hidden = !siap; $("khNo").textContent = t("khNo", { n: d.noKad });
+  $("khAsk").hidden = !!siap; $("khDone").hidden = !siap; $("khErr").hidden = true;
+  $("khYes").textContent = t("khYes"); $("khYes").disabled = $("khSame").disabled = $("khClose").disabled = false;
+}
+function khBuka(teruskan){
+  khNanti = teruskan; khRender(false);
+  const dl = $("khDlg"); if (!dl.open){ if (dl.showModal) dl.showModal(); else dl.setAttribute("open", ""); }
+}
+function khTutup(){ const dl = $("khDlg"); if (dl.close) dl.close(); else dl.removeAttribute("open"); }
+function khTunjuk(){   // pautan "Kad bercetak hilang?" bawah butang cetak
+  const on = khAda() && !$("fBtnRow").hidden;
+  $("khLink").hidden = !(on && khUtama()); $("khNote").hidden = !(on && !khUtama());
+}
+$("khLink").addEventListener("click", () => khBuka(printCard));
+$("khClose").addEventListener("click", khTutup);
+$("khDlg").addEventListener("cancel", e => { if ($("khYes").disabled) e.preventDefault(); });
+$("khSame").addEventListener("click", () => { kadSudah[lastFound.kod] = 1; khTutup(); const f = khNanti || printCard; khNanti = null; f(); });
+$("khPrint").addEventListener("click", () => { khTutup(); printCard(); });
+$("khDl").addEventListener("click", () => { khTutup(); $("btnDownload").click(); });
+$("khYes").addEventListener("click", async () => {
+  const lf = lastFound, d = lf.d, gagal = k => { khRender(false); $("khErr").textContent = t(k); $("khErr").hidden = false; };
+  $("khYes").disabled = $("khSame").disabled = $("khClose").disabled = true; $("khYes").innerHTML = '<span class="spin"></span>';
+  let r;
+  try { r = await khHantar({ action: "kadHilang", ic: lf.ic, kod: lf.kod, no: d.noKad }); }
+  catch (e){ gagal("errNet"); return; }
+  if (!r.ok){ gagal(r.error === "bukanutama" ? "khNote" : r.error === "busy" ? "errBusy" : "khErr"); return; }
+  // Seluruh keluarga berkongsi satu QR: jana semula semua kad
+  if (d.adikAsal){ d.adik = d.adikAsal; delete d.adikAsal; }
+  [d].concat(d.adik || []).forEach(x => { x.qrKad = r.qrKad; x.noKad = r.noKad; });
+  kadSudah[lf.kod] = 1;
+  try { await showFound(lf.ic, d, fromWallet, true); khRender(true); }
+  catch (e){ console.error(e); gagal("errNet"); }
+});
 
 /* ---------- papar kad ---------- */
 var fromWallet = false;
-async function showFound(ic, d, wmode){
+async function showFound(ic, d, wmode, kadBaru){
   fromWallet = !!wmode;
   const seq = ++foundSeq;
   const bytes = await kadKeluarga(d);
@@ -1468,13 +1560,15 @@ async function showFound(ic, d, wmode){
   // Keluarga yang sudah ada plat (log masuk kali kedua): Cetak & Muat turun juga dipaparkan
   $("fBtnRow").hidden = !fromWallet && !(Array.isArray(d.plat) && d.plat.length);
   $("btnSaveW").hidden = fromWallet;
+  khTunjuk();
   // Plat: hanya bila enjin sekolah sudah menyokongnya (medan "plat" ada dalam jawapan)
   const adaPlat = !fromWallet && Array.isArray(d.plat) && lastFound && lastFound.ic === ic;
   $("platBox").hidden = !adaPlat;
   if (adaPlat){
     renderPlatSum();
     // Kali pertama (tiada plat): popup wajib. Sudah ada plat: terus tunjuk Kad Digital + Simpan ke Kad Saya.
-    if (!d.plat.length && !d.pinAda) bukaPlatWajib();
+    if (kadBaru){ /* kad ganti: kekal di halaman cetak */ }
+    else if (!d.plat.length && !d.pinAda) bukaPlatWajib();
     else if (seq === foundSeq) setTimeout(() => { if (state === "found" && seq === foundSeq) openLive(-1, kadSementara()); }, 0);
   }
   $("againText").textContent = fromWallet ? t("wBackCards") : t("again");
@@ -1678,7 +1772,7 @@ async function cetakSemua(btn){
   const valid = wallet.filter(k => k.ok !== false);
   if (!valid.length) return;
   btn.disabled = true; const label = $("wDlAllText").textContent; $("wDlAllText").textContent = "…";
-  const ada = {}, list = []; let kodUtama = valid[0].kod, gagal = false;
+  const ada = {}, list = [], kods = []; let gagal = false;
   try {
     for (const k of valid){
       if (ada[k.ic]) continue;
@@ -1691,7 +1785,7 @@ async function cetakSemua(btn){
       }
       if (d.chop) store.set("dc_wchop", d.chop);
       Object.assign(k, { ok: true, why: "", checked: Date.now() });
-      d.ic = k.ic;
+      d.ic = k.ic; kods.push({ ic: k.ic, kod: k.kod, noKad: d.noKad });
       const semua = [d].concat((d.adik || []).filter(a => a.nama).map(a => Object.assign({}, a, { chop: a.chop || d.chop, tarikh: a.tarikh || d.tarikh })));
       semua.forEach(x => {
         if (!x.ic || ada[x.ic] || !valid.some(v => v.ic === x.ic)) return;
@@ -1700,8 +1794,9 @@ async function cetakSemua(btn){
     }
     saveWallet();
     if (!list.length){ renderWallet(); if (gagal) alert(t("errBusy")); return; }
-    const utama = Object.assign({}, list[0], { adik: list.slice(1).map(x => Object.assign({}, x, { adik: [] })) });
-    lastFound = { ic: utama.ic, kod: kodUtama, d: utama };
+    const utama = Object.assign({}, list[0], { adikAsal: list[0].adik || [], adik: list.slice(1).map(x => Object.assign({}, x, { adik: [] })) });
+    if (new Set(kods.map(x => x.kod)).size > 1) utama.kods = kods;   // lebih satu keluarga: kad hilang dibuat dari butang PDF anak itu
+    lastFound = { ic: utama.ic, kod: kods[0].kod, d: utama };
     await showFound(utama.ic, utama, true);
   } catch (e){ alert(t("errNet")); }
   finally { btn.disabled = false; $("wDlAllText").textContent = label; }
@@ -1725,7 +1820,7 @@ async function cetakDariWallet(k, btn){
     if (d.ok){
       if (d.chop) store.set("dc_wchop", d.chop);
       Object.assign(k, { ok: true, why: "", checked: Date.now() }); saveWallet();
-      d.adik = [];   // dari Kad Saya: cetak kad murid ini sahaja
+      d.adikAsal = d.adik || []; d.adik = [];   // dari Kad Saya: cetak kad murid ini sahaja
       lastFound = { ic: k.ic, kod: k.kod, d };
       await showFound(k.ic, d, true);
     } else if (d.error === "notfound"){ k.ok = false; k.why = "code"; saveWallet(); renderWallet(); }
@@ -2143,7 +2238,7 @@ function renderLvSave(){
 }
 $("lvSave").addEventListener("click", () => { closeLive(false); simpanKeWallet(); });
 // Muat turun / cetak terus dari Kad Digital (contoh: saudara yang diberi IC + Kod Khas)
-$("lvPrint").addEventListener("click", () => { closeLive(false); printCard(); setTimeout(() => $("fBtnRow").scrollIntoView({ block: "center" }), 60); });
+$("lvPrint").addEventListener("click", () => { closeLive(false); mauCetak(printCard); setTimeout(() => $("fBtnRow").scrollIntoView({ block: "center" }), 60); });
 function renderLive(keepPos){
   renderLvSave();
   const valid = liveTemp || wallet.filter(usable);

@@ -33,6 +33,7 @@
 | **v30** | (commit selepas v29) | v29 + video panduan English dikemas kini: kod QR untuk cikgu, dan kad bercetak kini ada QR |
 | **v31** | (commit selepas v30) | v30 + **telefon utama kekal log masuk**; telefon lain sementara (sah sehingga 12 malam, satu pada satu masa); butang Keluarkan telefon lain dan Jadikan telefon utama. Video panduan English dikemas kini. Perlu deploy Code.gs |
 | **v32** | (commit selepas v31) | v31 + buang ayat berulang "Telefon utama — tidak perlu PIN lagi" selepas masukkan PIN |
+| **v33** | (commit selepas v32) | v32 + **kad bercetak hilang**: cetak kali kedua ditanya "Is your old card lost?"; Yes = QR baharu + "Card No. 2", QR lama terus tidak sah (seluruh keluarga, telefon utama sahaja); skrin cikgu beri amaran merah KAD LAMA; admin ada butang **Kad hilang**; lajur CETAKAN KAD. **Perlu deploy Code.gs** |
 
 ## Kembali ke v7
 

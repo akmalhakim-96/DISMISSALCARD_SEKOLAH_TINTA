@@ -222,6 +222,9 @@ Untuk kereta yang ada 2 anak atau lebih, tetapi seorang tidak ke sekolah:
 
 ## App Dismissal guru (`/guru/`)
 
+> **Kad bercetak hilang:** lajur `CETAKAN KAD` (dicipta sendiri) menyimpan nombor kad setiap keluarga: kosong = belum dicetak, 1 = kad pertama, 2+ = kad ganti.
+> Bila nombor naik, QR baharu keluar dan QR kad lama tidak sah. Jangan kurangkan nombor ini: QR kad lama akan sah semula.
+
 > Istilah di portal, app guru dan video: **nombor pendaftaran kereta** (lajur Sheet kekal bernama `PLAT`, `PIN PLAT`, tab `PLAT GURU`).
 
 Ganti cara lama "taip nama dalam group WhatsApp". Cikgu snap atau taip **nombor plat kereta**, nama murid

@@ -116,7 +116,8 @@ function doGet(e) {
     pinAda: pinAda_(murid),
     qr: qrHariIni_(murid.kod, ic),
     tidakHadir: thHariIni_(murid),
-    qrKad: qrKad_(murid.kod, ic),
+    qrKad: qrKad_(murid.kod, ic, murid.noKad),
+    noKad: murid.noKad,
     tarikh: Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm'),
     chop: chop
   };
@@ -127,7 +128,8 @@ function doGet(e) {
   // Adik-beradik dengan kod keluarga yang sama
   out.adik = murid.adik.map(a => {
     const o = ringkas_(a);
-    o.qrKad = qrKad_(murid.kod, a.ic);
+    o.qrKad = qrKad_(murid.kod, a.ic, murid.noKad);
+    o.noKad = murid.noKad;
     const f = cariPdf(a.ic);
     if (f) o.pdf = Utilities.base64Encode(f.getBlob().getBytes());
     return o;
@@ -624,7 +626,8 @@ const LAJUR = {
   plat:   /^(PLAT|NO\.? ?PLAT|NOMBOR PLAT|NO\.? PLAT KERETA|PLATE|CAR PLATE|PLATE NO\.?)$/,
   pinPlat:/^(PIN PLAT|PLATE PIN)$/,
   tidakHadir:/^(TIDAK HADIR|TIDAK HADIR HARI INI|ABSENT)$/,
-  kodIB:  /^(KOD IBU ?BAPA|KOD DITUKAR)$/
+  kodIB:  /^(KOD IBU ?BAPA|KOD DITUKAR)$/,
+  noKad:  /^(CETAKAN KAD|NO\.? CETAKAN KAD)$/
 };
 
 function getSS_() {
@@ -697,6 +700,7 @@ function cariMurid(ic, kod, cepat) {
       plat: c.plat >= 0 ? platDariSel_(row[c.plat]) : [],
       pin: c.pinPlat >= 0 ? String(row[c.pinPlat] || '').trim() : '',
       th: c.tidakHadir >= 0 ? String(row[c.tidakHadir] || '').trim() : '',
+      noKad: noKadSel_(row, c),
       sh: d.sh,
       lajurCetak: c.cetak
     };
@@ -728,6 +732,7 @@ function cariMurid(ic, kod, cepat) {
       lain.push(rekod(r));
     }
     if (lain.length + 1 <= KELUARGA_MAKS) m.adik = lain;
+    lain.forEach(x => { m.noKad = Math.max(m.noKad, x.noKad); });
   }
   return m;
 }
@@ -791,6 +796,7 @@ function janaSemulaSemuaKod() {
   }
   if (out.length) d.sh.getRange(2, c.kod + 1, out.length, 1).setNumberFormat('@').setValues(out);
   buangSemuaKodIB_(d);   // kod ciptaan ibu bapa juga tamat
+  if (c.noKad >= 0 && d.values.length > 1) { d.sh.getRange(2, c.noKad + 1, d.values.length - 1, 1).clearContent(); lupusCacheSheet_(); }   // QR semua kad sudah baharu: kira semula dari kad 1
   log_('Semua kod dijana semula: ' + out.length);
   ingatkanEmel_('📧 Kod baharu belum dihantar');
   return out.length;
@@ -912,6 +918,8 @@ function doPost(e) {
     if (body.action === 'utama') return json(setUtama_(body));
     if (body.action === 'keluarkan') return json(keluarkanSementara_(body));
     if (body.action === 'hadir') return json(simpanHadir_(body));
+    if (body.action === 'kadCetak') return json(tandaKad_(body, false));
+    if (body.action === 'kadHilang') return json(tandaKad_(body, true));
     if (body.action === 'tukarKod') return json(tukarKod_(body));
     if (body.action === 'notisLanggan') return json(langganNotis_(body));
     if (body.action === 'notisHenti') return json(hentiNotis_(body));
@@ -948,6 +956,8 @@ function doPost(e) {
         return json(cetakSenarai_());
       case 'cetakPdf':
         return json(cetakPdf_(body.baris));
+      case 'gantiKad':
+        return json(gantiKadAdmin_(body));
       case 'emelStatus':
         return json(statusEmel_());
       case 'emelHantar':
@@ -974,7 +984,7 @@ function doPost(e) {
 /* ---------- Cetak kad dari laman admin (satu-satu / semua) ----------
    Hanya dengan kata laluan admin. No. IC dan Kod Khas TIDAK dihantar ke pelayar. */
 function cetakSenarai_() {
-  const d = bacaSheet(false), c = d.col, murid = [];
+  const d = bacaSheet(false), c = d.col, murid = [], noK = noKadKeluarga_(d);
   for (let r = 1; r < d.values.length; r++) {
     const row = d.values[r];
     const nama = String(row[c.nama]).trim();
@@ -982,7 +992,7 @@ function cetakSenarai_() {
     const kad = c.namaKad >= 0 ? String(row[c.namaKad]).trim() : '';
     const kod = normKod(row[c.kod]);
     murid.push({ baris: r + 1, nama: nama, namaKad: kad || nama, kelas: String(row[c.kelas]).trim(),
-                 qrKad: kod ? qrKad_(kod, normKey(row[c.ic])) : '' });
+                 noKad: noK[kod] || 0, qrKad: kod ? qrKad_(kod, normKey(row[c.ic]), noK[kod]) : '' });
   }
   let chop;
   try { chop = getChop(); } catch (e) { return { ok: false, error: 'nochop' }; }
@@ -1708,17 +1718,85 @@ function qrToken_(kod, ic, hari) {
   const hex = sig.map(x => ('0' + (x & 255).toString(16)).slice(-2)).join('').slice(0, 12).toUpperCase();
   return (_qrCache[k] = 'DC1-' + hex);
 }
-/* QR pada kad BERCETAK: tetap (tidak bertukar harian). Ikut Kod Khas, jadi kad lama
-   tidak sah lagi bila admin tukar kod keluarga itu. Tidak mengandungi IC atau Kod Khas. */
-function qrKad_(kod, ic) {
-  const ahli = kod.length >= KELUARGA_MIN_KOD ? kod : kod + '|' + ic;
-  const sig = Utilities.computeHmacSha256Signature(ahli + '@kad', qrRahsia_());
-  return 'DK1-' + sig.map(x => ('0' + (x & 255).toString(16)).slice(-2)).join('').slice(0, 12).toUpperCase();
+/* QR pada kad BERCETAK: tetap (tidak bertukar harian). Ikut Kod Khas DAN nombor kad:
+   bila ibu bapa / admin lapor kad hilang, nombor kad naik, QR baharu keluar dan QR lama tidak sah lagi.
+   Kad 1 = QR asal (kad yang sudah dicetak kekal sah). Tidak mengandungi IC atau Kod Khas. */
+function qrKad_(kod, ic, no) {
+  const k = (kod.length >= KELUARGA_MIN_KOD ? kod : kod + '|' + ic) + '@kad' + (no > 1 ? '#' + no : '');
+  if (_qrCache[k]) return _qrCache[k];
+  const sig = Utilities.computeHmacSha256Signature(k, qrRahsia_());
+  return (_qrCache[k] = 'DK1-' + sig.map(x => ('0' + (x & 255).toString(16)).slice(-2)).join('').slice(0, 12).toUpperCase());
+}
+/** QR kad yang sudah dibatalkan (10 terakhir), supaya skrin cikgu boleh beri amaran "kad lama". */
+function qrKadLama_(kod, ic, no) {
+  const out = [];
+  for (let n = no - 1; n >= 1 && out.length < 10; n--) out.push(qrKad_(kod, ic, n));
+  return out;
+}
+
+/* ---------- Kad bercetak hilang ----------
+   Lajur CETAKAN KAD: kosong = belum dicetak, 1 = kad pertama, 2 = kad ganti pertama, dan seterusnya.
+   Nombor sama bagi adik-beradik (mereka berkongsi satu QR keluarga). */
+function noKadSel_(row, c) { return c.noKad >= 0 ? Math.max(0, parseInt(row[c.noKad], 10) || 0) : 0; }
+function noKadKeluarga_(d) {
+  const out = {};
+  for (let r = 1; r < d.values.length; r++) {
+    const k = normKod(d.values[r][d.col.kod]);
+    if (k) out[k] = Math.max(out[k] || 0, noKadSel_(d.values[r], d.col));
+  }
+  return out;
+}
+/** Naikkan nombor kad satu keluarga. lama = nombor yang dilihat pengguna: jika Sheet sudah lebih baharu
+ *  (tekan dua kali / telefon lain sudah buat), nombor tidak dinaikkan lagi. */
+function setNoKad_(kodAdmin, hilang, lama) {
+  const lock = LockService.getScriptLock();
+  try { lock.waitLock(10000); } catch (e) { return 0; }
+  try {
+    const d = bacaSheet(), kini = noKadKeluarga_(d)[kodAdmin] || 0;
+    const baru = hilang && Math.max(1, kini) === Math.max(1, Number(lama) || 0) ? Math.max(1, kini) + 1 : Math.max(1, kini);
+    if (baru !== kini) {
+      const col = pastikanLajur_(d.sh, 'CETAKAN KAD', LAJUR.noKad);
+      for (let r = 1; r < d.values.length; r++)
+        if (normKod(d.values[r][d.col.kod]) === kodAdmin) d.sh.getRange(r + 1, col + 1).setValue(baru);
+      SpreadsheetApp.flush();
+      lupusCacheSheet_();
+    }
+    return baru;
+  } finally { lock.releaseLock(); }
+}
+/** Ibu bapa: 'kadCetak' = kad sudah dicetak kali pertama; 'kadHilang' = batalkan kad lama (telefon utama sahaja). */
+function tandaKad_(body, hilang) {
+  const ic = normKey(String(body.ic || '')), kod = normKod(String(body.kod || '')), dev = devBersih_(body.dev);
+  if (!ic || !kod) return { ok: false, error: 'format' };
+  if (terlaluSalah_(ic)) return { ok: false, error: 'busy' };
+  const m = cariMurid(ic, kod);
+  if (!m) { catatSalah_(ic); Utilities.sleep(700); return { ok: false, error: 'notfound' }; }
+  if (hilang) {
+    if (statusPeranti_(pemilikPeranti(ic), dev) !== 'utama') return { ok: false, error: 'bukanutama' };
+    if (d_kodDikongsi_(m.kod) > KELUARGA_MAKS) return { ok: false, error: 'kelompok' };
+  }
+  const no = setNoKad_(m.kod, hilang, body.no);
+  if (!no) return { ok: false, error: 'busy' };
+  if (hilang) log_('Kad hilang, kad No. ' + no + ' dikeluarkan: ' + [m].concat(m.adik).map(x => x.nama).join(', '));
+  return { ok: true, noKad: no, qrKad: qrKad_(m.kod, ic, no) };
+}
+/** Admin: { baris, nama, no } → batalkan kad lama keluarga murid itu. Pulangkan baris semua ahli keluarga. */
+function gantiKadAdmin_(body) {
+  const d = bacaSheet(), c = d.col, r = Number(body.baris) - 1, row = r >= 1 ? d.values[r] : null;
+  if (!row || String(row[c.nama]).trim() !== String(body.nama || '').trim()) return { ok: false, error: 'baris', mesej: 'Senarai murid sudah berubah. Tekan "Muat senarai murid" semula.' };
+  const kod = normKod(row[c.kod]);
+  if (!kod) return { ok: false, error: 'baris', mesej: 'Murid ini tiada Kod Khas.' };
+  const no = setNoKad_(kod, true, body.no);
+  if (!no) return { ok: false, error: 'busy', mesej: 'Sistem sibuk. Cuba lagi.' };
+  const ahli = [];
+  for (let i = 1; i < d.values.length; i++) if (normKod(d.values[i][c.kod]) === kod) ahli.push({ baris: i + 1, qrKad: qrKad_(kod, normKey(d.values[i][c.ic]), no) });
+  log_('Admin: kad No. ' + no + ' dikeluarkan untuk ' + body.nama);
+  return { ok: true, noKad: no, ahli: ahli };
 }
 function qrHariIni_(kod, ic) { const h = hariIni_(); return { t: qrToken_(kod, ic, h), d: h }; }
 
 function guruData_() {
-  const d = bacaSheet(true), c = d.col, murid = [], hari = hariIni_();
+  const d = bacaSheet(true), c = d.col, murid = [], hari = hariIni_(), noK = noKadKeluarga_(d);
   for (let r = 1; r < d.values.length; r++) {
     const row = d.values[r];
     const nama = String(row[c.nama]).trim();
@@ -1726,7 +1804,9 @@ function guruData_() {
     const kad = c.namaKad >= 0 ? String(row[c.namaKad]).trim() : '';
     const kod = normKod(row[c.kod]), q = kod ? qrToken_(kod, normKey(row[c.ic]), hari) : '';
     const th = c.tidakHadir >= 0 && String(row[c.tidakHadir] || '').trim() === hari ? hari : '';
-    murid.push({ id: 'm' + (r + 1), plat: c.plat >= 0 ? platDariSel_(row[c.plat]) : [], nama: kad || nama, kelas: String(row[c.kelas]).trim(), q: q, qk: kod ? qrKad_(kod, normKey(row[c.ic])) : '', th: th });
+    const o = { id: 'm' + (r + 1), plat: c.plat >= 0 ? platDariSel_(row[c.plat]) : [], nama: kad || nama, kelas: String(row[c.kelas]).trim(), q: q, qk: kod ? qrKad_(kod, normKey(row[c.ic]), noK[kod]) : '', th: th };
+    if (kod && noK[kod] > 1) o.ql = qrKadLama_(kod, normKey(row[c.ic]), noK[kod]);   // kad hilang: sudah dibatalkan
+    murid.push(o);
   }
   return { ok: true, hari: hari, size: Number(getConfig().groupSize) || 10, murid: murid, guru: bacaPlatGuru_() };
 }

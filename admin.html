@@ -353,7 +353,7 @@ async function api(action, extra){
   try { d = await res.json(); } catch (e){ throw new Error(ERR.net); }
   if (!d.ok){
     if (d.error === "wrongpass" || d.error === "locked" || d.error === "nopass"){ if (action !== "login") logout(); }
-    throw new Error((ERR[d.error] || "Ralat: " + d.error) + (d.mesej || ""));
+    throw new Error((ERR[d.error] || (d.mesej ? "" : "Ralat: " + d.error)) + (d.mesej || ""));
   }
   return d;
 }
@@ -982,8 +982,8 @@ function ctPapar(){
   const list = ctData.murid.filter(m => !q || (m.namaKad + " " + m.nama + " " + m.kelas).toLowerCase().includes(q))
     .sort((a, b) => a.kelas.localeCompare(b.kelas, "en", { numeric: true }) || a.namaKad.localeCompare(b.namaKad));
   $("ctList").innerHTML = list.slice(0, 100).map(m => `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #e6eaf5">
-      <span><b>${ctEsc(m.namaKad)}</b><br><small>${ctEsc(m.kelas)}</small></span>
-      <button class="btn ghost sm" type="button" data-cetak="${m.baris}">⬇️ PDF</button></div>`).join("")
+      <span><b>${ctEsc(m.namaKad)}</b><br><small>${ctEsc(m.kelas)}${m.noKad > 1 ? ` · Kad No. ${m.noKad}` : ""}</small></span>
+      <span style="display:flex;gap:6px;flex:none"><button class="btn ghost sm" type="button" data-cetak="${m.baris}">⬇️ PDF</button>${m.qrKad && m.noKad !== undefined ? `<button class="btn ghost sm" type="button" data-hilang="${m.baris}">Kad hilang</button>` : ""}</span></div>`).join("")
     + (list.length > 100 ? `<p class="d">${list.length - 100} lagi. Taip nama atau kelas untuk cari.</p>` : "")
     + (list.length ? "" : `<p class="d">Tiada murid dijumpai.</p>`);
 }
@@ -1024,7 +1024,25 @@ $("ctSemua").addEventListener("click", async () => {
   catch (err){ ctMsg("Gagal menjana PDF. " + err.message, "err"); }
   busy($("ctSemua"), false);
 });
+/** Kad hilang: QR lama dibatalkan, QR baharu untuk seluruh keluarga, terus muat turun kad baharu. */
+async function ctHilang(b){
+  const m = ctData.murid.find(x => x.baris === Number(b.dataset.hilang)); if (!m) return;
+  const adik = ctData.murid.filter(x => x.qrKad === m.qrKad), nama = adik.map(x => x.namaKad).join(", ");
+  if (!confirm(`Kad hilang: ${m.namaKad}\n\nQR pada kad lama terus tidak sah. Kad baharu perlu dicetak untuk: ${nama}.\n\nTeruskan?`)) return;
+  busy(b, true, "");
+  try {
+    const r = await api("gantiKad", { baris: m.baris, nama: m.nama, no: m.noKad || 1 });
+    const kad = [];
+    r.ahli.forEach(a => { const x = ctData.murid.find(y => y.baris === a.baris); if (x){ x.qrKad = a.qrKad; x.noKad = r.noKad; kad.push(x); } });
+    ctPapar();
+    ctMsg(`Kad lama dibatalkan. Menjana kad No. ${r.noKad}…`);
+    await ctJana(kad, false, m.namaKad.replace(/[^A-Za-z0-9]+/g, "-") + "-CARD-" + r.noKad + ".pdf");
+    ctMsg(`Kad lama dibatalkan. Kad No. ${r.noKad} dimuat turun untuk: ${nama}.`);
+  } catch (err){ ctMsg("Tidak berjaya sepenuhnya. " + err.message, "err"); }
+  busy(b, false);
+}
 $("ctList").addEventListener("click", async e => {
+  const h = e.target.closest("[data-hilang]"); if (h){ ctHilang(h); return; }
   const b = e.target.closest("[data-cetak]"); if (!b) return;
   const m = ctData.murid.find(x => x.baris === Number(b.dataset.cetak)); if (!m) return;
   busy(b, true, "");
