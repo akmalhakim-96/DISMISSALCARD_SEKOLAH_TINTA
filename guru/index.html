@@ -596,8 +596,10 @@ function closeNewStu(refocus){
 }
 function pushToBatch(key){
   if(!batch.some(b=>b.key===key)) batch.push({key, plate:pretty(key)});
-  renderScan(); fullToast();
+  clearPlateIf(key); renderScan(); fullToast();
 }
+/* plat yang sudah masuk group tidak tinggal dalam kotak taip */
+function clearPlateIf(key){ if(keyOf($("plateIn").value)===key){ $("plateIn").value=""; showSugs(""); } }
 function nsRowEl(){
   const n=$("nsRows").children.length+1;
   const d=document.createElement("div"); d.className="nsrow";
@@ -624,7 +626,7 @@ $("newStu").addEventListener("submit", async e=>{
   try{ const d=await api("guruPlat",{op:"add",rows:kids.map(k=>({plat:pretty(key),nama:k.name,kelas:k.kelas}))}); setGuru(d.guru); saved=true; }
   catch(_){ (localKids[key]=localKids[key]||[]).push(...kids); LS.set("dg_localkids",localKids); }
   $("nsSave").disabled=false;
-  if(!inBatch) pushToBatch(key); else renderScan();
+  if(!inBatch) pushToBatch(key); else { clearPlateIf(key); renderScan(); }
   status(saved?"ok":"warn",`<span class="plate">${esc(pretty(key))}</span> ${kids.map(k=>esc(k.name)+(k.kelas?` (${esc(k.kelas)})`:"")).join(" &amp; ")} · ${saved?"disimpan ke data pelajar":"disimpan di phone ini sahaja (tiada internet)"}`);
   closeNewStu(true);
 });
