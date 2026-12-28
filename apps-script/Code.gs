@@ -878,6 +878,11 @@ function onOpen() {
     .addItem('🤖 Tetapkan kunci Gemini (baca gambar no. pendaftaran)…', 'tetapkanKunciGemini')
     .addItem('🚗 Semak no. pendaftaran kereta (murid belum ada)', 'semakPlat')
     .addItem('🔓 Reset PIN no. pendaftaran (baris dipilih)', 'resetPinPlat')
+    .addSeparator()
+    .addItem('📄 Hidupkan laporan harian PDF (emel setiap malam)…', 'hidupkanLaporan')
+    .addItem('📄 Hantar laporan hari ini sekarang', 'hantarLaporanSekarang')
+    .addItem('📄 Matikan laporan harian', 'matikanLaporan')
+    .addSeparator()
     .addItem('🔑 Reset Kod Khas ibu bapa (baris dipilih)', 'resetKodIbuBapa')
     .addItem('🔑 Reset SEMUA Kod Khas ibu bapa…', 'resetSemuaKodIbuBapa')
     .addSeparator()
@@ -1883,7 +1888,7 @@ function bacaPlat_(images) {
 }
 
 /* ---------- Log group dismissal ---------- */
-const TAJUK_LOG = ['TARIKH', 'MASA', 'GROUP', 'KERETA', 'PLAT', 'MESEJ', 'ID'];
+const TAJUK_LOG = ['TARIKH', 'MASA', 'GROUP', 'KERETA', 'PLAT', 'MESEJ', 'ID', 'BUTIRAN'];
 const hariIni_ = () => Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
 function groupHariIni_() {
   const cache = CacheService.getScriptCache(), ck = 'grp_' + hariIni_();
@@ -1912,14 +1917,26 @@ function groupSave_(g) {
     const v = sh.getDataRange().getDisplayValues();
     if (!v.some((row, i) => i > 0 && String(row[6]) === id)) {
       const plat = (Array.isArray(g.plat) ? g.plat : []).slice(0, 40).map(p => String(p).slice(0, 20));
+      if (String(v[0][7] || '').trim().toUpperCase() !== 'BUTIRAN') sh.getRange(1, 8).setValue('BUTIRAN').setFontWeight('bold');
       sh.appendRow(["'" + hariIni_(), "'" + Utilities.formatDate(new Date(), TZ, 'HH:mm'),
                     Math.max(1, Math.min(999, Number(g.number) || 1)), plat.length, plat.join(', '),
-                    /^[=+\-@]/.test(text) ? "'" + text : text, id]);
+                    /^[=+\-@]/.test(text) ? "'" + text : text, id, butiranLog_(g.butiran)]);
     }
     CacheService.getScriptCache().remove('grp_' + hariIni_());
     buangLogLama_(sh);
   } finally { lock.releaseLock(); }
   return { ok: true, groups: groupHariIni_() };
+}
+/** Butiran group untuk laporan: [{p: plat, m: [[nama, kelas], …], t: 1 jika tiada dalam data}] → teks JSON. */
+function butiranLog_(b) {
+  if (!Array.isArray(b) || !b.length) return '';
+  const t = JSON.stringify(b.slice(0, 40).map(x => {
+    x = x || {};
+    const o = { p: String(x.p || '').slice(0, 20), m: (Array.isArray(x.m) ? x.m : []).slice(0, 10).map(k => [bersih_(k && k[0], 100), bersih_(k && k[1], 40)]).filter(k => k[0]) };
+    if (x.t) o.t = 1;
+    return o;
+  }));
+  return t.length <= 40000 ? t : '';
 }
 function buangLogLama_(sh) {
   const cache = CacheService.getScriptCache(), ck = 'logPurge_' + hariIni_();
@@ -1931,6 +1948,142 @@ function buangLogLama_(sh) {
     const t = teksSel_(v[r][0]);
     if (/^\d{4}-\d{2}-\d{2}$/.test(t) && t < had) sh.deleteRow(r + 1);
   }
+}
+
+/* =========================================================
+   LAPORAN HARIAN PDF
+   Setiap malam (lebih kurang 9:50) laporan PDF daripada tab LOG DISMISSAL dihantar melalui emel.
+   Hari tanpa group: tiada emel. Alamat emel disimpan dalam Script Properties (LAPORAN_EMEL),
+   bukan dalam kod ini kerana repo ini umum.
+   ========================================================= */
+const HARI_BM = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
+const BULAN_BM = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
+function tarikhBM_(hari) {
+  const a = hari.split('-').map(Number);
+  return HARI_BM[new Date(Date.UTC(a[0], a[1] - 1, a[2])).getUTCDay()] + ', ' + a[2] + ' ' + BULAN_BM[a[1] - 1] + ' ' + a[0];
+}
+function jamBM_(hm) {
+  const m = String(hm).match(/^(\d{1,2}):(\d{2})/); if (!m) return String(hm || '-');
+  const h = Number(m[1]);
+  return (h % 12 || 12) + ':' + m[2] + ' ' + (h < 12 ? 'pg' : h < 19 ? 'ptg' : 'mlm');
+}
+/** Rekod lama tanpa BUTIRAN: baca nama daripada mesej WhatsApp (plat bagi setiap nama tidak diketahui). */
+function muridDariMesej_(teks) {
+  const out = [];
+  String(teks || '').split('\n').forEach(b => {
+    const m = b.match(/^\s*\d+\.\s+(.+?)\s*$/); if (!m) return;
+    const x = m[1].match(/^\(no\. pendaftaran (.+) tiada dalam data\)$/);
+    if (x) { out.push({ plat: x[1], nama: '', kelas: '' }); return; }
+    const n = m[1].match(/^(.*?)\s*\(([^()]*)\)$/);
+    out.push({ plat: '', nama: n ? n[1] : m[1], kelas: n ? n[2] : '' });
+  });
+  return out;
+}
+function dataLaporan_(hari) {
+  const v = tab_(TAB_LOG, TAJUK_LOG).getDataRange().getDisplayValues(), groups = [];
+  for (let r = 1; r < v.length; r++) {
+    if (teksSel_(v[r][0]) !== hari) continue;
+    let b = null;
+    try { b = JSON.parse(v[r][7] || 'null'); } catch (e) {}
+    const baris = [];
+    if (Array.isArray(b)) b.forEach(x => {
+      if (x.t) baris.push({ plat: x.p, nama: '', kelas: '' });
+      else (x.m || []).forEach(k => baris.push({ plat: x.p, nama: k[0], kelas: k[1] }));
+    });
+    groups.push({ no: Number(v[r][2]) || 0, masa: teksSel_(v[r][1]), kereta: Number(v[r][3]) || 0,
+                  baris: Array.isArray(b) ? baris : muridDariMesej_(v[r][5]) });
+  }
+  groups.sort((a, b) => a.no - b.no || (a.masa < b.masa ? -1 : a.masa > b.masa ? 1 : 0));
+  const masa = groups.map(g => g.masa).filter(Boolean).sort();
+  return { hari: hari, groups: groups, kereta: groups.reduce((n, g) => n + g.kereta, 0),
+           pelajar: groups.reduce((n, g) => n + g.baris.filter(x => x.nama).length, 0),
+           mula: masa[0] || '', akhir: masa[masa.length - 1] || '' };
+}
+function laporanHtml_(d, logo) {
+  const BIRU = '#1F6FAE', LEMBUT = '#EEF3F8', GARIS = '#B9C6D3';
+  const ruj = 'ST/DSM/' + d.hari.slice(0, 4) + '/' + d.hari.slice(5).replace('-', ''), tarikh = tarikhBM_(d.hari);
+  const td = 'border:1px solid ' + GARIS + ';padding:5px 7px;vertical-align:middle;';
+  const ringkas = [['Tarikh', tarikh], ['Jumlah group dihantar', d.groups.length], ['Jumlah kereta', d.kereta], ['Jumlah pelajar', d.pelajar],
+                   ['Group pertama', jamBM_(d.mula)], ['Group terakhir', jamBM_(d.akhir)]];
+  let bil = 0, rows = '';
+  d.groups.forEach((g, gi) => g.baris.forEach((x, i) => {
+    const s = td + (i === 0 && gi > 0 ? 'border-top:2px solid ' + BIRU + ';' : '');
+    rows += '<tr' + (gi % 2 ? ' bgcolor="' + LEMBUT + '"' : '') + '><td style="' + s + '">' + (++bil) + '</td>' +
+      '<td style="' + s + '"><b>' + (i ? '' : g.no) + '</b></td><td style="' + s + '">' + (i ? '' : esc_(jamBM_(g.masa))) + '</td>' +
+      '<td style="' + s + '"><b>' + esc_(x.plat || '-') + '</b></td>' +
+      '<td style="' + s + '">' + (x.nama ? esc_(x.nama) : '<i style="color:#B4400F">Tiada dalam data pelajar</i>') + '</td>' +
+      '<td style="' + s + '">' + esc_(x.kelas) + '</td></tr>';
+  }));
+  const kepala = [['Bil.', 6], ['Group', 8], ['Masa', 12], ['No. Plat', 15], ['Nama Pelajar', 40], ['Kelas', 19]];
+  const tajuk = t => '<p style="color:' + BIRU + ';font-size:11pt;font-weight:bold;margin:18px 0 6px">' + t + '</p>';
+  return '<html><head><meta charset="utf-8"><style>@page{size:A4;margin:16mm 18mm}body{font-family:Arial,Helvetica,sans-serif;font-size:9.5pt;color:#1A1A1A;margin:0}table{border-collapse:collapse;width:100%}tr{page-break-inside:avoid}</style></head><body>' +
+    '<table><tr><td style="width:170px;vertical-align:middle">' + (logo ? '<img src="' + logo + '" width="150">' : '') + '</td><td style="vertical-align:middle">' +
+    '<div style="font-size:15pt;font-weight:bold;color:' + BIRU + '">SEKOLAH TINTA</div><div style="font-size:8.5pt;color:#5F6B76">Sistem Pengurusan Dismissal</div>' +
+    '<div style="font-size:9pt;color:#5F6B76;margin-top:4px">No. Rujukan: <b>' + ruj + '</b><br>Tarikh: <b>' + tarikh + '</b></div></td></tr></table>' +
+    '<div style="border-top:2px solid ' + BIRU + ';border-bottom:3px solid #F2D20C;height:0;font-size:0;margin:10px 0 16px"></div>' +
+    '<p style="text-align:center;font-size:12.5pt;font-weight:bold;margin:0">LAPORAN HARIAN PENGAMBILAN PELAJAR (DISMISSAL)</p>' +
+    tajuk('1. RINGKASAN') + '<table>' + ringkas.map(x => '<tr><td bgcolor="' + LEMBUT + '" style="' + td + 'width:32%">' + x[0] + '</td><td style="' + td + '"><b>' + esc_(x[1]) + '</b></td></tr>').join('') + '</table>' +
+    tajuk('2. BUTIRAN PENGAMBILAN MENGIKUT GROUP') + '<table><thead><tr bgcolor="' + BIRU + '">' +
+    kepala.map(k => '<th style="' + td + 'width:' + k[1] + '%;text-align:left;color:#FFFFFF;font-size:8.5pt">' + k[0] + '</th>').join('') + '</tr></thead><tbody>' + rows + '</tbody></table>' +
+    '<div style="page-break-inside:avoid">' + tajuk('3. PENGESAHAN') + '<table><tr><td style="width:50%;vertical-align:top"><span style="color:#5F6B76">Disediakan oleh:</span><br><b>Sistem Dismissal</b><br>(dijana secara automatik)</td>' +
+    '<td style="vertical-align:top"><span style="color:#5F6B76">Disemak oleh:</span><br><br><br><br>..............................................<br>Nama:<br>Jawatan:<br>Tarikh:</td></tr></table></div>' +
+    '<p style="border-top:1px solid ' + GARIS + ';color:#5F6B76;font-size:7.5pt;padding-top:5px;margin-top:20px">Sekolah Tinta | ' + ruj + ' | Untuk kegunaan dalaman sahaja | Dijana ' +
+    Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm') + '</p></body></html>';
+}
+function logoLaporan_() {
+  try {
+    const r = UrlFetchApp.fetch(PORTAL_URL + 'assets/logo.png', { muteHttpExceptions: true });
+    return r.getResponseCode() === 200 ? 'data:image/png;base64,' + Utilities.base64Encode(r.getBlob().getBytes()) : '';
+  } catch (e) { return ''; }   // laporan tetap dihantar tanpa logo
+}
+/** Hantar laporan satu hari. paksa = hantar walaupun laporan hari itu sudah dihantar. */
+function hantarLaporan_(hari, paksa) {
+  const props = PropertiesService.getScriptProperties(), to = senaraiEmel_(props.getProperty('LAPORAN_EMEL'));
+  if (!to.length) return { ok: false, error: 'emel' };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    if (!paksa && props.getProperty('LAPORAN_AKHIR') === hari) return { ok: false, error: 'sudah' };
+    const d = dataLaporan_(hari);
+    if (!d.groups.length) return { ok: false, error: 'kosong' };
+    const tarikh = tarikhBM_(hari);
+    const pdf = Utilities.newBlob(laporanHtml_(d, logoLaporan_()), 'text/html', 'laporan.html').getAs('application/pdf').setName('Laporan-Dismissal-' + hari + '.pdf');
+    MailApp.sendEmail({ to: to.join(','), name: 'Sekolah Tinta', subject: 'Laporan Dismissal — ' + tarikh, attachments: [pdf],
+      body: 'Assalamualaikum,\n\nBersama-sama ini dilampirkan Laporan Harian Pengambilan Pelajar (Dismissal) bagi ' + tarikh + '.\n\n' +
+            'Ringkasan: ' + d.groups.length + ' group, ' + d.kereta + ' kereta, ' + d.pelajar + ' pelajar.\n\n' +
+            'Emel ini dijana secara automatik oleh Sistem Dismissal Sekolah Tinta.' });
+    props.setProperty('LAPORAN_AKHIR', hari);
+    return { ok: true, to: to.join(', '), groups: d.groups.length, kereta: d.kereta, pelajar: d.pelajar };
+  } finally { lock.releaseLock(); }
+}
+/** Dipanggil oleh jam harian (jangan tukar nama fungsi ini). */
+function laporanHarian() { hantarLaporan_(hariIni_(), false); }
+
+function buangJamLaporan_() {
+  ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'laporanHarian') ScriptApp.deleteTrigger(t); });
+}
+function hidupkanLaporan() {
+  const ui = SpreadsheetApp.getUi(), props = PropertiesService.getScriptProperties();
+  const lama = props.getProperty('LAPORAN_EMEL') || akaunEmel_();
+  const r = ui.prompt('📄 Laporan harian PDF', 'Hantar laporan setiap malam (lebih kurang 9:50) ke emel mana?\n' +
+    (lama ? 'Kosongkan dan tekan OK untuk guna: ' + lama : ''), ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  const to = senaraiEmel_(r.getResponseText().trim() || lama);
+  if (!to.length) { ui.alert('Alamat emel tidak sah. Tiada apa yang ditukar.'); return; }
+  props.setProperty('LAPORAN_EMEL', to.join(','));
+  buangJamLaporan_();
+  ScriptApp.newTrigger('laporanHarian').timeBased().everyDays(1).atHour(21).nearMinute(50).inTimezone(TZ).create();
+  ui.alert('✓ Laporan harian dihidupkan', 'Dihantar ke ' + to.join(', ') + ' setiap malam, lebih kurang 9:50. Tiada emel jika tiada group pada hari itu.', ui.ButtonSet.OK);
+}
+function matikanLaporan() {
+  buangJamLaporan_();
+  SpreadsheetApp.getUi().alert('Laporan harian dimatikan. (Jika akaun Google lain yang menghidupkannya, matikan dari akaun itu.)');
+}
+function hantarLaporanSekarang() {
+  const r = hantarLaporan_(hariIni_(), true);
+  SpreadsheetApp.getUi().alert(r.ok ? '✓ Laporan dihantar ke ' + r.to + ' (' + r.groups + ' group, ' + r.kereta + ' kereta, ' + r.pelajar + ' pelajar).'
+    : r.error === 'kosong' ? 'Tiada group dihantar hari ini, jadi tiada laporan.'
+    : 'Emel laporan belum ditetapkan. Pilih menu 📄 Hidupkan laporan harian dahulu.');
 }
 
 /* ---------- Menu ---------- */

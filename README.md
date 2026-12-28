@@ -283,6 +283,17 @@ tetapi kesannya hanya nama masuk senarai panggilan.
 Setiap group yang dihantar direkod dalam tab **LOG DISMISSAL** (disimpan 30 hari). Tab **Sejarah** dalam
 app menunjukkan group hari ini daripada semua cikgu, dan nombor group dikongsi antara cikgu.
 
+### Laporan harian PDF
+
+Setiap malam (lebih kurang 9:50) laporan PDF group hari itu dihantar melalui emel: ringkasan, kemudian group, masa,
+no. plat, nama dan kelas setiap murid. Hari tanpa group: tiada emel. Data dibaca dari tab **LOG DISMISSAL**
+(lajur `BUTIRAN` menyimpan murid bagi setiap kereta; rekod lama tanpa lajur ini dibaca dari `MESEJ`).
+
+1. Tampal `apps-script/Code.gs` terkini → **Deploy → Manage deployments → Edit → New version**, kemudian muat semula Sheet.
+2. Menu **🚗 Dismissal Card → 📄 Hidupkan laporan harian PDF…** dan isi alamat emel. Alamat disimpan dalam Script
+   Properties (`LAPORAN_EMEL`), bukan dalam repo ini.
+3. **📄 Hantar laporan hari ini sekarang** untuk mencuba. **📄 Matikan laporan harian** untuk berhenti.
+
 ## Cetak kad dari laman admin
 
 Laman admin → **8 Cetak kad (PDF)** → **Muat senarai murid**. Tekan **PDF** untuk seorang murid, atau

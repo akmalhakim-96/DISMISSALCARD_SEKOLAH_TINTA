@@ -896,9 +896,11 @@ async function syncPending(){
 }
 function sendGroup(){
   if(!batch.length) return;
-  const items=resolved();
+  const items=resolved(), ib=absentIb();
   const g={ id:uid(), number:groupNumber(), date:today(), masa:nowHM(), text:messageText(),
     plat: items.map(it=>it.key.startsWith("@")?(it.qr?"QR":"-"):pretty(it.key)+(it.qr?" (QR)":"")) };
+  /* plat + murid setiap kereta, untuk laporan harian PDF */
+  g.butiran=items.map((it,i)=>({ p:g.plat[i], m:it.kids.filter(k=>!kidState(it,k,ib)).map(k=>[k.name,k.kelas||""]), ...(it.kids.length?{}:{t:1}) }));
   pending.push(g); LS.set("dg_pending",pending);   // disimpan dahulu; dihantar ke Sheet di latar
   batch=[];
   setTimeout(()=>{ fillFromQueue(); renderScan(); renderHist(); syncPending();
