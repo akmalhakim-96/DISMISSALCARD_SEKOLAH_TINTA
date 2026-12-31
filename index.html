@@ -184,6 +184,29 @@ dialog.pdlg::backdrop{background:rgba(7,26,92,.55)}
 .apop .btn{width:100%}
 .apop .ap-later{margin-top:10px;background:none;border:none;color:var(--muted);font:inherit;font-size:14px;font-weight:700;padding:10px;cursor:pointer}
 html.pv .vid-link{display:none!important}
+/* panduan satu persatu */
+.vid-link+.vid-link{margin-inline-start:0}
+.lv-q{width:42px;height:42px;border-radius:50%;border:none;background:rgba(255,255,255,.2);color:#fff;font:inherit;font-size:19px;font-weight:800;cursor:pointer;touch-action:manipulation}
+.lv-q:focus-visible{outline:3px solid #fff;outline-offset:2px}
+dialog.tour{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:none;background:transparent;overflow:hidden;color:var(--ink)}
+dialog.tour::backdrop{background:transparent}
+.tr-h{position:absolute;border-radius:16px;box-shadow:0 0 0 4px var(--yellow),0 0 0 200vmax rgba(5,16,58,.74);transition:left .25s,top .25s,width .25s,height .25s;pointer-events:none}
+.tr-n{position:absolute;inset-inline-start:-14px;top:-25px;width:36px;height:36px;border-radius:50%;background:#fff;border:4px solid var(--yellow);color:var(--navy);font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center}
+.tr-b{position:absolute;width:min(380px,calc(100% - 24px));background:#fff;border-radius:18px;box-shadow:0 18px 44px rgba(0,0,0,.42)}
+.tr-a{position:absolute;width:20px;height:20px;background:#fff;transform:rotate(45deg)}
+.tr-b.bawah .tr-a{top:-8px;background:var(--blue)}.tr-b.atas .tr-a{bottom:-8px}
+.tr-b.tindih .tr-a{display:none}
+.tr-t{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--blue);color:#fff;border-radius:18px 18px 0 0;padding:11px 18px;font-size:14.5px;font-weight:800}
+.tr-t i{font-style:normal;font-size:12.5px;background:rgba(255,255,255,.22);border-radius:99px;padding:3px 11px;direction:ltr}
+.tr-c{position:relative;padding:15px 18px 16px;background:#fff;border-radius:0 0 18px 18px}
+.tr-c h3{font-size:18px;line-height:1.3;margin:0 0 6px;color:var(--navy)}.tr-c p{font-size:15px;line-height:1.5;margin:0 0 13px;color:#33405f}
+.tr-d{display:flex;gap:6px;margin-bottom:12px}.tr-d u{width:8px;height:8px;border-radius:9px;background:#d4dbec}.tr-d u.on{width:24px;background:var(--yellow)}
+.tr-f{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tr-f button{font:inherit;cursor:pointer;touch-action:manipulation;min-height:46px;border:none}
+.tr-s{background:none;color:#56627f;font-size:15px;font-weight:700;padding:0 6px}
+.tr-x{background:var(--blue);color:#fff;font-size:15.5px;font-weight:800;border-radius:12px;padding:0 24px}
+.tr-f button:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.tr-h{transition:none}}
 /* ---------- Tidak hadir hari ini ---------- */
 .abs{margin-top:8px;display:inline-block;line-height:1.35;min-height:34px;padding:4px 12px;border-radius:999px;border:1.5px solid #c9d2ea;background:#fff;color:var(--muted);font:inherit;font-size:13px;font-weight:700;cursor:pointer;touch-action:manipulation;text-align:start}
 .abs.on{background:var(--red-bg);border-color:var(--red);color:var(--red-ink)}
@@ -512,6 +535,7 @@ html.pv #instCard{display:none!important}
     <h1><span id="heroTitle"></span> <em id="tahun"></em></h1>
     <p id="heroText"></p>
     <button class="vid-link" id="vidOpen" type="button" data-t="vidWatch"></button>
+    <button class="vid-link" id="pgOpen" type="button" data-t="pgBtn"></button>
     <ol class="steps" aria-hidden="true">
       <li><b>1</b><span data-t="step1"></span></li>
       <li><b>2</b><span data-t="step2"></span></li>
@@ -686,6 +710,14 @@ html.pv #instCard{display:none!important}
       <button class="btn" id="umPopOk" type="button" data-t="umOk"></button>
     </div>
   </div>
+  <dialog class="tour" id="tour" aria-labelledby="trH" aria-describedby="trP">
+    <div class="tr-h" id="trHole"><span class="tr-n" id="trNo" aria-hidden="true"></span></div>
+    <div class="tr-b" id="trBox"><span class="tr-a" id="trArr"></span>
+      <div class="tr-t"><span id="trSec"></span><i id="trCnt"></i></div>
+      <div class="tr-c"><h3 id="trH"></h3><p id="trP"></p><div class="tr-d" id="trDots" aria-hidden="true"></div>
+        <div class="tr-f"><button class="tr-s" id="trSkip" type="button"></button><button class="tr-x" id="trNext" type="button"></button></div></div>
+    </div>
+  </dialog>
   <dialog class="pdlg" id="platDlg">
     <div class="pd-in">
       <span class="pwj" id="pdWajib" data-t="platWajib"></span>
@@ -801,7 +833,7 @@ html.pv #instCard{display:none!important}
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
     </button>
     <span class="lv-badge"><i></i><span id="lvToday"></span></span>
-    <span style="width:42px"></span>
+    <button class="lv-q" id="pgLive" type="button">?</button>
   </div>
   <div class="lv-clock"><div class="lv-date" id="lvDate"></div><div class="lv-time" id="lvTime"></div></div>
   <div class="lv-track" id="lvTrack"></div>
@@ -908,7 +940,7 @@ function applyLang(){
   if (!kodIn.classList.contains("err")) kodHint.textContent = t("kodHint");
   if (!$("notFound").hidden && lastErr) showError(lastErr.title, lastErr.items, true);
   renderTries();
-  $("lvClose").setAttribute("aria-label", t("liveClose"));
+  $("lvClose").setAttribute("aria-label", t("liveClose")); $("pgLive").setAttribute("aria-label", t("pgAria"));
   if (state === "wallet") renderWallet(); else notisSync();
   if (state === "found") renderSaveBtn();
   if (!$("umPop").hidden) isiUmum();
@@ -2427,7 +2459,7 @@ function umBoleh(){
   const u = CFG.umum; if (PREVIEW || !u || !u.id || !u.tajuk) return false;   // tajuk = { en, ms, ar }
   if (u.sehingga && hariMY() > u.sehingga) return false;
   if (store.get("dc_umum") === u.id && umPaksa !== u.id) return false;
-  if (!$("live").hidden || !$("vidBox").hidden || !$("appPop").hidden || !$("iosSheet").hidden || !$("umPop").hidden || $("platDlg").open) return false;
+  if (!$("live").hidden || !$("vidBox").hidden || !$("appPop").hidden || !$("iosSheet").hidden || !$("umPop").hidden || $("platDlg").open || $("tour").open) return false;
   return true;
 }
 function jadualUmum(ms){ clearTimeout(umT); umT = setTimeout(bukaUmum, ms == null ? 400 : ms); }
@@ -2598,7 +2630,7 @@ $("apGo").addEventListener("click", async () => {
 function mulaPopup(){
   let siap = false;
   const go = () => {
-    if (siap) return; siap = true;
+    if (siap) return; siap = true; pgSedia = true;
     const lanjut = () => {
       if (!popupAktif()) return;
       if (!wallet.length && !store.get("dc_vid")){ popSiri = true; openVideo(); }
@@ -2618,6 +2650,101 @@ $("vidSound").addEventListener("click", () => { vidEl.muted = false; $("vidSound
 vidEl.addEventListener("volumechange", () => { if (!vidEl.muted) $("vidSound").hidden = true; });
 vidEl.addEventListener("ended", () => { store.set("dc_vid", 1); $("vidGo").hidden = false; $("vidGo").focus(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !vidBox.hidden) closeVideo(); });
+
+/* ---------- Panduan satu persatu ----------
+   Sorot bahagian penting pada setiap skrin, sekali sahaja bagi setiap skrin (dc_panduan). Boleh dibuka semula dengan
+   butang ❓. Bermula hanya bila skrin sudah tenang: video, popup pasang app dan pengumuman didahulukan. */
+var pgSedia = false;
+const pgAda = s => { const e = typeof s === "function" ? s() : document.querySelector(s); return e && e.getClientRects().length ? e : null; };
+const pgSlaid = q => () => { const i = Math.round(Math.abs(lvTrack.scrollLeft) / Math.max(1, lvTrack.clientWidth)); return lvTrack.children[i] && lvTrack.children[i].querySelector(q); };
+const PG = {
+  form:   { sec: "pgS_form",   st: [["#form .field:nth-of-type(2)", "pg_ic"], ["#form .field:nth-of-type(3)", "pg_kod"], ["#btnCheck", "pg_get"]] },
+  plat1:  { sec: "pgS_plat",   st: [["#pdInfo", "pg_why"], [() => { const e = document.querySelector("#pdEd .pin-n"); return e && e.parentElement; }, "pg_pin"]] },
+  plat2:  { sec: "pgS_plat",   st: [[() => { const e = document.querySelector("#pdEd .pl-i"); return e && e.parentElement; }, "pg_plat"], ["#pdDone", "pg_save"]] },
+  wallet: { sec: "pgS_wallet", st: [["#instCard", "pg_inst"], ["#wList .kid", "pg_list"], ["#wDlAll", "pg_print"], ["#wShowAll", "pg_show"], ["#wList .abs", "pg_abs"], ["#wPlat .wplat", "pg_cars"]] },
+  live:   { sec: "pgS_live",   st: [["#live .lv-clock", "pg_clock"], [pgSlaid(".lv-qr"), "pg_qr"], [() => $("lvDots").children.length ? $("lvHint") : null, "pg_swipe"], [() => $("lvSave").disabled ? null : $("lvSave"), "pg_keep"]] },
+  found:  { sec: "pgS_found",  st: [["#fBtnRow", "pg_dl"], ["#btnSaveW", "pg_keep"]] }
+};
+/** Skrin sekarang, atau "" jika ada video / popup / dialog lain di atasnya. */
+function pgSkrin(){
+  if (!$("vidBox").hidden || !$("appPop").hidden || !$("iosSheet").hidden || !$("umPop").hidden || !$("viewer").hidden) return "";
+  if ([...document.querySelectorAll("dialog[open]")].some(d => d.id !== "tour" && d.id !== "platDlg")) return "";
+  if ($("platDlg").open) return dlgMode !== "wajib" ? "" : pgAda("#pdEd .pin-n") ? "plat1" : pgAda("#pdEd .pl-i") ? "plat2" : "";
+  if (!live.hidden) return "live";
+  if (!vForm.hidden) return addMode ? "" : "form";
+  if (!$("vWallet").hidden) return "wallet";
+  return !vFound.hidden ? "found" : "";
+}
+const pgLangkah = k => PG[k] ? PG[k].st.filter(x => pgAda(x[0])) : [];
+let pgKini = "", pgSt = [], pgI = 0, pgFokus = null;
+function pgMula(k){
+  const T = $("tour"); if (T.open || !T.showModal) return;
+  pgSt = pgLangkah(k); if (!pgSt.length) return;
+  pgKini = k; pgI = 0; pgFokus = document.activeElement; if (pgFokus && pgFokus.blur) pgFokus.blur();
+  T.showModal(); pgPapar();
+}
+function pgTutup(siap){
+  const T = $("tour"); if (!T.open) return;
+  if (siap){ const d = store.get("dc_panduan") || {}; d[pgKini] = 1; store.set("dc_panduan", d); }
+  T.close();
+  // pulangkan skrin ke atas supaya kad / senarai nampak semula dari mula
+  if (pgKini === "live") lvTrack.querySelectorAll("*").forEach(e => { if (e.scrollTop) e.scrollTop = 0; });
+  else if (siap && pgKini === "wallet") window.scrollTo({ top: 0, behavior: "smooth" });
+  pgKini = ""; pgLama = ""; jadualUmum(700);
+}
+function pgPapar(){
+  // langkah yang hilang (contoh: senarai dilukis semula tanpa bahagian itu) dilangkau
+  while (pgI < pgSt.length && !pgAda(pgSt[pgI][0])) pgI++;
+  if (pgI >= pgSt.length){ pgTutup(true); return; }
+  const [sel, kunci] = pgSt[pgI], [tajuk, isi] = t(kunci).split("|"), n = pgSt.length;
+  $("trSec").textContent = t(PG[pgKini].sec); $("trCnt").textContent = (pgI + 1) + " / " + n; $("trNo").textContent = pgI + 1;
+  $("trH").textContent = tajuk; $("trP").innerHTML = DC.rich(isi || "");
+  $("trDots").innerHTML = pgSt.map((_, i) => `<u${i === pgI ? ' class="on"' : ""}></u>`).join(""); $("trDots").hidden = n < 2;
+  $("trSkip").textContent = t("pgSkip"); $("trSkip").style.visibility = pgI === n - 1 ? "hidden" : "";
+  $("trNext").textContent = t(pgI === n - 1 ? "pgDone" : "pgNext");
+  const el = pgAda(sel); el.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+  pgLetak(true); $("trNext").focus({ preventScroll: true });
+}
+function pgLetak(tatal){
+  if (!$("tour").open || !pgSt[pgI]) return;
+  const el = pgAda(pgSt[pgI][0]); if (!el) return;
+  const W = innerWidth, H = innerHeight, B = $("trBox"), bh = B.offsetHeight, bw = B.offsetWidth, pad = 7, jarak = 18;
+  let r = el.getBoundingClientRect(), maks = Math.max(70, H - bh - jarak - 48);   // bahagian tinggi: sorot sebahagian sahaja
+  if (tatal && (r.height > maks || (r.top - bh - jarak < 8 && r.bottom + bh + jarak > H - 8))){
+    el.scrollIntoView({ block: "start", behavior: "instant" }); r = el.getBoundingClientRect();
+    // tatal sedikit ke bawah supaya nombor di atas sorotan nampak
+    let p = el.parentElement; while (p && p !== document.body && !(p.scrollHeight > p.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(p).overflowY))) p = p.parentElement;
+    if (r.top < 34) (p && p !== document.body ? p : window).scrollBy({ top: r.top - 34, behavior: "instant" });
+    r = el.getBoundingClientRect();
+  }
+  const x = Math.max(6, r.left - pad), w = Math.min(W - 6, r.right + pad) - x, y = Math.max(8, r.top - pad), h = Math.min(r.bottom + pad - y, maks + pad * 2, H - 6 - y);
+  Object.assign($("trHole").style, { left: x + "px", top: y + "px", width: w + "px", height: h + "px" });
+  const bawah = y + h + jarak + bh <= H - 6, atas = y - jarak - bh >= 6;
+  const top = bawah ? y + h + jarak : atas ? y - jarak - bh : H - bh - 8;
+  B.className = "tr-b " + (bawah ? "bawah" : atas ? "atas" : "tindih");
+  const cx = x + w / 2, bx = Math.max(12, Math.min(W - bw - 12, cx - bw / 2));
+  B.style.left = bx + "px"; B.style.top = Math.max(6, top) + "px";
+  $("trArr").style.left = Math.max(18, Math.min(bw - 38, cx - bx - 10)) + "px";
+}
+$("trNext").addEventListener("click", () => { pgI++; pgPapar(); });
+$("trSkip").addEventListener("click", () => pgTutup(true));
+$("tour").addEventListener("cancel", e => { e.preventDefault(); pgTutup(true); });   // Esc / butang Back
+addEventListener("resize", () => pgLetak(true)); addEventListener("scroll", () => pgLetak(false), { passive: true });
+/** Butang ❓: tunjuk semula panduan (semua skrin bermula semula). */
+function pgSemula(){ store.set("dc_panduan", {}); pgMula(pgSkrin()); }
+$("pgOpen").addEventListener("click", pgSemula); $("pgLive").addEventListener("click", pgSemula);
+let pgLama = "", pgSejak = 0;
+function pgPantau(){
+  if (PREVIEW || !pgSedia || document.hidden) return;
+  const k = pgSkrin();
+  if ($("tour").open){ if (k !== pgKini) pgTutup(false); else pgLetak(false); return; }   // skrin bertukar: tutup, ulang lain kali
+  if (k !== pgLama){ pgLama = k; pgSejak = Date.now(); return; }
+  if (!k || k === "found" || (store.get("dc_panduan") || {})[k]) return;
+  if (k === "form" && (input.value || kodIn.value)) return;             // sedang menaip: jangan ganggu
+  if (k === "wallet" && !wallet.some(usable)) return;
+  if (Date.now() - pgSejak >= (k.startsWith("plat") ? 700 : 1500)) pgMula(k);
+}
+if (!PREVIEW) setInterval(pgPantau, 300);
 
 /* ---------- mula ---------- */
 applyLang();

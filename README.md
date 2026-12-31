@@ -176,6 +176,10 @@ Reset (contoh ibu bapa lupa kod, atau hujung tahun):
 
 Ibu bapa yang buka portal kali pertama (tiada kad dalam phone) akan nampak **video panduan** (`assets/panduan-en.mp4`, 3D, ~4 minit, suara latar + sari kata English) dahulu: pengenalan Kad Digital (kali pertama menggantikan kad bercetak), kelebihannya (lebih selamat, lebih mudah, lebih senang untuk semua) dan 10 langkah penggunaan (termasuk tanda anak tidak hadir hari ini). Mereka boleh tekan **Langkau**. Selepas langkau atau tamat, video tidak keluar lagi pada phone itu. Pautan **▶ Tonton video panduan ibu bapa** di bahagian atas portal untuk tonton semula.
 
+**Panduan satu persatu**: selepas video/popup ditutup, setiap skrin (borang, daftar kereta, Kad Saya, Kad Digital) menyorot
+bahagian penting satu demi satu. Keluar sekali sahaja bagi setiap skrin (`dc_panduan` dalam phone); butang **❓** mainkan semula.
+Teks: kunci `pg_*` dalam `assets/i18n.js` ("tajuk|isi"). Susunan langkah: `PG` dalam `index.html`.
+
 - Video tidak disimpan oleh service worker (dimuat dari rangkaian apabila ditonton sahaja).
 - Untuk tukar video: ganti `assets/panduan-en.mp4` (dan `assets/panduan-en-poster.jpg`) dengan fail baharu yang sama nama. Video BM lama kekal di `assets/panduan.mp4`.
 - Suara latar dijana dengan ElevenLabs. Nama murid dan cop dalam video ialah contoh.
