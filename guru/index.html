@@ -90,7 +90,7 @@ ol.batch li.miss{border-color:var(--warn);background:var(--warn-bg)}
 .kc.off .nm,.kc.off small{text-decoration:line-through}
 .kc.off{color:#9aa0ad;background:#f3f4f8;border-style:dashed}
 .kc .why{text-decoration:none;display:inline-block;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;white-space:nowrap}
-.why.ib{background:#fdecec;color:#8f1a22}.why.cg{background:#fff1c7;color:#6b4e00}
+.why.ul{background:#c2620c;color:#fff}.why.ib{background:#fdecec;color:#8f1a22}.why.cg{background:#fff1c7;color:#6b4e00}
 .kc:focus-visible{outline:3px solid #39d0ff;outline-offset:2px}
 .who .miss-note{color:var(--warn);font-size:13px;font-weight:700}
 .x{border:0;background:none;color:var(--muted);font-size:22px;line-height:1;padding:4px 8px;cursor:pointer;border-radius:8px}
@@ -419,9 +419,15 @@ function plateMap(){
 /* tidak hadir hari ini: ditanda ibu bapa (tarikh mesti hari ini) atau dikeluarkan cikgu dalam group ini */
 const kidKey=k=>k.name+"|"+(k.kelas||"");
 function absentIb(){ const t=today(), set=new Set(); for(const s of murid) if(s.th && s.th===t) set.add(kidKey({name:s.nama,kelas:s.kelas})); return set; }
-function kidState(it,k,ib){ const x=(it.x||{})[kidKey(k)]; if(x==="off") return "cg"; if(x==="on") return ""; return ib.has(kidKey(k))?"ib":""; }
+function kidState(it,k,ib){ const x=(it.x||{})[kidKey(k)]; if(x==="off") return "cg"; if(x==="on") return ""; if(ib.has(kidKey(k))) return "ib"; return it.dup&&it.dup.has(kidKey(k))?"dup":""; }
 function kidsFor(key){ const e=plateMap().get(key); return (e&&e.kids.length)?e.kids:(localKids[key]||[]); }
-function resolved(){ return batch.map(b=>({ ...b, kids: b.kids || kidsFor(b.key) })); }
+/* murid yang sudah ada pada kereta/QR terdahulu dalam group yang sama (belum dihantar): disebut sekali sahaja (it.dup) */
+function resolved(){
+  const items=batch.map(b=>({ ...b, kids: b.kids || kidsFor(b.key) })), ib=absentIb(), ada=new Set();
+  for(const it of items){ it.dup=new Set(it.kids.map(kidKey).filter(k=>ada.has(k))); for(const k of it.kids) if(!kidState(it,k,ib)) ada.add(kidKey(k)); }
+  return items;
+}
+const semuaAda=kids=>{ if(!kids.length) return false; const ada=new Set(), ib=absentIb(); resolved().forEach(b=>b.kids.forEach(k=>{ if(!kidState(b,k,ib)) ada.add(kidKey(k)); })); return kids.every(k=>ada.has(kidKey(k))); };
 
 /* ---------- tabs ---------- */
 document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>{
@@ -443,14 +449,42 @@ function namaMesej(k){
   const sama=murid.some(s=>String(s.kelas||"").trim().toUpperCase()===kl && String(s.nama||"").trim().toUpperCase()!==full && pendek(s.nama).toUpperCase()===up);
   return sama?k.name:sp;
 }
+/* ---------- panggilan kali ke-2, ke-3 … ----------
+   Dikira daripada mesej group yang sudah dihantar hari ini (telefon ini + telefon name taker lain melalui Sheet). */
+const barisMurid=k=>`${namaMesej(k)}${k.kelas?` (${k.kelas})`:""}`;
+const barisTiada=plate=>`(no. pendaftaran ${plate} tiada dalam data)`;
+const jamPapar=hm=>{ const m=String(hm||"").match(/^(\d{1,2})[:.](\d{2})/); return m?`${m[1]%12||12}:${m[2]} ${m[1]<12?"am":"pm"}`:""; };
+let ulangKunci=null, ulangPeta=null;
+function petaPanggilan(){
+  const gs=allGroups(), kunci=gs.map(g=>g.id).join();
+  if(ulangPeta && kunci===ulangKunci) return ulangPeta;
+  const m=new Map();
+  for(const g of [...gs].sort((a,b)=>(a.number||0)-(b.number||0))){
+    const baris=new Set(String(g.text||"").split("\n").map(l=>(l.match(/^\s*\d+\.\s+(.+?)(?:\s+🔁.*)?\s*$/)||[])[1]).filter(Boolean));
+    for(const b of baris){ if(!m.has(b)) m.set(b,[]); m.get(b).push({number:g.number,masa:g.masa}); }
+  }
+  ulangKunci=kunci; return (ulangPeta=m);
+}
+const panggilan=baris=>petaPanggilan().get(baris)||[];
+const tandaUlang=baris=>{ const n=panggilan(baris).length; return n?` 🔁 *Panggilan ke-${n+1}*`:""; };
+/* makluman selepas imbas: "" jika belum pernah dipanggil hari ini */
+function infoUlang(label,kids){
+  const ib=absentIb(), hadir=kids.filter(k=>!ib.has(kidKey(k)));
+  const L=(kids.length?hadir.map(k=>({n:esc(pendek(k.name)),p:panggilan(barisMurid(k))})):[{n:"",p:panggilan(barisTiada(label))}]).filter(x=>x.p.length);
+  if(!L.length) return "";
+  const t=L.reduce((a,b)=>b.p.length>a.p.length?b:a), akhir=t.p[t.p.length-1], jam=jamPapar(akhir.masa);
+  const siapa=label&&(!kids.length||L.length===hadir.length)?esc(label):L.map(x=>x.n).join(" &amp; ");
+  return `🔁 Imbasan kali ke-${t.p.length+1}: ${siapa} sudah dipanggil dalam Group ${esc(akhir.number)}${jam?` (${jam})`:""}`;
+}
 function messageText(){
   const items=resolved(); if(!items.length) return "";
   const head=`*Group ${groupNumber()}*\n`, ib=absentIb();
   /* satu baris bernombor setiap murid: adik-beradik dalam kereta yang sama dapat nombor sendiri */
   const lines=[]; let n=0;
+  const tambah=b=>lines.push(`${++n}. ${b}${tandaUlang(b)}`);
   for(const it of items){
-    if(!it.kids.length){ lines.push(`${++n}. (no. pendaftaran ${it.plate} tiada dalam data)`); continue; }
-    for(const k of it.kids){ if(kidState(it,k,ib)) continue; lines.push(`${++n}. ${namaMesej(k)}${k.kelas?` (${k.kelas})`:""}`); }
+    if(!it.kids.length){ tambah(barisTiada(it.plate)); continue; }
+    for(const k of it.kids){ if(!kidState(it,k,ib)) tambah(barisMurid(k)); }
   }
   return head+"\n"+lines.join("\n");
 }
@@ -463,7 +497,7 @@ function renderScan(){
   $("batch").innerHTML=items.map((it,i)=>`<li class="${it.kids.length?"":"miss"}">
     <div class="who"><span><span class="plate${it.key.startsWith("@")?" none":""}">${esc(it.plate)}</span></span>
     ${it.kids.length?`<span class="names">${it.kids.map((k,j)=>{const st=kidState(it,k,ib);
-        return `<button type="button" class="kc${st?" off":""}" data-kid="${i}:${j}" aria-pressed="${!st}"><span class="nm">${esc(k.name)}</span>${k.kelas?` <small>${esc(k.kelas)}</small>`:""}${st?` <span class="why ${st}">${st==="ib"?"🏠 tidak hadir (ibu bapa)":"✋ dikeluarkan"}</span>`:""}</button>`;}).join("")}</span>`:`<span class="miss-note">Tiada dalam data pelajar</span><button type="button" class="fill" data-fill="${esc(it.key)}">Isi nama &amp; kelas</button>`}</div>
+        return `<button type="button" class="kc${st?" off":""}" data-kid="${i}:${j}" aria-pressed="${!st}"><span class="nm">${esc(k.name)}</span>${k.kelas?` <small>${esc(k.kelas)}</small>`:""}${st?` <span class="why ${st}">${st==="ib"?"🏠 tidak hadir (ibu bapa)":st==="dup"?"sudah ada dalam group":"✋ dikeluarkan"}</span>`:panggilan(barisMurid(k)).length?` <span class="why ul">🔁 ke-${panggilan(barisMurid(k)).length+1}</span>`:""}</button>`;}).join("")}</span>`:`<span class="miss-note">Tiada dalam data pelajar</span><button type="button" class="fill" data-fill="${esc(it.key)}">Isi nama &amp; kelas</button>`}</div>
     <button class="x" type="button" aria-label="Buang ${esc(it.plate)}" data-rm="${i}">×</button></li>`).join("");
   $("batchEmpty").hidden=items.length>0;
   $("kidHint").hidden=!items.some(it=>it.kids.length);
@@ -522,17 +556,19 @@ function addPlate(raw, fromCam, quiet){
   const key=keyOf(raw);
   if(!validPlate(key)){ if(!quiet) status("warn","Nombor pendaftaran tidak sah. Cuba lagi."); return false; }
   if(batch.some(b=>b.key===key)){ if(!quiet) status("warn",`<span class="plate">${esc(pretty(key))}</span> sudah ada dalam group ini.`); return false; }
-  if(quiet){ batch.push({key, plate:pretty(key)}); renderScan(); return kidsFor(key).length?"ok":"miss"; }
   const kids=kidsFor(key);
+  if(semuaAda(kids)){ if(!quiet){ status("warn",`${namaList(kids)} sudah ada dalam group ini.`); $("plateIn").value=""; showSugs(""); } return false; }
+  if(quiet){ batch.push({key, plate:pretty(key)}); renderScan(); return kids.length?"ok":"miss"; }
   if(!kids.length && !fromCam){ openNewStu(key,false); return "ask"; }
   if(!kids.length && fromCam){
     $("plateIn").value=pretty(key); $("plateIn").focus();
     status("warn",`No. pendaftaran <span class="plate">${esc(pretty(key))}</span> tiada dalam data. Betulkan jika tersalah baca, atau tekan Tambah.`);
     return false;
   }
+  const ul=infoUlang(pretty(key),kids);
   batch.push({key, plate:pretty(key)});
   $("plateIn").value=""; showSugs("");
-  status("ok", `<span class="plate">${esc(pretty(key))}</span> ${kids.map(k=>esc(k.name)).join(" &amp; ")}`);
+  status(ul?"warn":"ok", ul || `<span class="plate">${esc(pretty(key))}</span> ${kids.map(k=>esc(k.name)).join(" &amp; ")}`);
   renderScan(); fullToast();
   return true;
 }
@@ -555,9 +591,11 @@ function pickSug(s){
   if(s.key){ const r=addPlate(s.key,false); if(r===false && batch.some(b=>b.key===s.key)) { $("plateIn").value=""; showSugs(""); } return; }
   const key="@"+s.src+s.id;
   if(batch.some(b=>b.key===key)){ status("warn",`${esc(s.name)} sudah ada dalam group ini.`); return; }
-  batch.push({key, plate:"tiada no. pendaftaran", kids:[{name:s.name,kelas:s.kelas}]});
+  const kids=[{name:s.name,kelas:s.kelas}], ul=infoUlang("",kids);
+  if(semuaAda(kids)){ status("warn",`${esc(s.name)} sudah ada dalam group ini.`); return; }
+  batch.push({key, plate:"tiada no. pendaftaran", kids});
   $("plateIn").value=""; showSugs("");
-  status("ok",`${esc(s.name)} ditambah (tiada no. pendaftaran berdaftar).`);
+  status(ul?"warn":"ok",ul||`${esc(s.name)} ditambah (tiada no. pendaftaran berdaftar).`);
   renderScan(); fullToast();
 }
 $("plateIn").addEventListener("input",e=>showSugs(e.target.value));
@@ -690,20 +728,22 @@ $("multi").addEventListener("change", async e=>{
     }
   }
   const size=Number(groupSize)||10;
-  let okN=0, miss=0, dup=0;
+  let okN=0, miss=0, dup=0, ulN=0;
   for(const p of read){
     if(batch.some(b=>b.key===p) || queue.includes(p)){ dup++; continue; }
     if(batch.length>=size){ queue.push(p); continue; }
-    const r=addPlate(p,false,true); if(r==="ok") okN++; else if(r==="miss") miss++;
+    if(infoUlang(pretty(p),kidsFor(p))) ulN++;
+    const r=addPlate(p,false,true); if(r==="ok") okN++; else if(r==="miss") miss++; else dup++;
   }
   LS.set("dg_queue",queue);
   const parts=[`${okN} kereta dipadankan`];
+  if(ulN) parts.push(`🔁 ${ulN} kereta sudah dipanggil sebelum ini (panggilan semula)`);
   if(miss) parts.push(`${miss} tiada dalam data (bertanda oren)`);
   if(failed) parts.push(`${failed} gambar tidak dapat dibaca`);
   if(dup) parts.push(`${dup} berulang diabaikan`);
   if(queue.length) parts.push(`${queue.length} menunggu untuk group seterusnya`);
   if(stopErr) parts.push(aiMsg(stopErr));
-  status(miss||failed?"warn":"ok", parts.join(" · "));
+  status(miss||failed||ulN?"warn":"ok", parts.join(" · "));
   renderScan(); $("multiBtn").removeAttribute("aria-disabled");
   if(batch.length>=size) toast(`Group ${groupNumber()} lengkap. Tekan butang hijau untuk hantar.`);
 });
@@ -751,19 +791,18 @@ async function scanLoop(){
   scanTimer=setTimeout(scanLoop,180);
 }
 function applyQR(tok,kids){
-  const ctx=scanCtx;
+  const ctx=scanCtx, ul=infoUlang("",kids);
   if(ctx&&ctx.key){
     const it=batch.find(b=>b.key===ctx.key);
     if(it){ it.kids=kids; it.qr=true; } else batch.push({key:ctx.key, plate:pretty(ctx.key), kids, qr:true});
     if(keyOf($("plateIn").value)===ctx.key){ $("plateIn").value=""; showSugs(""); }
-    status("ok",`<span class="plate">${esc(pretty(ctx.key))}</span> ${kids.map(k=>esc(k.name)).join(" &amp; ")} · melalui QR (no. pendaftaran tidak disimpan)`);
+    status(ul?"warn":"ok",ul||`<span class="plate">${esc(pretty(ctx.key))}</span> ${kids.map(k=>esc(k.name)).join(" &amp; ")} · melalui QR (no. pendaftaran tidak disimpan)`);
   } else {
-    const ada=new Set(); resolved().forEach(b=>b.kids.forEach(k=>ada.add(kidKey(k))));
-    if(kids.every(k=>ada.has(kidKey(k)))){ status("warn",`${kids.map(k=>esc(k.name)).join(" &amp; ")} sudah ada dalam group ini.`); return; }
+    if(semuaAda(kids)){ status("warn",`${kids.map(k=>esc(k.name)).join(" &amp; ")} sudah ada dalam group ini.`); return; }
     const key="@qr"+tok;
     if(batch.some(b=>b.key===key)){ status("warn",`${kids.map(k=>esc(k.name)).join(" &amp; ")} sudah ada dalam group ini.`); return; }
     batch.push({key, plate:"QR", kids, qr:true});
-    status("ok",`${kids.map(k=>esc(k.name)).join(" &amp; ")} · melalui QR`);
+    status(ul?"warn":"ok",ul||`${kids.map(k=>esc(k.name)).join(" &amp; ")} · melalui QR`);
   }
   renderScan(); fullToast();
 }
@@ -809,7 +848,7 @@ function renderJalan(){
   $("jlCount").textContent=items.length+" / "+size+" kereta";
   $("jlWait").textContent=wait?`⏳ membaca ${wait}…`:"";
   $("jlList").innerHTML=items.map((it,i)=>{ const k=it.kids.filter(x=>!kidState(it,x,ib));
-    return `<li class="${it.kids.length?"":"miss"}">${i+1}. ${it.kids.length?(k.length?namaList(k):"(tidak hadir)"):`${esc(it.plate)}: tiada dalam data`}</li>`; }).reverse().join("");
+    return `<li class="${it.kids.length?"":"miss"}">${i+1}. ${it.kids.length?(k.length?k.map(x=>esc(pendek(x.name))+(panggilan(barisMurid(x)).length?` 🔁 ke-${panggilan(barisMurid(x)).length+1}`:"")).join(" &amp; "):it.kids.some(x=>kidState(it,x,ib)==="dup")?"(sudah ada)":"(tidak hadir)"):`${esc(it.plate)}: tiada dalam data`}</li>`; }).reverse().join("");
   $("jlShot").hidden=full;
   const wa=$("jlWa"); wa.hidden=!items.length || wait>0; wa.href=$("waBtn").href;
   wa.classList.toggle("small",!full);
@@ -834,8 +873,8 @@ function jalanQR(raw){
     return;
   }
   if(groupFull()){ jlPop("warn","Group sudah penuh. Hantar dahulu."); return; }
-  const n=batch.length; applyQR(tok,kids);
-  if(batch.length>n) jlPop("",`✓ ${namaList(kids)}`); else jlPop("warn",`${namaList(kids)} sudah ada.`);
+  const n=batch.length, ul=infoUlang("",kids); applyQR(tok,kids);
+  if(batch.length>n) jlPop(ul?"warn":"",ul||`✓ ${namaList(kids)}`,ul?4500:0); else jlPop("warn",`${namaList(kids)} sudah ada.`);
 }
 function shotB64(){
   const v=$("qrVideo"); if(!v.videoWidth) return "";
@@ -849,8 +888,11 @@ function tambahDariShot(p){
   if(batch.some(b=>b.key===p) || queue.includes(p)){ jlPop("warn",`${esc(pretty(p))} sudah ada.`); return; }
   const kids=kidsFor(p);
   if(groupFull()){ queue.push(p); LS.set("dg_queue",queue); jlPop("warn",`${esc(pretty(p))} disimpan untuk group seterusnya.`); return; }
+  if(semuaAda(kids)){ jlPop("warn",`${namaList(kids)} sudah ada.`); return; }
+  const ul=infoUlang(pretty(p),kids);
   addPlate(p,false,true);
-  if(kids.length) jlPop("",`✓ ${namaList(kids)}<br><small>${esc(pretty(p))}</small>`);
+  if(ul) jlPop("warn",ul,4500);
+  else if(kids.length) jlPop("",`✓ ${namaList(kids)}<br><small>${esc(pretty(p))}</small>`);
   else jlPop("warn",`${esc(pretty(p))} tiada dalam data. Imbas QR, atau isi nama selepas tutup kamera.`,4500);
 }
 /* gambar dibaca satu kumpulan demi satu (sehingga 5 sekali) supaya jimat had Gemini */

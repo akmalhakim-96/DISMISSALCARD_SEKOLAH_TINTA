@@ -263,6 +263,11 @@ membuka WhatsApp dengan mesej siap. Cikgu pilih group WhatsApp dan tekan Send.
 automatik; kereta tanpa QR, tekan **Tangkap plat** sekali dan terus berjalan (gambar dibaca di belakang).
 Bila group penuh, tekan **Hantar ke WhatsApp**; kamera sambung untuk group seterusnya.
 
+**Panggilan kali ke-2**: jika murid yang sudah ada dalam group yang dihantar hari ini diimbas lagi (plat, QR, gambar atau
+nama), namanya tetap masuk group baharu, cikgu nampak makluman oren (group dan masa panggilan terdahulu) dan mesej WhatsApp
+ada tanda 🔁 *Panggilan ke-2*, *ke-3* dan seterusnya. Kiraan ikut group hari itu daripada semua telefon name taker (tab LOG
+DISMISSAL). Dalam group yang belum dihantar, murid yang sama disebut sekali sahaja.
+
 **QR pada kad bercetak**: PDF dari portal ada QR keluarga (tidak bertukar harian; tidak mengandungi IC atau
 Kod Khas). QR lama tidak sah bila admin tukar Kod Khas keluarga itu. Salinan kad juga boleh diimbas,
 tetapi kesannya hanya nama masuk senarai panggilan.
