@@ -36,6 +36,7 @@
 | **v33** | (commit selepas v32) | v32 + **kad bercetak hilang**: cetak kali kedua ditanya "Is your old card lost?"; Yes = QR baharu + "Card No. 2", QR lama terus tidak sah (seluruh keluarga, telefon utama sahaja); skrin cikgu beri amaran merah KAD LAMA; admin ada butang **Kad hilang**; lajur CETAKAN KAD. **Perlu deploy Code.gs** |
 | **v34** | (commit selepas v33) | v33 + **video panduan ibu bapa versi 3D** (English, 3 min 54 s) menggantikan video English lama; gambar muka video baharu. Tidak perlu deploy Code.gs |
 | **v35** | (commit selepas v34) | v34 + **laporan harian PDF** melalui emel (menu 📄 dalam Sheet, lebih kurang 9:50 malam, tiada emel jika tiada group) dari tab LOG DISMISSAL + lajur BUTIRAN (murid bagi setiap kereta). |
+| **v36** | (commit selepas v35) | v35 + laporan harian PDF juga dihantar ke **Telegram** (menu ✈ Sambung Telegram dalam Sheet). |
 
 ## Kembali ke v7
 

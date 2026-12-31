@@ -880,6 +880,8 @@ function onOpen() {
     .addItem('🔓 Reset PIN no. pendaftaran (baris dipilih)', 'resetPinPlat')
     .addSeparator()
     .addItem('📄 Hidupkan laporan harian PDF (emel setiap malam)…', 'hidupkanLaporan')
+    .addItem('✈ Sambung Telegram (laporan harian)…', 'sambungTelegram')
+    .addItem('✈ Putuskan Telegram', 'putusTelegram')
     .addItem('📄 Hantar laporan hari ini sekarang', 'hantarLaporanSekarang')
     .addItem('📄 Matikan laporan harian', 'matikanLaporan')
     .addSeparator()
@@ -2036,31 +2038,116 @@ function logoLaporan_() {
     return r.getResponseCode() === 200 ? 'data:image/png;base64,' + Utilities.base64Encode(r.getBlob().getBytes()) : '';
   } catch (e) { return ''; }   // laporan tetap dihantar tanpa logo
 }
-/** Hantar laporan satu hari. paksa = hantar walaupun laporan hari itu sudah dihantar. */
+/** Hantar laporan satu hari melalui emel dan/atau Telegram. paksa = hantar walaupun sudah dihantar.
+    Setiap saluran ada tanda sendiri: jika satu gagal, yang satu lagi tetap dihantar. */
 function hantarLaporan_(hari, paksa) {
-  const props = PropertiesService.getScriptProperties(), to = senaraiEmel_(props.getProperty('LAPORAN_EMEL'));
-  if (!to.length) return { ok: false, error: 'emel' };
+  const props = PropertiesService.getScriptProperties(), to = senaraiEmel_(props.getProperty('LAPORAN_EMEL')), tg = propV_('TG_CHAT') && propV_('TG_TOKEN');
+  if (!to.length && !tg) return { ok: false, error: 'emel' };
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    if (!paksa && props.getProperty('LAPORAN_AKHIR') === hari) return { ok: false, error: 'sudah' };
+    const perluEmel = to.length && (paksa || props.getProperty('LAPORAN_AKHIR') !== hari);
+    const perluTg = tg && (paksa || props.getProperty('LAPORAN_AKHIR_TG') !== hari);
+    if (!perluEmel && !perluTg) return { ok: false, error: 'sudah' };
     const d = dataLaporan_(hari);
     if (!d.groups.length) return { ok: false, error: 'kosong' };
-    const tarikh = tarikhBM_(hari);
+    const tarikh = tarikhBM_(hari), ringkas = d.groups.length + ' group, ' + d.kereta + ' kereta, ' + d.pelajar + ' pelajar';
     const pdf = Utilities.newBlob(laporanHtml_(d, logoLaporan_()), 'text/html', 'laporan.html').getAs('application/pdf').setName('Laporan-Dismissal-' + hari + '.pdf');
-    MailApp.sendEmail({ to: to.join(','), name: 'Sekolah Tinta', subject: 'Laporan Dismissal — ' + tarikh, attachments: [pdf],
-      body: 'Assalamualaikum,\n\nBersama-sama ini dilampirkan Laporan Harian Pengambilan Pelajar (Dismissal) bagi ' + tarikh + '.\n\n' +
-            'Ringkasan: ' + d.groups.length + ' group, ' + d.kereta + ' kereta, ' + d.pelajar + ' pelajar.\n\n' +
-            'Emel ini dijana secara automatik oleh Sistem Dismissal Sekolah Tinta.' });
-    props.setProperty('LAPORAN_AKHIR', hari);
-    return { ok: true, to: to.join(', '), groups: d.groups.length, kereta: d.kereta, pelajar: d.pelajar };
+    const siap = [], gagal = [];
+    if (perluEmel) try {
+      MailApp.sendEmail({ to: to.join(','), name: 'Sekolah Tinta', subject: 'Laporan Dismissal — ' + tarikh, attachments: [pdf],
+        body: 'Assalamualaikum,\n\nBersama-sama ini dilampirkan Laporan Harian Pengambilan Pelajar (Dismissal) bagi ' + tarikh + '.\n\n' +
+              'Ringkasan: ' + ringkas + '.\n\n' +
+              'Emel ini dijana secara automatik oleh Sistem Dismissal Sekolah Tinta.' });
+      props.setProperty('LAPORAN_AKHIR', hari);
+      siap.push('emel ' + to.join(', '));
+    } catch (e) { gagal.push('Emel: ' + (e.message || e)); }
+    if (perluTg) try {
+      tgFail_(pdf, 'Laporan Dismissal — ' + tarikh + '\n' + ringkas);
+      props.setProperty('LAPORAN_AKHIR_TG', hari);
+      siap.push('Telegram ' + propV_('TG_NAMA'));
+    } catch (e) { gagal.push('Telegram: ' + (e.message || e)); }
+    return { ok: !gagal.length, error: gagal.length ? 'gagal' : '', gagal: gagal, siap: siap, ringkas: ringkas };
   } finally { lock.releaseLock(); }
 }
+
+/* ---------- Telegram ----------
+   Token bot dan chat disimpan dalam Script Properties (TG_TOKEN, TG_CHAT, TG_NAMA), bukan dalam repo. */
+function tgPanggil_(kaedah, payload, token) {
+  let res;
+  // Ralat rangkaian Google memaparkan URL penuh (ada token), jadi mesej asal tidak ditunjukkan
+  try { res = UrlFetchApp.fetch('https://api.telegram.org/bot' + (token || propV_('TG_TOKEN')) + '/' + kaedah, { method: 'post', payload: payload || {}, muteHttpExceptions: true }); }
+  catch (e) { throw new Error('tidak dapat menghubungi Telegram'); }
+  let j = {};
+  try { j = JSON.parse(res.getContentText()); } catch (e) {}
+  if (j.ok) return j.result;
+  const err = new Error(j.description || 'ralat ' + res.getResponseCode());
+  err.pindah = j.parameters && j.parameters.migrate_to_chat_id;   // group dinaik taraf: ID chat bertukar
+  throw err;
+}
+function tgFail_(pdf, kapsyen) {
+  const hantar = () => tgPanggil_('sendDocument', { chat_id: propV_('TG_CHAT'), caption: kapsyen, document: pdf });
+  try { return hantar(); }
+  catch (e) {
+    if (!e.pindah) throw e;
+    PropertiesService.getScriptProperties().setProperty('TG_CHAT', String(e.pindah));
+    return hantar();
+  }
+}
+/** Chat yang pernah menghantar mesej kepada bot / group yang baru menambah bot. */
+function tgChat_(token) {
+  const m = {};
+  tgPanggil_('getUpdates', { limit: '100' }, token).forEach(u => {
+    const x = u.my_chat_member || u.message || u.channel_post; if (!x || !x.chat) return;
+    const c = x.chat;
+    if (u.my_chat_member && /^(left|kicked)$/.test((x.new_chat_member || {}).status)) { delete m[c.id]; return; }
+    if (x.migrate_to_chat_id) { delete m[c.id]; return; }
+    m[c.id] = { id: String(c.id), nama: (c.title || [c.first_name, c.last_name].filter(Boolean).join(' ') || 'Chat') + (c.type === 'private' ? ' (peribadi)' : ' (group)') };
+  });
+  return Object.keys(m).map(k => m[k]);
+}
+function sambungTelegram() {
+  const ui = SpreadsheetApp.getUi(), props = PropertiesService.getScriptProperties(), OKC = ui.ButtonSet.OK_CANCEL;
+  const lama = propV_('TG_TOKEN');
+  const r = ui.prompt('✈ Telegram (1/2): token bot', 'Dalam Telegram, buka @BotFather → /newbot → salin token dan tampal di sini.' +
+    (lama ? '\n(Kosongkan dan tekan OK untuk guna bot sedia ada.)' : ''), OKC);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  const token = r.getResponseText().trim() || lama;
+  if (!/^\d{5,}:[A-Za-z0-9_-]{30,}$/.test(token)) { ui.alert('Token tidak sah. Tiada apa yang ditukar.'); return; }
+  try {
+    const bot = tgPanggil_('getMe', {}, token);
+    if (ui.alert('✈ Telegram (2/2): pilih penerima', 'Bot: @' + bot.username + '\n\nUntuk group: masukkan bot ini ke dalam group itu, kemudian taip /start@' + bot.username +
+      ' dalam group.\nUntuk diri sendiri: buka bot ini dan tekan Start.\n\nSelepas itu tekan OK.', OKC) !== ui.Button.OK) return;
+    const chat = tgChat_(token);
+    if (!chat.length) { ui.alert('Bot belum menerima apa-apa mesej. Taip /start@' + bot.username + ' dalam group, kemudian cuba semula menu ini.'); return; }
+    const p = ui.prompt('Hantar laporan ke mana?', 'Laporan ada nama murid. Pastikan hanya staf sekolah dalam group itu.\n\n' +
+      chat.map((c, i) => (i + 1) + '. ' + c.nama).join('\n') + '\n\nTaip nombor pilihan:', OKC);
+    if (p.getSelectedButton() !== ui.Button.OK) return;
+    const c = chat[Number(p.getResponseText().trim()) - 1];
+    if (!c) { ui.alert('Nombor tidak sah. Tiada apa yang ditukar.'); return; }
+    tgPanggil_('sendMessage', { chat_id: c.id, text: '✓ Laporan Dismissal Sekolah Tinta akan dihantar di sini setiap malam, lebih kurang 9:50.' }, token);
+    props.setProperties({ TG_TOKEN: token, TG_CHAT: c.id, TG_NAMA: c.nama });
+    pasangJamLaporan_();
+    ui.alert('✓ Telegram disambung: ' + c.nama + '. Mesej percubaan sudah dihantar.');
+  } catch (e) { ui.alert('Gagal: ' + (e.message || e) + '. Tetapan lama tidak ditukar.'); }
+}
+function putusTelegram() {
+  const props = PropertiesService.getScriptProperties();
+  ['TG_TOKEN', 'TG_CHAT', 'TG_NAMA', 'LAPORAN_AKHIR_TG'].forEach(k => props.deleteProperty(k));
+  SpreadsheetApp.getUi().alert('Telegram diputuskan. Laporan melalui emel tidak berubah.');
+}
 /** Dipanggil oleh jam harian (jangan tukar nama fungsi ini). */
-function laporanHarian() { hantarLaporan_(hariIni_(), false); }
+function laporanHarian() {
+  const r = hantarLaporan_(hariIni_(), false);
+  if (r.error === 'gagal') throw new Error(r.gagal.join(' | '));   // supaya Google maklumkan pemilik
+}
 
 function buangJamLaporan_() {
   ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'laporanHarian') ScriptApp.deleteTrigger(t); });
+}
+function pasangJamLaporan_() {
+  buangJamLaporan_();
+  ScriptApp.newTrigger('laporanHarian').timeBased().everyDays(1).atHour(21).nearMinute(50).inTimezone(TZ).create();
 }
 function hidupkanLaporan() {
   const ui = SpreadsheetApp.getUi(), props = PropertiesService.getScriptProperties();
@@ -2071,8 +2158,7 @@ function hidupkanLaporan() {
   const to = senaraiEmel_(r.getResponseText().trim() || lama);
   if (!to.length) { ui.alert('Alamat emel tidak sah. Tiada apa yang ditukar.'); return; }
   props.setProperty('LAPORAN_EMEL', to.join(','));
-  buangJamLaporan_();
-  ScriptApp.newTrigger('laporanHarian').timeBased().everyDays(1).atHour(21).nearMinute(50).inTimezone(TZ).create();
+  pasangJamLaporan_();
   ui.alert('✓ Laporan harian dihidupkan', 'Dihantar ke ' + to.join(', ') + ' setiap malam, lebih kurang 9:50. Tiada emel jika tiada group pada hari itu.', ui.ButtonSet.OK);
 }
 function matikanLaporan() {
@@ -2081,9 +2167,10 @@ function matikanLaporan() {
 }
 function hantarLaporanSekarang() {
   const r = hantarLaporan_(hariIni_(), true);
-  SpreadsheetApp.getUi().alert(r.ok ? '✓ Laporan dihantar ke ' + r.to + ' (' + r.groups + ' group, ' + r.kereta + ' kereta, ' + r.pelajar + ' pelajar).'
+  SpreadsheetApp.getUi().alert(r.ok ? '✓ Laporan dihantar: ' + r.siap.join(' dan ') + ' (' + r.ringkas + ').'
+    : r.error === 'gagal' ? '⚠ ' + r.gagal.join('\n') + (r.siap.length ? '\n✓ Berjaya: ' + r.siap.join(', ') : '')
     : r.error === 'kosong' ? 'Tiada group dihantar hari ini, jadi tiada laporan.'
-    : 'Emel laporan belum ditetapkan. Pilih menu 📄 Hidupkan laporan harian dahulu.');
+    : 'Belum ada penerima. Pilih menu 📄 Hidupkan laporan harian atau ✈ Sambung Telegram dahulu.');
 }
 
 /* ---------- Menu ---------- */

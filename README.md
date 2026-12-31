@@ -294,6 +294,9 @@ no. plat, nama dan kelas setiap murid. Hari tanpa group: tiada emel. Data dibaca
    Properties (`LAPORAN_EMEL`), bukan dalam repo ini.
 3. **📄 Hantar laporan hari ini sekarang** untuk mencuba. **📄 Matikan laporan harian** untuk berhenti.
 
+**Telegram (pilihan):** cipta bot dengan @BotFather, kemudian menu **✈ Sambung Telegram…** (token, masukkan bot ke group,
+pilih group). PDF yang sama dihantar ke situ setiap malam bersama emel. Token disimpan dalam Script Properties, bukan dalam repo.
+
 ## Cetak kad dari laman admin
 
 Laman admin → **8 Cetak kad (PDF)** → **Muat senarai murid**. Tekan **PDF** untuk seorang murid, atau
